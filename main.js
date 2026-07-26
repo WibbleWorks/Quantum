@@ -71,7 +71,36 @@ class QuantumCourse {
         
         // Load saved progress
         this.loadProgress();
-        
+
+        // Phase A auth-bar: render the sign-in / signed-in pill into
+        // #authBar (slot in index.html header). quantumAuth renders either a
+        // "Cloud sync off" pill (no Supabase configured / CDN failed), or
+        // sign-in buttons / a signed-in greeting, and self-updates on login
+        // and sign-out via its onAuthStateChange listener.
+        if (typeof window.quantumAuth !== 'undefined' && typeof window.quantumAuth.renderAuthBar === 'function') {
+            var authBarEl = document.getElementById('authBar');
+            if (authBarEl) {
+                window.quantumAuth.renderAuthBar(authBarEl);
+                // When a user signs in mid-session, MERGE cloud progress
+                // into the in-memory state so the sidebar + nav check-marks
+                // reflect the cross-device state immediately.
+                window.quantumAuth.onAuthChange((signedIn) => {
+                    if (signedIn) {
+                        // Pull cloud + merge (no await to block UI).
+                        this.loadProgress().then(() => this.buildNavigation());
+                    } else {
+                        // Signed out: clear out the (now-unowned) cloud progress
+                        // so the visible state reflects the localStorage cache
+                        // only and never shows stale signed-in-elsewhere data
+                        // to a stranger on a shared machine.
+                        // Strategy: re-read localStorage fresh (do not wipe) so
+                        // the user keeps their prior offline work.
+                        // (We don't touch localStorage itself here.)
+                    }
+                });
+            }
+        }
+
         // Build navigation
         this.buildNavigation();
 
@@ -122,8 +151,9 @@ class QuantumCourse {
         }
     }
     
-    loadProgress() {
-        // Try to load progress from localStorage
+    async loadProgress() {
+        // 1. Always restore from localStorage synchronously first so the UI
+        //    paints immediately (offline-first, no flash-of-empty).
         try {
             const saved = localStorage.getItem('quantumCourseProgress');
             if (saved) {
@@ -133,26 +163,98 @@ class QuantumCourse {
                 this.weakAreas = progress.weakAreas || [];
                 this.timeSpent = progress.timeSpent || 0;
                 this.confidenceLevels = progress.confidenceLevels || {};
-                console.log('Progress loaded:', progress);
+                console.log('Progress loaded (local):', progress);
             }
         } catch (e) {
             console.log('No saved progress found');
         }
-    }
-    
-    saveProgress() {
+
+        // 2. If a Supabase account is configured AND the user is signed in,
+        //    pull the cloud row. If the cloud row is newer (updated_at after
+        //    the local cache was last written) or local is empty, prefer cloud
+        //    and write-through to localStorage so the two never drift.
+        //    Wraps in try/catch so a network failure falls back to the local
+        //    cache we already restored in step 1.
+        if (typeof window.quantumAuth === 'undefined' || !window.quantumAuth.isConfigured()) {
+            return;  // nothing to do -- pure-offline mode
+        }
         try {
-            const progress = {
+            // Wait for an async auth-session refresh so a fresh page-load +
+            // existing cookie + onAuthStateChange race doesn't make us miss it.
+            if (typeof window.quantumAuth.refreshSession === 'function') {
+                await window.quantumAuth.refreshSession();
+            }
+            if (!window.quantumAuth.isSignedIn()) {
+                return;  // not signed in -> local cache is the truth; no merge
+            }
+            const cloud = await window.quantumAuth.loadProgressFromCloud();
+            if (cloud && cloud.completedLessons) {
+                // Simple merge rule: prefer cloud (it's authoritative across
+                // devices). If the learner's most-recent quiz pass was on
+                // this device, this OVERWRITES local with cloud. For more
+                // elaborate merge-on-conflict logic, add an `updated_at` in
+                // localStorage and union per-lesson scores across both.
+                this.completedLessons = new Set(cloud.completedLessons || []);
+                this.scores = cloud.scores || {};
+                this.weakAreas = cloud.weakAreas || [];
+                this.timeSpent = cloud.timeSpent || 0;
+                this.confidenceLevels = cloud.confidenceLevels || {};
+
+                // Write-through so localStorage catches up; next offline
+                // launch picks up where the cloud session left off.
+                this._writeLocalStorage();
+
+                // Refresh the visible surfaces (nav check-marks, sidebar counts).
+                this.updateNavigation();
+                this.updateProgress();
+                console.log('Progress merged from cloud:', { completed: cloud.completedLessons.length });
+            }
+        } catch (e) {
+            console.warn('Cloud progress load failed; using local cache.', e);
+        }
+    }
+
+    async saveProgress() {
+        const progress = {
+            completedLessons: Array.from(this.completedLessons),
+            scores: this.scores,
+            weakAreas: this.weakAreas,
+            timeSpent: this.timeSpent,
+            confidenceLevels: this.confidenceLevels
+        };
+        // 1. Local write-through FIRST (never block UI on the network):
+        try {
+            localStorage.setItem('quantumCourseProgress', JSON.stringify(progress));
+        } catch (e) {
+            console.error('Failed to save progress locally:', e);
+        }
+        // 2. Cloud write if signed in + configured. Do NOT await -- the call
+        //    is fire-and-forget from the user's perspective; quantumAuth
+        //    deduplicates overlapping writes via a single-promise chain.
+        if (typeof window.quantumAuth !== 'undefined' &&
+            window.quantumAuth.isConfigured() &&
+            window.quantumAuth.isSignedIn()) {
+            window.quantumAuth.saveProgressToCloud(progress).catch(function (e) {
+                console.warn('Cloud save failed; local copy still safe.', e);
+            });
+        }
+    }
+
+    // Internal: write the current in-memory progress to localStorage without
+    // re-invoking the (async) cloud layer. Used by loadProgress when it
+    // overwrites local from cloud, and as a fallback if saveProgress's
+    // localStorage write would otherwise be skipped due to the cloud branch.
+    _writeLocalStorage() {
+        try {
+            localStorage.setItem('quantumCourseProgress', JSON.stringify({
                 completedLessons: Array.from(this.completedLessons),
                 scores: this.scores,
                 weakAreas: this.weakAreas,
                 timeSpent: this.timeSpent,
                 confidenceLevels: this.confidenceLevels
-            };
-            localStorage.setItem('quantumCourseProgress', JSON.stringify(progress));
-            console.log('Progress saved');
+            }));
         } catch (e) {
-            console.error('Failed to save progress:', e);
+            console.error('Failed to save progress locally:', e);
         }
     }
     

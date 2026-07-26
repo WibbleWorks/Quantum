@@ -28,6 +28,14 @@
             <div class="user-stats">
                 <span class="score-display">Score: <span id="currentScore" aria-live="polite" aria-atomic="true">0</span>%</span>
                 <span class="confidence-level">Confidence: <span id="confidenceLevel" aria-live="polite" aria-atomic="true">0</span>%</span>
+                <!-- Phase A: social login + cross-device progress sync. The
+                     auth-bar is populated by window.quantumAuth.renderAuthBar()
+                     in main.js init. When Supabase is not configured
+                     (supabase-config.js url=='' / anonKey=='') the bar shows a
+                     small "Cloud sync off" pill so an offline install is
+                     honest about its state; the course keeps working. -->
+                <span id="authBar" aria-label="Account + cloud sync status"
+                      style="margin-left: 0.75rem; display: inline-flex; align-items: center; gap: 0.5rem;"></span>
             </div>
         </header>
 
@@ -136,6 +144,16 @@
     </div>
 
     <!-- Scripts -->
+    <!-- Phase A: Supabase config + client.
+         - supabase-config.js MUST run before the supabase CDN so the client
+           init has the URL + anonKey available (the client pulles them off
+           window.QUANTUM_SUPABASE_CONFIG).
+         - The CDN script is the only external runtime dependency the course
+           has; if it fails to load (offline / ad-blocker), the course keeps
+           working on localStorage via quantumAuth.isConfigured()==false. -->
+    <script src="supabase-config.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" async></script>
+    <!-- Course runtime (unchanged order): -->
     <script src="quantum-animations.js"></script>
     <script src="quiz-system.js"></script>
     <script src="course-data.js"></script>
@@ -143,6 +161,11 @@
     <script src="phase3-curriculum.js"></script>
     <script src="genai-extensions.js"></script>
     <script src="practical-examples.js"></script>
+    <!-- supabase.js depends on supabase-config.js + the CDN; load it AFTER
+         the data files so main.js (next line) sees a fully-constructed
+         quantumAuth object. If the CDN is still in flight (async tag),
+         supabase.js polls for it to self-heal. -->
+    <script src="supabase.js"></script>
     <script src="main.js"></script>
 </body>
 </html>
