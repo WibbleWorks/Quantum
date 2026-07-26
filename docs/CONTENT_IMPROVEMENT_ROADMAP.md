@@ -156,7 +156,7 @@ The extension lessons all have thin assessments and shallow bodies. Specific gap
 | **Phase 2 - deepen what exists** | Raise every practical/framework quiz to ≥5 Qs; add common-error callouts; mark all L18/L19 numbers as projections; add worked-example boxes to L1-L4. | ~3-4 days | Existing lessons stop being 1-2 question stubs. |
 | **Phase 3 - Tier 2 PhD core** | L21 QFT, L22 QPE, L23 Complexity, L24 Topological, L25 Adiabatic, L26 Adv QML. | ~1 week | The "PhD level" name becomes defensible. |
 | **Phase 4 - question banks + variety** | Extend `quiz-system.js` renderer for multi-select / ordering / code-reading; pool ≥10 Qs per quiz; add per-concept re-quiz. | ~3-5 days | Defeats memorization; richer assessment. |
-| **Phase 5 - content/format split** | Extract lesson bodies to `lessons/*.html`; add author guide + checklist; rewrite or caveat the marketing docs. | ~2-3 days | Maintainable; future contributors can extend safely. |
+| **Phase 5 - content/format split** | Extract lesson bodies to `lessons/*.html`; add author guide + checklist; rewrite or caveat the marketing docs. | ~2-3 days | Maintainable; future contributors can extend safely. **DONE** — see Phase 5 (`docs/AUTHORING_GUIDE.md`, marketing-doc caveats) and Phase 5.6 (commit `5785e94`, 8 pure-HTML lesson bodies excerpted to `lessons/`; L5-L8 + L11-L12 + L21-L26 stay inline by design — see `docs/AUTHORING_GUIDE.md` §1a). |
 
 ---
 
