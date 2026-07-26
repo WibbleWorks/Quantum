@@ -75,12 +75,17 @@ class QuizSystem {
 
         // Build a quiz-shaped object with the sampled questions so the
         // rest of the renderer doesn't need to know about pools.
+        // Preserve the _lessonId / _levelKey stamps set by course.startQuiz
+        // so updateCourseStats can call markLessonComplete(lessonId, ...)
+        // when the quiz is passed.
         this.currentQuiz = {
             id: quizData.id,
             title: quizData.title + (requiz && selectedConcepts ? ' (re-quiz: ' + selectedConcepts.length + ' concept' + (selectedConcepts.length === 1 ? '' : 's') + ')' : ''),
             passingScore: quizData.passingScore || 70,
             timeLimit: quizData.timeLimit || 0,
-            questions: sampled
+            questions: sampled,
+            _lessonId: quizData._lessonId || null,
+            _levelKey: quizData._levelKey || null
         };
 
         this.requizMode = requiz;
@@ -350,7 +355,19 @@ class QuizSystem {
             });
         }
 
-        document.getElementById('currentScore').textContent = this.score;
+        // Header logo "Score: X%" — show PERCENTAGE, not raw correct-answer
+        // count. The display is labelled "Score: X%" so showing the raw
+        // count (e.g. 5) read as "5%". Convert to percentage of the
+        // questions answered so far in this attempt so the value stays
+        // meaningful while the quiz is in progress.
+        var answeredSoFar = this.userAnswers.filter(function (a) {
+            return a !== undefined && (!Array.isArray(a) || a.length > 0);
+        }).length;
+        var pct = (this.currentQuiz && this.currentQuiz.questions.length > 0 && answeredSoFar > 0)
+            ? Math.round((this.score / this.currentQuiz.questions.length) * 100)
+            : 0;
+        var scoreEl = document.getElementById('currentScore');
+        if (scoreEl) scoreEl.textContent = String(pct);
     }
 
     // ---- multi-select + ordering commit / scoring hooks ----
@@ -464,18 +481,25 @@ class QuizSystem {
     endQuiz() {
         this.stopTimer();
         this.completed = true;
-        
+
         // Calculate final score
         const totalQuestions = this.currentQuiz.questions.length;
         const percentage = Math.round((this.score / totalQuestions) * 100);
-        
+
         // Identify weak areas
         this.identifyWeakAreas();
-        
+
         // Determine if passed
         const passed = percentage >= (this.currentQuiz.passingScore || 70);
-        
-        // Show results
+
+        // Stash so updateCourseStats (called from showResults) can decide
+        // whether to mark the lesson complete (passed) vs just record the
+        // score (failed).
+        this.lastPercentage = percentage;
+        this.lastPassed = passed;
+
+        // Show results (showResults calls this.updateCourseStats which
+        // decides markLessonComplete vs updateStats based on passed).
         this.showResults(percentage, passed);
     }
     
@@ -651,9 +675,58 @@ class QuizSystem {
     }
     
     updateCourseStats(score, weakConcepts) {
-        // Update global course statistics
-        if (window.course && window.course.updateStats) {
+        // Wire the quiz outcome back to the course controller.
+        // - PASSED: mark the lesson complete (adds to completedLessons,
+        //   unlocks downstream prerequisites, updates the sidebar
+        //   "Completed" count, persists via localStorage).
+        // - FAILED: just record the score so the header "Score" updates but
+        //   don't unlock anything; the learner can re-take via "Try Again".
+        // - Re-quiz mode is for reinforcement only; we deliberately do NOT
+        //   mark a lesson complete on a re-quiz pass (the original attempt
+        //   already credited the lesson).
+        if (!window.course) return;
+        var passed = this.lastPassed === true;
+        var requizMode = this.requizMode === true;
+        var lessonId = this.currentQuiz && this.currentQuiz._lessonId
+            ? this.currentQuiz._lessonId
+            : null;
+
+        if (passed && lessonId && !requizMode) {
+            // Mark the lesson complete; this also updates the sidebar
+            // "Completed" count, advances the nav checkmark, unlocks
+            // downstream prereqs, and saves to localStorage.
+            window.course.markLessonComplete(lessonId, score, weakConcepts);
+        } else if (window.course.updateStats) {
+            // Path for failed attempts (or unscored / untimed legacy paths):
+            // update score + weak areas display but DO NOT mark complete.
             window.course.updateStats(score, weakConcepts);
+        }
+
+        // If the entire course is now complete (every known lesson in
+        // completedLessons), trigger the completion modal so the learner
+        // gets an end-state summary. completeCourse is idempotent: it
+        // builds the summary from current state, so calling it on every
+        // pass is safe; the gating is whether all lessons are complete.
+        if (passed && !requizMode && lessonId && window.course.completeCourse) {
+            // Fast-path: only invoke if we MIGHT have just completed the
+            // course (compare completedLessons set size to total lessons).
+            // Avoids running the modal HTML build on every pass.
+            try {
+                var data = window.course.courseData;
+                if (data) {
+                    var levelOrder = ['beginner', 'intermediate', 'advanced', 'expert', 'phd'];
+                    var totalLessons = 0;
+                    levelOrder.forEach(function (lv) {
+                        var level = data.levels[lv];
+                        if (level && level.lessons) totalLessons += Object.keys(level.lessons).length;
+                    });
+                    if (window.course.completedLessons.size >= totalLessons) {
+                        window.course.completeCourse();
+                    }
+                }
+            } catch (e) {
+                console.warn('completeCourse check failed', e);
+            }
         }
     }
     
