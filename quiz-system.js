@@ -382,10 +382,20 @@ class QuizSystem {
     
     reviewWeakAreas() {
         if (!this.weakConcepts || this.weakConcepts.length === 0) return;
-        
-        // This would trigger the course to show reinforcement content
-        // For now, show a message
-        alert('Reviewing weak areas: ' + this.weakConcepts.map(w => w.concept).join(', '));
+
+        // Hand off to the course's adaptive-learning recommendation system
+        // rather than showing a blocking browser alert() dialog.
+        const weakConceptNames = this.weakConcepts.map(w => w.concept);
+        if (window.course && typeof window.course.adaptiveLearning === 'function') {
+            window.course.adaptiveLearning(weakConceptNames);
+        } else {
+            // Fallback: render an inline notice in the quiz container.
+            const notice = document.createElement('div');
+            notice.style.cssText = 'background: rgba(239,68,68,0.1); border-left: 4px solid var(--danger-color); padding: 1rem; border-radius: 8px; margin-top: 1rem;';
+            notice.innerHTML = '<strong style="color: var(--danger-color);">Areas to review:</strong> '
+                + weakConceptNames.map(c => `<span style="color: var(--text-secondary);">${c}</span>`).join(', ');
+            if (this.quizContainer) this.quizContainer.appendChild(notice);
+        }
     }
     
     restartQuiz() {
@@ -419,8 +429,12 @@ class QuizSystem {
     }
 }
 
-// Initialize quiz system
-const quizSystem = new QuizSystem();
+// Initialize quiz system and expose on window for non-module loaders.
+// NOTE: `const` at the top level of a classic <script> does NOT create a
+// property on `window` in modern browsers, so main.js (which looks up
+// `window.quizSystem`) would otherwise see `undefined`. Use `var` here.
+var quizSystem = new QuizSystem();
+window.quizSystem = quizSystem;
 
 // Export for use in other modules
 if (typeof module !== 'undefined' && module.exports) {

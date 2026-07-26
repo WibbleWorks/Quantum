@@ -731,8 +731,12 @@ class QuantumCircuit {
     }
 }
 
-// Initialize animations
-const animations = new QuantumAnimations();
+// Initialize animations and expose on window for non-module loaders.
+// NOTE: `const` at the top level of a classic <script> does NOT create a
+// property on `window` in modern browsers, so main.js (which looks up
+// `window.animations`) would otherwise see `undefined`. Use `var` here.
+var animations = new QuantumAnimations();
+window.animations = animations;
 
 // Export for use in other modules
 if (typeof module !== 'undefined' && module.exports) {

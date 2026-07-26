@@ -16,8 +16,9 @@
 quantum-course/
 ├── index.html              # Main course HTML structure
 ├── styles.css              # Complete styling with modern design
-├── course-data.js          # Course content and curriculum
-├── course-data-complete.js # Extended course data
+├── course-data.js          # Level 1 + Level 2 lesson data (loaded by index.html)
+├── genai-extensions.js     # Adds Expert/PhD GenAI + Impact lessons (mutates COURSE_DATA)
+├── practical-examples.js   # Adds Advanced/Expert/PhD hands-on lessons + QuantumLab
 ├── quantum-animations.js   # Interactive quantum visualizations
 ├── quiz-system.js          # Adaptive quiz and assessment system
 ├── main.js                 # Main course controller
@@ -172,7 +173,7 @@ confidence = max(0, min(100, confidence))
 ### Adding New Lessons
 To add a new lesson to the course:
 
-1. **Edit course-data.js** or **course-data-complete.js**:
+1. **Edit course-data.js** (for Level 1/2 content), **genai-extensions.js** (for GenAI/Impact content), or **practical-examples.js** (for hands-on library lessons):
 
 ```javascript
 // Add to the appropriate level
