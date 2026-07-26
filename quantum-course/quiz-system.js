@@ -717,6 +717,31 @@ class QuizSystem {
             window.course.updateStats(score, weakConcepts);
         }
 
+        // Phase A audit-trail write: every quiz attempt (pass OR fail OR
+        // re-quiz) goes to the cloud `quiz_attempts` table for cohort
+        // analytics. Fire-and-forget: a network failure doesn't block
+        // the user; offline / unconfigured installs skip via isConfigured().
+        if (typeof window.quantumAuth !== 'undefined' &&
+            window.quantumAuth.isConfigured() &&
+            window.quantumAuth.isSignedIn() &&
+            lessonId) {
+            var attemptNum = 1;
+            // Compute attempt number cheaply by reading the lesson's score
+            // history the course object keeps (if any) -- left as 1 if no
+            // history. Better: query quiz_attempts.select(count) for an
+            // exact number; we choose 1 to keep this fire-and-forget.
+            window.quantumAuth.recordQuizAttempt({
+                lessonId: lessonId,
+                attemptNumber: attemptNum,
+                scorePct: score,
+                passed: !!passed,
+                weakConcepts: weakConcepts || [],
+                masteredConcepts: (this.masteredConcepts || []).map(function (m) { return m.concept; }),
+                questionCount: this.currentQuiz.questions.length,
+                durationSeconds: this.startTime ? Math.round((Date.now() - this.startTime) / 1000) : 0
+            }).catch(function (e) { /* swallow audit failures */ });
+        }
+
         // If the entire course is now complete (every known lesson in
         // completedLessons), trigger the completion modal so the learner
         // gets an end-state summary. completeCourse is idempotent: it

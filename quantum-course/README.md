@@ -16,6 +16,8 @@
 quantum-course/
 ├── index.html              # Main course HTML structure
 ├── styles.css              # Complete styling with modern design
+├── supabase-config.js      # Phase A — your Supabase project URL + anon key (blank by default)
+├── supabase.js             # Phase A — auth + cloud sync layer (window.quantumAuth)
 ├── course-data.js          # L1-L4 lesson metadata + quizzes (source of truth for COURSE_DATA)
 ├── core-curriculum.js      # L5-L8 + validateCurriculum() (mutates COURSE_DATA)
 ├── phase3-curriculum.js    # L11, L12, L21-L26 (mutates COURSE_DATA)
@@ -23,7 +25,7 @@ quantum-course/
 ├── practical-examples.js   # L9, L10, L15-L17, L20 hands-on + QuantumLab (mutates COURSE_DATA)
 ├── quantum-animations.js   # Interactive quantum visualizations
 ├── quiz-system.js          # Adaptive quiz + multi-select/ordering/re-quiz renderer
-├── main.js                 # Main course controller (async lesson body loader)
+├── main.js                 # Main course controller (async lesson body loader + auth sync)
 ├── lessons/                # Phase 5.6 — external lesson HTML partials (L1-L4, L13-L14, L18-L19)
 │   ├── quantum_mechanics_intro.html
 │   ├── wave_particle_duality.html
@@ -73,6 +75,24 @@ python -m http.server 8000
 
 ### Option 3: Deploy to a static web host
 Copy all files (including the `lessons/` directory) to any static web host (GitHub Pages, Netlify, Vercel, S3, etc.). The course requires no backend — it's a pure static site, but the `lessons/` partials are fetched at view time, so the host must serve the `lessons/` directory at its expected path.
+
+### Option 4: Multi-user install with cloud sync (Phase A)
+The course ships offline-first; per-user progress is held in `localStorage` by default
+and lost on browser-clear / device-switch. To give learners cross-device saved progress,
+social login (Google / GitHub / email magic-link), and an admin cohort view, set up a
+Supabase project by following **`docs/SUPABASE_SETUP.md`**:
+
+1. Create a Supabase project, run `supabase/schema.sql` in its SQL editor.
+2. Enable the Google / GitHub / email providers in the dashboard.
+3. Paste your Project URL + "anon public" key into `quantum-course/supabase-config.js`.
+4. Redeploy the static site — within seconds `#authBar` in the header paints the
+   sign-in buttons, signed-in users' `localStorage` write-throughs to the cloud
+   `public.progress` table, and every quiz attempt is appended to
+   `public.quiz_attempts` for cohort analytics.
+
+If `supabase-config.js` is left as-shipped (blank URL / blank key), the bar shows a
+small "Cloud sync off" grey pill and everything else keeps working — the offline
+path is fully preserved.
 
 ## 🎓 Course Structure
 
