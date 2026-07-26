@@ -1,0 +1,43 @@
+<div class="lesson-section">
+                <h3>🎓 Quantum Machine Learning Algorithms</h3>
+                <p>Deep dive into specific quantum machine learning algorithms.</p>
+            </div>
+            
+            <div class="lesson-section">
+                <h3>🧮 Key Algorithms</h3>
+                <ul>
+                    <li><strong>Variational Quantum Classifiers (VQC):</strong> Quantum circuits as neural network layers</li>
+                    <li><strong>Quantum Support Vector Machines (QSVM):</strong> Quantum kernels for classification</li>
+                    <li><strong>Quantum Boltzmann Machines (QBM):</strong> Quantum generative models</li>
+                    <li><strong>Quantum GANs (QGAN):</strong> Quantum generator and/or discriminator</li>
+                </ul>
+            </div>
+            
+            <div class="lesson-section">
+                <h3>🔄 Hybrid Architectures</h3>
+                <ul>
+                    <li><strong>Quantum Layer:</strong> Quantum circuit as layer in classical neural network</li>
+                    <li><strong>Quantum Co-Processor:</strong> Offload specific tasks to quantum</li>
+                    <li><strong>Quantum Feature Extraction:</strong> Quantum circuits extract high-dimensional features</li>
+                </ul>
+            </div>
+            
+            <div class="lesson-section">
+                <h3>uD83D಻ Frameworks <em>(as of 2026-07; verify before production use)</em></h3>
+                <ul>
+                    <li><strong>TensorFlow Quantum (TFQ):</strong> Google's framework, quantum circuits as Keras layers (<code>tfq.layers.PQC</code>, <code>tfq.layers.State</code>)</li>
+                    <li><strong>PennyLane:</strong> Xanadu's framework, multi-backend (Qiskit, Cirq, Braket, lightning.qubit) with PyTorch / TensorFlow / JAX / autograd interfaces</li>
+                    <li><strong>Qiskit Machine Learning:</strong> IBM's <code>qiskit-machine-learning</code> package, provides VQC, QSVM, and other QML building blocks on top of Qiskit</li>
+                </ul>
+                <p><em>API surfaces change fast  the descriptions above reflect state as of July 2026. Always check each framework's docs for the current PQC/QNode/primitive API before adapting examples.</em></p>
+            </div>
+
+            <div class="lesson-section">
+                <h3>u26A0ฏ Errors youu2019ll hit in hybrid QML</h3>
+                <ul>
+                    <li><strong>Barren plateaus (L13):</strong> gradients shrink as 1/2^n with qubit count  monitor <code>np.var(grads)</code> early before wasting GPU hours; pick a structured ansatz, not random layers.</li>
+                    <li><strong>Parameter-shift vs finite-difference:</strong> PennyLane/Qiskit give both. Finite-difference is cheaper per call but fails on shot noise; parameter-shift is exact for Pauli generators and shot-noise-aware, so prefer it.</li>
+                    <li><strong>Shot noise vs gradient noise:</strong> at low shots, measurement noise drowns gradients. Increase shots cost-effectively by averaging fewer-unbiased gradients rather than many noisy ones.</li>
+                    <li><strong>Interface mismatch:</strong> PennyLane's <code>interface='torch'</code>, TFQ's Keras integration, and Qiskit ML all steal the autograd main thread. Pick <em>one</em> ML backend per training run and keep classical + quantum parameters in the same interface.</li>
+                </ul>
+            </div>

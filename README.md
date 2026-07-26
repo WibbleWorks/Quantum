@@ -16,19 +16,48 @@
 quantum-course/
 ├── index.html              # Main course HTML structure
 ├── styles.css              # Complete styling with modern design
-├── course-data.js          # Level 1 + Level 2 lesson data (loaded by index.html)
-├── genai-extensions.js     # Adds Expert/PhD GenAI + Impact lessons (mutates COURSE_DATA)
-├── practical-examples.js   # Adds Advanced/Expert/PhD hands-on lessons + QuantumLab
+├── course-data.js          # L1-L4 lesson metadata + quizzes (source of truth for COURSE_DATA)
+├── core-curriculum.js      # L5-L8 + validateCurriculum() (mutates COURSE_DATA)
+├── phase3-curriculum.js    # L11, L12, L21-L26 (mutates COURSE_DATA)
+├── genai-extensions.js     # L13, L14, L18, L19 GenAI + Impact (mutates COURSE_DATA)
+├── practical-examples.js   # L9, L10, L15-L17, L20 hands-on + QuantumLab (mutates COURSE_DATA)
 ├── quantum-animations.js   # Interactive quantum visualizations
-├── quiz-system.js          # Adaptive quiz and assessment system
-├── main.js                 # Main course controller
+├── quiz-system.js          # Adaptive quiz + multi-select/ordering/re-quiz renderer
+├── main.js                 # Main course controller (async lesson body loader)
+├── lessons/                # Phase 5.6 — external lesson HTML partials (L1-L4, L13-L14, L18-L19)
+│   ├── quantum_mechanics_intro.html
+│   ├── wave_particle_duality.html
+│   ├── superposition_qubits.html
+│   ├── single_qubit_gates.html
+│   ├── quantum_genai_intro.html
+│   ├── quantum_genai_advanced.html
+│   ├── quantum_societal_impact.html
+│   └── quantum_economic_impact.html
 └── README.md               # This file
 ```
 
 ## 🚀 Quick Start
 
-### Option 1: Open Locally
-Simply open `index.html` in any modern web browser. The course works entirely client-side with no server required.
+### Option 1 (recommended): Local HTTP server
+Most lesson bodies are loaded as HTML partials via `fetch()`, which requires
+an HTTP origin. Start a small server and open the course in your browser:
+
+```bash
+cd quantum-course
+python3 -m http.server 8000
+# Open http://localhost:8000 in your browser
+```
+
+If a lesson body fails to load you'll see a guidance message telling you to
+run the local server; that's the symptom of opening via `file://` instead of
+`http://`.
+
+### Option 2: Open Locally via file:// (limited)
+Simply open `index.html` in any modern web browser. The course shell,
+navigation, animations, and quizzes work entirely client-side with no server
+required. **However, lessons whose bodies live in `lessons/*.html` will fail
+to render their content** — `fetch()` is blocked on `file://` origins in
+modern browsers. For the full experience use Option 1.
 
 ```bash
 # Navigate to the course directory
@@ -42,8 +71,8 @@ python -m http.server 8000
 # Then open http://localhost:8000
 ```
 
-### Option 2: Deploy to Web Server
-Copy all files to your web server. The course requires no backend - it's a pure static site.
+### Option 3: Deploy to a static web host
+Copy all files (including the `lessons/` directory) to any static web host (GitHub Pages, Netlify, Vercel, S3, etc.). The course requires no backend — it's a pure static site, but the `lessons/` partials are fetched at view time, so the host must serve the `lessons/` directory at its expected path.
 
 ## 🎓 Course Structure
 

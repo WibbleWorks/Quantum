@@ -1,0 +1,64 @@
+<div class="lesson-section">
+                            <h3>⚖️ The Principle of Superposition</h3>
+                            <p>Superposition is the fundamental principle that makes quantum computing possible. In classical physics, a system can only be in one definite state at a time. But in quantum mechanics, a system can exist in <strong>multiple states simultaneously</strong> until it is measured.</p>
+                            <p><strong>Schrödinger's Cat:</strong> A famous thought experiment that illustrates superposition. In this scenario, a cat in a box is simultaneously alive AND dead until someone opens the box to observe it.</p>
+                            <p>While this seems paradoxical, it's a real phenomenon at the quantum scale. Electrons don't have definite positions in an atom until they're measured - they exist as a 'cloud' of probabilities.</p>
+                        </div>
+                        
+                        <div class="lesson-section">
+                            <h3>🎲 Mathematical Representation</h3>
+                            <p>A classical bit has two possible states: 0 or 1.</p>
+                            <div class="math-display">
+                                <p><strong>Classical Bit:</strong></p>
+                                <p>|0⟩ or |1⟩</p>
+                                <p style="margin-top: 1rem;"><strong>Qubit:</strong></p>
+                                <p>|ψ⟩ = α|0⟩ + β|1⟩</p>
+                                <p style="margin-top: 1rem;">|α|<sup>2</sup> + |β|<sup>2</sup> = 1</p>
+                            </div>
+                            <p><strong>Interpretation:</strong></p>
+                            <ul>
+                                <li><strong>|0⟩ and |1⟩</strong> are the basis states (like heads and tails for a coin)</li>
+                                <li><strong>α and β</strong> are complex numbers representing the probability amplitudes</li>
+                                <li><strong>|α|<sup>2</sup></strong> is the probability of measuring |0⟩</li>
+                                <li><strong>|β|<sup>2</sup></strong> is the probability of measuring |1⟩</li>
+                                <li>α and β can be any complex numbers as long as |α|<sup>2</sup> + |β|<sup>2</sup> = 1</li>
+                            </ul>
+                        </div>
+                        
+                        <div class="lesson-section">
+                            <h3>🌐 The Bloch Sphere</h3>
+                            <p>While a classical bit can be represented as a point on a line (either at 0 or at 1), a qubit can be represented as a point on a <strong>Bloch sphere</strong>.</p>
+                            <p>The Bloch sphere is a 3D representation of all possible states of a single qubit. Every point on the surface of the sphere represents a valid quantum state.</p>
+                            <ul>
+                                <li><strong>North Pole:</strong> |0⟩ state</li>
+                                <li><strong>South Pole:</strong> |1⟩ state</li>
+                                <li><strong>Equator:</strong> Equal superposition states (like |+⟩ = (|0⟩ + |1⟩)/√2)</li>
+                                <li><strong>Any point on the sphere:</strong> A unique quantum state</li>
+                            </ul>
+                            <p><strong>Key insight:</strong> The Bloch sphere shows that a qubit has <strong>infinite</strong> possible states, not just 2 like a classical bit.</p>
+                        </div>
+                        
+                        <div class="lesson-section">
+                            <h3>🔄 Measurement and Collapse</h3>
+                            <p>When you measure a qubit, its state <strong>collapses</strong> to either |0⟩ or |1⟩ with probabilities given by |α|<sup>2</sup> and |β|<sup>2</sup> respectively.</p>
+                            <p><strong>Example:</strong> If a qubit is in the state |ψ⟩ = (√3/2)|0⟩ + (1/2)|1⟩, then:</p>
+                            <ul>
+                                <li>Probability of measuring |0⟩: |√3/2|<sup>2</sup> = 3/4 = 75%</li>
+                                <li>Probability of measuring |1⟩: |1/2|<sup>2</sup> = 1/4 = 25%</li>
+                            </ul>
+                            <p><strong>Important:</strong> After measurement, the qubit is in the measured state. If you measured |0⟩, the qubit is now definitely in state |0⟩ until another operation is performed.</p>
+                        </div>
+                        
+                        <div class="lesson-section">
+                            <h3>💪 Quantum Parallelism</h3>
+                            <p>Superposition enables <strong>quantum parallelism</strong> - the ability of a quantum computer to process many possibilities simultaneously.</p>
+                            <p><strong>Example with 2 qubits:</strong></p>
+                            <ul>
+                                <li>Classical: 2 bits can represent 1 of 4 possible states (00, 01, 10, 11)</li>
+                                <li>Quantum: 2 qubits can be in a superposition of <strong>all 4 states at once</strong></li>
+                            </ul>
+                            <div class="math-display">
+                                <p>|ψ⟩ = α|00⟩ + β|01⟩ + γ|10⟩ + δ|11⟩</p>
+                            </div>
+                            <p><strong>With n qubits:</strong> A quantum computer can represent 2<sup>n</sup> states simultaneously. With 50 qubits, that's over 1 quadrillion states!</p>
+                        </div>

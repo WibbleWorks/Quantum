@@ -29,7 +29,15 @@ class QuantumCourse {
         this.animations = null;
         this.quiz = null;
         this.courseData = null;
-        
+
+        // Phase 5.6 (content/format split): per-lesson HTML partial cache.
+        // Maps lesson_id -> Promise<string of HTML body>. A lesson may carry
+        // `contentUrl: "lessons/<id>.html"` instead of an inline `content`
+        // string; in that case we fetch once, cache the resolved promise, and
+        // inject the body into the lesson shell in showLesson. Both shapes
+        // still work; the validator does not care which one a lesson uses.
+        this.lessonContentCache = {};
+
         // Timeline
         this.activityLog = [];
         
@@ -261,15 +269,15 @@ class QuantumCourse {
         });
     }
     
-    showLesson(lessonId) {
+    async showLesson(lessonId) {
         if (!this.courseData || !this.lessonContainer) return;
-        
+
         this.currentLessonId = lessonId;
-        
+
         // Find the lesson
         let lesson = null;
         let levelKey = null;
-        
+
         for (const [level, data] of Object.entries(this.courseData.levels)) {
             if (data.lessons && data.lessons[lessonId]) {
                 lesson = data.lessons[lessonId];
@@ -277,16 +285,20 @@ class QuantumCourse {
                 break;
             }
         }
-        
+
         if (!lesson) {
             console.error('Lesson not found:', lessonId);
             return;
         }
-        
+
         this.currentLevel = levelKey;
-        
-        // Update lesson content
-        const content = `
+
+        // Render the shell immediately (header + buttons). The body is
+        // injected after we resolve `content` (inline string) or `contentUrl`
+        // (async fetch). This means the shell + buttons are interactive
+        // before the body lands, which is fine because startQuiz/startAnimation
+        // use the lessonId, not the rendered body.
+        const shell = `
             <div class="lesson-header">
                 <div class="lesson-number">${lesson.number}</div>
                 <div>
@@ -295,35 +307,56 @@ class QuantumCourse {
                 </div>
                 <div class="level-badge ${levelKey}">${levelKey.toUpperCase()}</div>
             </div>
-            
-            <div class="lesson-content">
-                ${lesson.content}
+
+            <div class="lesson-content" id="lessonContentBody">
+                <p style="color: var(--text-secondary);">Loading\u2026</p>
             </div>
-            
+
             <div style="display: flex; gap: 1rem; margin-top: 2rem; justify-content: center;">
                 <button class="btn-primary" onclick="course.startQuiz('${lessonId}')">
-                    📝 Start Knowledge Check
+                    \uD83D\uDCDD Start Knowledge Check
                 </button>
-                ${lesson.animation ? 
+                ${lesson.animation ?
                     `<button class="btn-secondary" onclick="course.startAnimation('${lessonId}')">
-                        🎮 Interactive Lab
+                        \uD83C\uDFAE Interactive Lab
                     </button>` : ''}
             </div>
         `;
-        
-        this.lessonContainer.innerHTML = content;
-        
-        // Start animation if specified
+
+        this.lessonContainer.innerHTML = shell;
+
+        // Resolve the body (inline string or async fetch) and inject it.
+        // Errors fall back to an actionable message rather than a stuck
+        // "Loading..." so the user knows what to do.
+        try {
+            const body = await this.loadLessonContent(lesson);
+            const bodyEl = document.getElementById('lessonContentBody');
+            if (bodyEl) bodyEl.innerHTML = body;
+        } catch (err) {
+            console.error('Failed to load lesson body for', lessonId, err);
+            const bodyEl = document.getElementById('lessonContentBody');
+            if (bodyEl) {
+                bodyEl.innerHTML = '<div style="padding: 1rem; background: rgba(239,68,68,0.1); border-left: 4px solid var(--danger-color); border-radius: 6px;">'
+                    + '<strong>Could not load lesson body.</strong><br>'
+                    + (location.protocol === 'file:'
+                        ? 'You are opening the course via <code>file://</code>. Lesson partials are fetched at runtime and need an HTTP origin. Run <code>cd quantum-course && python3 -m http.server 8000</code>, then open <code>http://localhost:8000</code>.'
+                        : 'Network error or missing partial: ' + err.message)
+                    + '</div>';
+            }
+        }
+
+        // Start animation if specified (after body lands so the panel
+        // has the right dimensions).
         if (lesson.animation) {
             this.startAnimation(lessonId);
         }
-        
+
         // Update navigation
         this.updateNavigation();
-        
+
         // Update progress
         this.updateProgress();
-        
+
         // Mark as current
         document.querySelectorAll('.nav-item').forEach(item => {
             item.classList.remove('active');
@@ -331,12 +364,39 @@ class QuantumCourse {
                 item.classList.add('active');
             }
         });
-        
+
         // Scroll to top of lesson
         this.lessonContainer.scrollTop = 0;
-        
+
         // Log activity
         this.logActivity(`Started lesson: ${lesson.title}`);
+    }
+
+    // Phase 5.6: resolve a lesson body, supporting both inline `content`
+    // (backwards-compatible) and `contentUrl: "lessons/<id>.html"` (externally
+    // loaded partial). Caches the resolved promise keyed by lesson id.
+    async loadLessonContent(lesson) {
+        // Inline content takes precedence (the practical / framework lessons
+        // interpolate helpers at load time, so they MUST stay inline).
+        if (lesson.content && typeof lesson.content === 'string') {
+            return lesson.content;
+        }
+        if (!lesson.contentUrl) {
+            // No inline content AND no URL -> empty body. Shouldn't happen
+            // post-split; emits nothing rather than saying "undefined".
+            return '';
+        }
+        // Cache the in-flight promise so a re-visit doesn't refetch.
+        if (!this.lessonContentCache[lesson.contentUrl]) {
+            this.lessonContentCache[lesson.contentUrl] = (async () => {
+                const resp = await fetch(lesson.contentUrl, { cache: 'no-cache' });
+                if (!resp.ok) {
+                    throw new Error('HTTP ' + resp.status + ' for ' + lesson.contentUrl);
+                }
+                return await resp.text();
+            })();
+        }
+        return await this.lessonContentCache[lesson.contentUrl];
     }
     
     startQuiz(lessonId) {

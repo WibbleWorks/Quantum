@@ -24,63 +24,7 @@ if (typeof COURSE_DATA === 'undefined') {
         prerequisites: ["single_qubit_gates"],
         unlocked: false,
         
-        content: `
-            <div class="lesson-section">
-                <h3>🤖+⚛️ The Convergence of Two Revolutions</h3>
-                <p>Two of the most transformative technologies of our time are beginning to intersect: <strong>Generative AI</strong> and <strong>Quantum Computing</strong>. This module explores how quantum principles can enhance artificial intelligence, and how AI can help develop quantum systems.</p>
-            </div>
-            
-            <div class="lesson-section">
-                <h3>🔗 Key Intersections</h3>
-                <ul>
-                    <li><strong>Quantum Neural Networks:</strong> Using quantum circuits as neural network layers</li>
-                    <li><strong>Quantum-Inspired AI:</strong> Classical algorithms inspired by quantum principles</li>
-                    <li><strong>AI for Quantum:</strong> Using AI to design better quantum circuits</li>
-                    <li><strong>Hybrid Systems:</strong> Combining quantum and classical AI</li>
-                </ul>
-            </div>
-            
-            <div class="lesson-section">
-                <h3>💪 Where Quantum Helps AI</h3>
-                <table style="width: 100%; border-collapse: collapse; margin: 1rem 0;">
-                    <thead><tr style="border-bottom: 2px solid var(--border-color);"><th style="text-align: left; padding: 0.5rem;">AI Task</th><th style="text-align: left; padding: 0.5rem;">Classical</th><th style="text-align: left; padding: 0.5rem;">Quantum Advantage</th></tr></thead>
-                    <tbody>
-                        <tr style="border-bottom: 1px solid var(--border-color);"><td style="padding: 0.5rem;">Training Large Models</td><td style="padding: 0.5rem;">O(N²)-O(N³)</td><td style="padding: 0.5rem;">O(√N)-O(log N) potential</td></tr>
-                        <tr style="border-bottom: 1px solid var(--border-color);"><td style="padding: 0.5rem;">Optimization</td><td style="padding: 0.5rem;">Local minima</td><td style="padding: 0.5rem;">Global optima</td></tr>
-                        <tr><td style="padding: 0.5rem;">Molecular Simulation</td><td style="padding: 0.5rem;">Approximate</td><td style="padding: 0.5rem;">Exact quantum simulation</td></tr>
-                    </tbody>
-                </table>
-            </div>
-            
-            <div class="lesson-section">
-                <h3>🚀 Current State & Future Outlook</h3>
-                <p><strong>Today:</strong> Early prototypes, hybrid systems, quantum ML frameworks (TFQ, PennyLane, Qiskit ML)</p>
-                <p><strong>2026-2030:</strong> Quantum co-processors, first commercial applications</p>
-                <p><strong>2030-2035:</strong> Quantum AI as a service, widespread industry adoption</p>
-                <p><strong>2035+:</strong> Fully quantum GenAI systems, society transformed</p>
-            </div>
-            
-            <div class="lesson-section">
-                <h3>\u26A0\uFE0F Challenges</h3>
-                <ul>
-                    <li><strong>Hardware:</strong> Too few qubits (50-1000) with high error rates</li>
-                    <li><strong>Algorithms:</strong> Many QML algorithms are still theoretical</li>
-                    <li><strong>Data Loading:</strong> Quantum RAM bottleneck for large datasets</li>
-                    <li><strong>Integration:</strong> Combining quantum and classical systems is complex</li>
-                </ul>
-            </div>
-
-            <div class="lesson-section">
-                <h3>\u26A0\uFE0F Misconceptions you\u2019ll meet</h3>
-                <ul>
-                    <li><strong>\u201cQuantum ML = exponential speedup for any model.\u201d</strong> Reality: most known quantum ML advantages require sparse / well-conditioned inputs and ignore QRAM/tomography costs (see HHL caveats above).</li>
-                    <li><strong>\u201cGenAI + quantum = quantum GPT-5 next year.\u201d</strong> Reality: no fault-tolerant large-scale hardware exists; end-to-end quantum LLM training is not on any published near-term roadmap.</li>
-                    <li><strong>\u201cQuantum-inspired = quantum.\u201d</strong> Quantum-inspired = classical tensor-network methods. Useful, but no quantum speedup. Conflating them is a hype tell.</li>
-                    <li><strong>\u201cHybrid is a stopgap.\u201d</strong> Hybrid is the actual likely steady state: even fault-tolerant hardware is expected to work as a co-processor with classical accelerators for the foreseeable future.</li>
-                </ul>
-            </div>
-        `,
-        
+        contentUrl: 'lessons/quantum_genai_intro.html',
         concepts: ["Quantum GenAI", "Quantum Machine Learning", "Quantum Neural Networks", "Hybrid Quantum-Classical AI"],
         
         quiz: {
@@ -190,52 +134,7 @@ if (typeof COURSE_DATA === 'undefined') {
         prerequisites: ["quantum_genai_intro"],
         unlocked: false,
         
-        content: `
-            <div class="lesson-section">
-                <h3>🎓 Quantum Machine Learning Algorithms</h3>
-                <p>Deep dive into specific quantum machine learning algorithms.</p>
-            </div>
-            
-            <div class="lesson-section">
-                <h3>🧮 Key Algorithms</h3>
-                <ul>
-                    <li><strong>Variational Quantum Classifiers (VQC):</strong> Quantum circuits as neural network layers</li>
-                    <li><strong>Quantum Support Vector Machines (QSVM):</strong> Quantum kernels for classification</li>
-                    <li><strong>Quantum Boltzmann Machines (QBM):</strong> Quantum generative models</li>
-                    <li><strong>Quantum GANs (QGAN):</strong> Quantum generator and/or discriminator</li>
-                </ul>
-            </div>
-            
-            <div class="lesson-section">
-                <h3>🔄 Hybrid Architectures</h3>
-                <ul>
-                    <li><strong>Quantum Layer:</strong> Quantum circuit as layer in classical neural network</li>
-                    <li><strong>Quantum Co-Processor:</strong> Offload specific tasks to quantum</li>
-                    <li><strong>Quantum Feature Extraction:</strong> Quantum circuits extract high-dimensional features</li>
-                </ul>
-            </div>
-            
-            <div class="lesson-section">
-                <h3>\uD83D\uDCBB Frameworks <em>(as of 2026-07; verify before production use)</em></h3>
-                <ul>
-                    <li><strong>TensorFlow Quantum (TFQ):</strong> Google's framework, quantum circuits as Keras layers (<code>tfq.layers.PQC</code>, <code>tfq.layers.State</code>)</li>
-                    <li><strong>PennyLane:</strong> Xanadu's framework, multi-backend (Qiskit, Cirq, Braket, lightning.qubit) with PyTorch / TensorFlow / JAX / autograd interfaces</li>
-                    <li><strong>Qiskit Machine Learning:</strong> IBM's <code>qiskit-machine-learning</code> package, provides VQC, QSVM, and other QML building blocks on top of Qiskit</li>
-                </ul>
-                <p><em>API surfaces change fast \u2014 the descriptions above reflect state as of July 2026. Always check each framework's docs for the current PQC/QNode/primitive API before adapting examples.</em></p>
-            </div>
-
-            <div class="lesson-section">
-                <h3>\u26A0\uFE0F Errors you\u2019ll hit in hybrid QML</h3>
-                <ul>
-                    <li><strong>Barren plateaus (L13):</strong> gradients shrink as 1/2^n with qubit count \u2014 monitor <code>np.var(grads)</code> early before wasting GPU hours; pick a structured ansatz, not random layers.</li>
-                    <li><strong>Parameter-shift vs finite-difference:</strong> PennyLane/Qiskit give both. Finite-difference is cheaper per call but fails on shot noise; parameter-shift is exact for Pauli generators and shot-noise-aware, so prefer it.</li>
-                    <li><strong>Shot noise vs gradient noise:</strong> at low shots, measurement noise drowns gradients. Increase shots cost-effectively by averaging fewer-unbiased gradients rather than many noisy ones.</li>
-                    <li><strong>Interface mismatch:</strong> PennyLane's <code>interface='torch'</code>, TFQ's Keras integration, and Qiskit ML all steal the autograd main thread. Pick <em>one</em> ML backend per training run and keep classical + quantum parameters in the same interface.</li>
-                </ul>
-            </div>
-        `,
-        
+        contentUrl: 'lessons/quantum_genai_advanced.html',
         concepts: ["VQC", "QSVM", "QBM", "QGAN", "Hybrid Quantum-Classical", "TensorFlow Quantum", "PennyLane"],
         
         quiz: {
@@ -349,82 +248,7 @@ if (typeof COURSE_DATA === 'undefined') {
         prerequisites: ["quantum_genai_advanced"],
         unlocked: false,
         
-        content: `
-            <div class="lesson-section">
-                <h3>🌍 The Quantum Revolution's Societal Impact</h3>
-                <p>Quantum computing will fundamentally reshape industries, economies, and society. Understanding these impacts is crucial for researchers, policymakers, and business leaders.</p>
-            </div>
-            
-            <div class="lesson-section">
-                <h3>\uD83D\uDCB0 Economic Impact <em>(industry projections, not guarantees)</em></h3>
-                <p><strong>Market projections</strong> (composite of BCG, McKinsey, Hyperion Research forecasts; ranges deliberately wide because hardware roadmaps are uncertain):</p>
-                <ul>
-                    <li><strong>2030:</strong> ~$5-10B quantum computing hardware+services market (industry projection)</li>
-                    <li><strong>2035:</strong> ~$50-100B quantum computing market (industry projection)</li>
-                    <li><strong>2040:</strong> ~$1-2T in quantum<em>enhanced</em> products & services (industry projection; depends on fault-tolerant hardware being available)</li>
-                </ul>
-                <p><em>Treat these as scenario-planning numbers, not facts: they assume a fault-tolerant device existing by ~2030-2035, which is itself an outstanding engineering bet. They are useful for sizing the opportunity and arguing for investment, not for committing revenue.</em></p>
-            </div>
-            
-            <div class="lesson-section">
-                <h3>\uD83C\uDFE2 Industry Transformations <em>(per-sector value-at-stake forecasts; ranges, not point estimates)</em></h3>
-                <ul>
-                    <li><strong>Pharmaceuticals:</strong> ~$100B+ potential value from drug discovery, protein folding (forecast)</li>
-                    <li><strong>Finance:</strong> ~$50-80B from optimisation, risk analysis (forecast)</li>
-                    <li><strong>Chemicals:</strong> ~$60-70B from material design, process optimisation (forecast)</li>
-                    <li><strong>Logistics:</strong> ~$30-40B from route optimisation, supply chain (forecast)</li>
-                </ul>
-                <p><em>These per-sector figures are analyst projections, not audited financials; they assume the algorithmic, hardware, and data-loading bottlenecks discussed in L13/L14 are addressed.</em></p>
-            </div>
-            
-            <div class="lesson-section">
-                <h3>⚡ Cryptography: Threat & Opportunity</h3>
-                <p><strong>Threat:</strong> Shor's algorithm can break RSA, ECC, Diffie-Hellman</p>
-                <p><strong>"Harvest Now, Decrypt Later:"</strong> Adversaries collecting encrypted data today to decrypt later</p>
-                <p><strong>Opportunity:</strong> Post-quantum cryptography (CRYSTALS-Kyber, CRYSTALS-Dilithium, SPHINCS+)</p>
-                <p><strong>Transition Cost:</strong> $10-20B globally over 5-10 years</p>
-            </div>
-            
-            <div class="lesson-section">
-                <h3>📅 Timeline of Quantum Impact</h3>
-                <ul>
-                    <li><strong>2024-2026:</strong> Early adoption, quantum cloud services</li>
-                    <li><strong>2026-2030:</strong> Mainstream adoption, 1000+ qubit systems</li>
-                    <li><strong>2030-2040:</strong> Quantum transformation, fault-tolerant computers</li>
-                    <li><strong>2040+:</strong> Quantum ubiquity, general quantum AI systems</li>
-                </ul>
-            </div>
-            
-            <div class="lesson-section">
-                <h3>⚖️ Societal Implications</h3>
-                <ul>
-                    <li><strong>Job Displacement:</strong> Automation of certain work types</li>
-                    <li><strong>Job Creation:</strong> New roles in quantum fields</li>
-                    <li><strong>Security Concerns:</strong> Encryption breaking, surveillance risks</li>
-                    <li><strong>Global Inequality:</strong> Quantum divide between nations</li>
-                    <li><strong>Ethical AI:</strong> Bias, explainability, autonomy concerns</li>
-                </ul>
-            </div>
-            
-            <div class="lesson-section">
-                <h3>🎯 Strategic Recommendations</h3>
-                <p><strong>For Companies:</strong> Start quantum readiness, invest in education, partner</p>
-                <p><strong>For Governments:</strong> Invest in R&D, develop workforce, regulate responsibly</p>
-                <p><strong>For Individuals:</strong> Learn quantum basics, develop skills, prepare for change</p>
-            </div>
-            
-            <div class="lesson-section">
-                <h3>🌐 Global Quantum Race</h3>
-                <p>Countries investing heavily in quantum computing:</p>
-                <ul>
-                    <li><strong>US:</strong> $1-2B/year, National Quantum Initiative Act</li>
-                    <li><strong>China:</strong> $15B+ (5-year), MEGA Project</li>
-                    <li><strong>EU:</strong> €1B+ (10-year), Quantum Flagship</li>
-                    <li><strong>UK:</strong> £1B+ (10-year), National Quantum Technologies Programme</li>
-                </ul>
-            </div>
-        `,
-        
+        contentUrl: 'lessons/quantum_societal_impact.html',
         concepts: ["Quantum Economic Impact", "Industry Transformation", "Cryptography Impact", "Quantum Timeline", "Societal Implications", "Global Quantum Race"],
         
         quiz: {
@@ -520,46 +344,7 @@ if (typeof COURSE_DATA === 'undefined') {
         prerequisites: ["quantum_societal_impact"],
         unlocked: false,
         
-        content: `
-            <div class="lesson-section">
-                <h3>💰 Quantifying Quantum's Economic Value</h3>
-                <p>Methodologies for estimating quantum computing's economic impact.</p>
-            </div>
-            
-            <div class="lesson-section">
-                <h3>📊 Economic Impact Methodologies</h3>
-                <ul>
-                    <li><strong>Value Chain Analysis:</strong> Cost reduction, revenue growth, productivity gains</li>
-                    <li><strong>Total Addressable Market (TAM):</strong> Direct, enabled, enhanced markets</li>
-                    <li><strong>ROI Analysis:</strong> Investment vs. returns over time</li>
-                </ul>
-            </div>
-            
-            <div class="lesson-section">
-                <h3>\uD83C\uDFED Industry-Specific ROI <em>(analyst projections on specific scenarios, not audited figures)</em></h3>
-                <p>These come from a small number of vendor / consultancy case studies with strong assumptions (specific portfolios, specific molecules, assumed hardware timeline). Treat as illustrative ranges, not commitments:</p>
-                <p><strong>Pharmaceutical:</strong> ~1400% ROI cited (faster drug discovery, higher success rates; projection)</p>
-                <p><strong>Finance:</strong> ~2400% annual ROI cited (better portfolio optimisation; projection)</p>
-                <p><strong>Chemicals:</strong> ~6900% ROI cited (faster material discovery, better performance; projection)</p>
-                <p><em>Any deployment decision should be backed by an in-house pilot that re-derives the ROI for the organisation's own data \u2014 not by parroting these numbers.</em></p>
-            </div>
-            
-            <div class="lesson-section">
-                <h3>💼 Market Dynamics</h3>
-                <p><strong>Investment Trends:</strong> $5-8B globally (2020-2024), average deal $50-100M</p>
-                <p><strong>Business Models:</strong> Quantum Cloud, QaaS, Solutions, Hardware</p>
-                <p><strong>Startup Ecosystem:</strong> 200+ quantum startups globally, $5-8B total funding</p>
-            </div>
-            
-            <div class="lesson-section">
-                <h3>🎯 Investment Strategies</h3>
-                <p><strong>Assess Quantum Relevance:</strong> Determine if quantum provides value</p>
-                <p><strong>Identify Use Cases:</strong> Find specific applications</p>
-                <p><strong>Evaluate ROI:</strong> Calculate potential returns</p>
-                <p><strong>Choose Entry Point:</strong> Build, buy, or partner</p>
-            </div>
-        `,
-        
+        contentUrl: 'lessons/quantum_economic_impact.html',
         concepts: ["Quantum Economic Value", "ROI Analysis", "Market Dynamics", "Business Models", "Investment Strategies"],
         
         quiz: {

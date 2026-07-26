@@ -28,50 +28,7 @@ const COURSE_DATA = {
                     difficulty: 1,
                     prerequisites: [],
                     
-                    content: `
-                        <div class="lesson-section">
-                            <h3>🌟 Welcome to Quantum Computing!</h3>
-                            <p>Quantum computing represents a revolutionary approach to computation that harnesses the principles of quantum mechanics. Unlike classical computers that use bits (0s and 1s), quantum computers use <strong>quantum bits</strong> or <strong>qubits</strong> that can exist in multiple states simultaneously.</p>
-                            <p>This course will take you from absolute beginner to PhD-level understanding, with interactive animations, quizzes, and adaptive learning to ensure you master each concept before moving forward.</p>
-                        </div>
-                        
-                        <div class="lesson-section">
-                            <h3>🔬 The Quantum Revolution</h3>
-                            <p>Classical physics describes the world we see around us - objects with definite positions, velocities, and states. But at the atomic and subatomic scale, the rules change dramatically.</p>
-                            <p><strong>Key insights:</strong></p>
-                            <ul>
-                                <li><strong>Particles can exist in multiple states at once</strong> (superposition)</li>
-                                <li><strong>Particles can be instantaneously connected</strong> regardless of distance (entanglement)</li>
-                                <li><strong>Observation affects the system</strong> being observed (measurement problem)</li>
-                                <li><strong>Information has physical limits</strong> (quantum information theory)</li>
-                            </ul>
-                        </div>
-                        
-                        <div class="lesson-section">
-                            <h3>🌌 Why Quantum Computing Matters</h3>
-                            <p>Quantum computers have the potential to solve certain types of problems that are intractable for classical computers:</p>
-                            <ul>
-                                <li><strong>Cryptography:</strong> Breaking RSA encryption (Shor's algorithm)</li>
-                                <li><strong>Optimization:</strong> Solving complex logistical problems</li>
-                                <li><strong>Drug Discovery:</strong> Simulating molecular interactions</li>
-                                <li><strong>Machine Learning:</strong> Accelerating AI training</li>
-                                <li><strong>Material Science:</strong> Designing new materials</li>
-                                <li><strong>Financial Modeling:</strong> Portfolio optimization</li>
-                            </ul>
-                            <p>However, quantum computers won't replace classical computers - they'll work alongside them as specialized accelerators for specific tasks.</p>
-                        </div>
-                        
-                        <div class="lesson-section">
-                            <h3>📊 Classical vs Quantum Bits</h3>
-                            <div class="math-display">
-                                <p><strong>Classical Bit:</strong> |0⟩ or |1⟩</p>
-                                <p><strong>Quantum Bit (Qubit):</strong> α|0⟩ + β|1⟩</p>
-                                <p>where |α|<sup>2</sup> + |β|<sup>2</sup> = 1</p>
-                            </div>
-                            <p>A classical bit is like a light switch - it's either ON (1) or OFF (0). A qubit is like a spinning coin - it can be in a combination of heads and tails until you look at it.</p>
-                        </div>
-                    `,
-                    
+                    contentUrl: 'lessons/quantum_mechanics_intro.html',
                     concepts: [
                         "Classical vs Quantum Computing",
                         "Quantum Superposition",
@@ -179,51 +136,7 @@ const COURSE_DATA = {
                     difficulty: 2,
                     prerequisites: ["quantum_mechanics_intro"],
                     
-                    content: `
-                        <div class="lesson-section">
-                            <h3>🌊 The Double-Slit Experiment</h3>
-                            <p>One of the most famous experiments in physics demonstrates the wave-particle duality of quantum objects. When particles like electrons or photons are fired at a barrier with two slits:</p>
-                            <ul>
-                                <li>If you don't observe which slit the particle goes through, you get an <strong>interference pattern</strong> (wave behavior)</li>
-                                <li>If you measure which slit the particle goes through, the interference pattern <strong>disappears</strong> (particle behavior)</li>
-                            </ul>
-                            <p>This experiment shows that quantum objects exhibit both wave-like and particle-like properties, and that <strong>observation affects the outcome</strong>.</p>
-                        </div>
-                        
-                        <div class="lesson-section">
-                            <h3>🎯 De Broglie Hypothesis</h3>
-                            <div class="math-display">
-                                <p>λ = h / p</p>
-                                <p><strong>Where:</strong></p>
-                                <p>λ = wavelength</p>
-                                <p>h = Planck's constant (6.626 × 10<sup>-34</sup> J·s)</p>
-                                <p>p = momentum</p>
-                            </div>
-                            <p>Louis de Broglie proposed that all matter exhibits wave-like properties. Even objects as large as baseballs have a wavelength, but it's so small that we don't notice it in everyday life.</p>
-                            <p><strong>Example:</strong> An electron moving at 1% the speed of light has a wavelength of about 0.24 nanometers - comparable to the spacing between atoms in a crystal.</p>
-                        </div>
-                        
-                        <div class="lesson-section">
-                            <h3>🌈 Interference Patterns</h3>
-                            <p>When waves overlap, they can interfere with each other:</p>
-                            <ul>
-                                <li><strong>Constructive interference:</strong> Waves add together, creating brighter regions</li>
-                                <li><strong>Destructive interference:</strong> Waves cancel each other out, creating darker regions</li>
-                            </ul>
-                            <p>In the double-slit experiment, each particle appears to interfere with <strong>itself</strong>, as if it goes through both slits simultaneously. This is a direct consequence of superposition.</p>
-                        </div>
-                        
-                        <div class="lesson-section">
-                            <h3>💡 Applications in Quantum Computing</h3>
-                            <p>The wave nature of quantum objects is crucial for quantum computing:</p>
-                            <ul>
-                                <li><strong>Quantum gates</strong> manipulate the wave-like properties of qubits</li>
-                                <li><strong>Quantum interference</strong> is used to amplify correct answers and cancel out wrong ones in quantum algorithms</li>
-                                <li><strong>Quantum parallelism</strong> allows a quantum computer to explore many possibilities simultaneously</li>
-                            </ul>
-                        </div>
-                    `,
-                    
+                    contentUrl: 'lessons/wave_particle_duality.html',
                     concepts: [
                         "Wave-Particle Duality",
                         "Double-Slit Experiment",
@@ -331,73 +244,7 @@ const COURSE_DATA = {
                     difficulty: 2,
                     prerequisites: ["quantum_mechanics_intro", "wave_particle_duality"],
                     
-                    content: `
-                        <div class="lesson-section">
-                            <h3>⚖️ The Principle of Superposition</h3>
-                            <p>Superposition is the fundamental principle that makes quantum computing possible. In classical physics, a system can only be in one definite state at a time. But in quantum mechanics, a system can exist in <strong>multiple states simultaneously</strong> until it is measured.</p>
-                            <p><strong>Schrödinger's Cat:</strong> A famous thought experiment that illustrates superposition. In this scenario, a cat in a box is simultaneously alive AND dead until someone opens the box to observe it.</p>
-                            <p>While this seems paradoxical, it's a real phenomenon at the quantum scale. Electrons don't have definite positions in an atom until they're measured - they exist as a 'cloud' of probabilities.</p>
-                        </div>
-                        
-                        <div class="lesson-section">
-                            <h3>🎲 Mathematical Representation</h3>
-                            <p>A classical bit has two possible states: 0 or 1.</p>
-                            <div class="math-display">
-                                <p><strong>Classical Bit:</strong></p>
-                                <p>|0⟩ or |1⟩</p>
-                                <p style="margin-top: 1rem;"><strong>Qubit:</strong></p>
-                                <p>|ψ⟩ = α|0⟩ + β|1⟩</p>
-                                <p style="margin-top: 1rem;">|α|<sup>2</sup> + |β|<sup>2</sup> = 1</p>
-                            </div>
-                            <p><strong>Interpretation:</strong></p>
-                            <ul>
-                                <li><strong>|0⟩ and |1⟩</strong> are the basis states (like heads and tails for a coin)</li>
-                                <li><strong>α and β</strong> are complex numbers representing the probability amplitudes</li>
-                                <li><strong>|α|<sup>2</sup></strong> is the probability of measuring |0⟩</li>
-                                <li><strong>|β|<sup>2</sup></strong> is the probability of measuring |1⟩</li>
-                                <li>α and β can be any complex numbers as long as |α|<sup>2</sup> + |β|<sup>2</sup> = 1</li>
-                            </ul>
-                        </div>
-                        
-                        <div class="lesson-section">
-                            <h3>🌐 The Bloch Sphere</h3>
-                            <p>While a classical bit can be represented as a point on a line (either at 0 or at 1), a qubit can be represented as a point on a <strong>Bloch sphere</strong>.</p>
-                            <p>The Bloch sphere is a 3D representation of all possible states of a single qubit. Every point on the surface of the sphere represents a valid quantum state.</p>
-                            <ul>
-                                <li><strong>North Pole:</strong> |0⟩ state</li>
-                                <li><strong>South Pole:</strong> |1⟩ state</li>
-                                <li><strong>Equator:</strong> Equal superposition states (like |+⟩ = (|0⟩ + |1⟩)/√2)</li>
-                                <li><strong>Any point on the sphere:</strong> A unique quantum state</li>
-                            </ul>
-                            <p><strong>Key insight:</strong> The Bloch sphere shows that a qubit has <strong>infinite</strong> possible states, not just 2 like a classical bit.</p>
-                        </div>
-                        
-                        <div class="lesson-section">
-                            <h3>🔄 Measurement and Collapse</h3>
-                            <p>When you measure a qubit, its state <strong>collapses</strong> to either |0⟩ or |1⟩ with probabilities given by |α|<sup>2</sup> and |β|<sup>2</sup> respectively.</p>
-                            <p><strong>Example:</strong> If a qubit is in the state |ψ⟩ = (√3/2)|0⟩ + (1/2)|1⟩, then:</p>
-                            <ul>
-                                <li>Probability of measuring |0⟩: |√3/2|<sup>2</sup> = 3/4 = 75%</li>
-                                <li>Probability of measuring |1⟩: |1/2|<sup>2</sup> = 1/4 = 25%</li>
-                            </ul>
-                            <p><strong>Important:</strong> After measurement, the qubit is in the measured state. If you measured |0⟩, the qubit is now definitely in state |0⟩ until another operation is performed.</p>
-                        </div>
-                        
-                        <div class="lesson-section">
-                            <h3>💪 Quantum Parallelism</h3>
-                            <p>Superposition enables <strong>quantum parallelism</strong> - the ability of a quantum computer to process many possibilities simultaneously.</p>
-                            <p><strong>Example with 2 qubits:</strong></p>
-                            <ul>
-                                <li>Classical: 2 bits can represent 1 of 4 possible states (00, 01, 10, 11)</li>
-                                <li>Quantum: 2 qubits can be in a superposition of <strong>all 4 states at once</strong></li>
-                            </ul>
-                            <div class="math-display">
-                                <p>|ψ⟩ = α|00⟩ + β|01⟩ + γ|10⟩ + δ|11⟩</p>
-                            </div>
-                            <p><strong>With n qubits:</strong> A quantum computer can represent 2<sup>n</sup> states simultaneously. With 50 qubits, that's over 1 quadrillion states!</p>
-                        </div>
-                    `,
-                    
+                    contentUrl: 'lessons/superposition_qubits.html',
                     concepts: [
                         "Quantum Superposition",
                         "Qubit States",
@@ -529,101 +376,7 @@ const COURSE_DATA = {
                     difficulty: 3,
                     prerequisites: ["superposition_qubits"],
                     
-                    content: `
-                        <div class="lesson-section">
-                            <h3>🚪 Introduction to Quantum Gates</h3>
-                            <p>Quantum gates are the building blocks of quantum circuits. Unlike classical logic gates (AND, OR, NOT), quantum gates perform <strong>unitary operations</strong> on qubits.</p>
-                            <p><strong>Key properties of quantum gates:</strong></p>
-                            <ul>
-                                <li><strong>Reversible:</strong> Every quantum gate can be 'undone' with another gate</li>
-                                <li><strong>Unitary:</strong> They preserve the norm (length) of the quantum state vector</li>
-                                <li><strong>Linear:</strong> They operate linearly on the state vector</li>
-                            </ul>
-                            <p>Classical gates are NOT reversible (you can't unscramble an egg), but quantum gates must be reversible due to the laws of quantum mechanics.</p>
-                        </div>
-                        
-                        <div class="lesson-section">
-                            <h3>📊 The Pauli Gates</h3>
-                            <p>The Pauli gates (X, Y, Z) are fundamental single-qubit gates that correspond to rotations around different axes on the Bloch sphere.</p>
-                            <div class="math-display">
-                                <p><strong>Pauli-X Gate (Bit Flip):</strong></p>
-                                <p>X|0⟩ = |1⟩, X|1⟩ = |0⟩</p>
-                                <p style="margin-top: 1rem;">X = [[0, 1], [1, 0]]</p>
-                                <p style="margin-top: 1rem;"><strong>Pauli-Y Gate:</strong></p>
-                                <p>Y|0⟩ = i|1⟩, Y|1⟩ = -i|0⟩</p>
-                                <p style="margin-top: 1rem;">Y = [[0, -i], [i, 0]]</p>
-                                <p style="margin-top: 1rem;"><strong>Pauli-Z Gate (Phase Flip):</strong></p>
-                                <p>Z|0⟩ = |0⟩, Z|1⟩ = -|1⟩</p>
-                                <p style="margin-top: 1rem;">Z = [[1, 0], [0, -1]]</p>
-                            </div>
-                            <p><strong>Visualization:</strong></p>
-                            <ul>
-                                <li><strong>X Gate:</strong> Rotation by π (180°) around the X-axis</li>
-                                <li><strong>Y Gate:</strong> Rotation by π (180°) around the Y-axis</li>
-                                <li><strong>Z Gate:</strong> Rotation by π (180°) around the Z-axis</li>
-                            </ul>
-                        </div>
-                        
-                        <div class="lesson-section">
-                            <h3>⚖️ The Hadamard Gate</h3>
-                            <p>The Hadamard gate (H) is one of the most important quantum gates. It creates <strong>equal superposition</strong> states.</p>
-                            <div class="math-display">
-                                <p><strong>Hadamard Gate:</strong></p>
-                                <p>H|0⟩ = |+⟩ = (|0⟩ + |1⟩)/√2</p>
-                                <p>H|1⟩ = |-⟩ = (|0⟩ - |1⟩)/√2</p>
-                                <p style="margin-top: 1rem;">H = (1/√2) * [[1, 1], [1, -1]]</p>
-                            </div>
-                            <p><strong>Properties:</strong></p>
-                            <ul>
-                                <li>H is its own inverse: H<sup>2</sup> = I (identity)</li>
-                                <li>H creates equal superposition from basis states</li>
-                                <li>H is Hermitian: H = H†</li>
-                            </ul>
-                            <p><strong>Significance:</strong> The Hadamard gate is crucial for creating superposition, which is essential for quantum parallelism and most quantum algorithms.</p>
-                        </div>
-                        
-                        <div class="lesson-section">
-                            <h3>🔄 Phase Gates</h3>
-                            <p>Phase gates modify the phase (relative sign) of quantum states without changing their probabilities.</p>
-                            <div class="math-display">
-                                <p><strong>Phase Gate (S):</strong></p>
-                                <p>S|0⟩ = |0⟩, S|1⟩ = i|1⟩</p>
-                                <p style="margin-top: 1rem;">S = [[1, 0], [0, i]]</p>
-                                <p style="margin-top: 1rem;"><strong>π/8 Gate (T):</strong></p>
-                                <p>T|0⟩ = |0⟩, T|1⟩ = e<sup>iπ/4</sup>|1⟩</p>
-                                <p style="margin-top: 1rem;">T = [[1, 0], [0, e<sup>iπ/4</sup>]]</p>
-                            </div>
-                            <p><strong>Important:</strong> While the S and T gates only change the phase, this can have significant effects when combined with other gates due to quantum interference.</p>
-                        </div>
-                        
-                        <div class="lesson-section">
-                            <h3>🎯 General Single-Qubit Gates</h3>
-                            <p>Any single-qubit quantum gate can be represented as a rotation on the Bloch sphere. The most general form is:</p>
-                            <div class="math-display">
-                                <p>U(θ, φ, λ) = [[cos(θ/2), -e<sup>iλ</sup>sin(θ/2)], 
-                                    [e<sup>iφ</sup>sin(θ/2), e<sup>i(φ+λ)</sup>cos(θ/2)]]</p>
-                            </div>
-                            <p><strong>Where:</strong></p>
-                            <ul>
-                                <li><strong>θ:</strong> Rotation angle from |0⟩ state</li>
-                                <li><strong>φ:</strong> Phase of the |1⟩ component</li>
-                                <li><strong>λ:</strong> Overall phase shift</li>
-                            </ul>
-                            <p><strong>Example:</strong> The Hadamard gate can be written as U(π/2, 0, π).</p>
-                        </div>
-                        
-                        <div class="lesson-section">
-                            <h3>🔧 Quantum Gate Properties</h3>
-                            <p>All quantum gates share certain mathematical properties:</p>
-                            <ol>
-                                <li><strong>Unitarity:</strong> UU† = U†U = I (where U† is the conjugate transpose)</li>
-                                <li><strong>Reversibility:</strong> Every gate has an inverse that undoes its operation</li>
-                                <li><strong>Linearity:</strong> U(a|ψ⟩ + b|φ⟩) = aU|ψ⟩ + bU|φ⟩</li>
-                            </ol>
-                            <p><strong>Why unitarity matters:</strong> Unitary operations preserve the probability of all outcomes. If you start with a valid quantum state (|α|² + |β|² = 1), you'll end with a valid quantum state after any quantum gate.</p>
-                        </div>
-                    `,
-                    
+                    contentUrl: 'lessons/single_qubit_gates.html',
                     concepts: [
                         "Quantum Gates",
                         "Pauli Gates (X, Y, Z)",
