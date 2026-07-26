@@ -26,8 +26,8 @@
                 <span class="progress-text" id="progressText">Level 1: Basics</span>
             </div>
             <div class="user-stats">
-                <span class="score-display">Score: <span id="currentScore">0</span>%</span>
-                <span class="confidence-level">Confidence: <span id="confidenceLevel">0</span>%</span>
+                <span class="score-display">Score: <span id="currentScore" aria-live="polite" aria-atomic="true">0</span>%</span>
+                <span class="confidence-level">Confidence: <span id="confidenceLevel" aria-live="polite" aria-atomic="true">0</span>%</span>
             </div>
         </header>
 
@@ -36,13 +36,13 @@
             <!-- Navigation Sidebar -->
             <nav class="sidebar">
                 <div class="nav-section">
-                    <h3>📚 Course Outline</h3>
+                    <h2>📚 Course Outline</h2>
                     <ul class="nav-list" id="courseNav">
                         <!-- Navigation will be populated by JavaScript -->
                     </ul>
                 </div>
                 <div class="nav-section">
-                    <h3>🎯 Quick Stats</h3>
+                    <h2>🎯 Quick Stats</h2>
                     <div class="stats-grid">
                         <div class="stat-item">
                             <span class="stat-label">Completed</span>
@@ -77,7 +77,14 @@
                 </div>
                 <div class="panel-content" id="panelContent">
                     <div class="animation-container" id="animationContainer">
-                        <canvas id="quantumCanvas" width="400" height="400"></canvas>
+                        <canvas id="quantumCanvas" width="400" height="400" role="img"
+                            aria-label="Quantum visualisation. This canvas animates quantum concepts like the Bloch sphere, double-slit experiment, or quantum circuits. Use the controls below to interact; the magnitude and direction updates are also expressed in text in the surrounding controls."
+                            tabindex="0">
+                            Quantum animation canvas. This browser does not
+                            support the HTML5 canvas element required to show
+                            the quantum visualisation; the lesson text and
+                            the controls above carry the underlying content.
+                        </canvas>
                         <div class="animation-controls" id="animationControls">
                             <!-- Animation controls will be populated -->
                         </div>
