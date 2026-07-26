@@ -1,0 +1,92 @@
+<div class="lesson-section">
+                            <h3>🚪 Introduction to Quantum Gates</h3>
+                            <p>Quantum gates are the building blocks of quantum circuits. Unlike classical logic gates (AND, OR, NOT), quantum gates perform <strong>unitary operations</strong> on qubits.</p>
+                            <p><strong>Key properties of quantum gates:</strong></p>
+                            <ul>
+                                <li><strong>Reversible:</strong> Every quantum gate can be 'undone' with another gate</li>
+                                <li><strong>Unitary:</strong> They preserve the norm (length) of the quantum state vector</li>
+                                <li><strong>Linear:</strong> They operate linearly on the state vector</li>
+                            </ul>
+                            <p>Classical gates are NOT reversible (you can't unscramble an egg), but quantum gates must be reversible due to the laws of quantum mechanics.</p>
+                        </div>
+                        
+                        <div class="lesson-section">
+                            <h3>📊 The Pauli Gates</h3>
+                            <p>The Pauli gates (X, Y, Z) are fundamental single-qubit gates that correspond to rotations around different axes on the Bloch sphere.</p>
+                            <div class="math-display">
+                                <p><strong>Pauli-X Gate (Bit Flip):</strong></p>
+                                <p>X|0⟩ = |1⟩, X|1⟩ = |0⟩</p>
+                                <p style="margin-top: 1rem;">X = [[0, 1], [1, 0]]</p>
+                                <p style="margin-top: 1rem;"><strong>Pauli-Y Gate:</strong></p>
+                                <p>Y|0⟩ = i|1⟩, Y|1⟩ = -i|0⟩</p>
+                                <p style="margin-top: 1rem;">Y = [[0, -i], [i, 0]]</p>
+                                <p style="margin-top: 1rem;"><strong>Pauli-Z Gate (Phase Flip):</strong></p>
+                                <p>Z|0⟩ = |0⟩, Z|1⟩ = -|1⟩</p>
+                                <p style="margin-top: 1rem;">Z = [[1, 0], [0, -1]]</p>
+                            </div>
+                            <p><strong>Visualization:</strong></p>
+                            <ul>
+                                <li><strong>X Gate:</strong> Rotation by π (180°) around the X-axis</li>
+                                <li><strong>Y Gate:</strong> Rotation by π (180°) around the Y-axis</li>
+                                <li><strong>Z Gate:</strong> Rotation by π (180°) around the Z-axis</li>
+                            </ul>
+                        </div>
+                        
+                        <div class="lesson-section">
+                            <h3>⚖️ The Hadamard Gate</h3>
+                            <p>The Hadamard gate (H) is one of the most important quantum gates. It creates <strong>equal superposition</strong> states.</p>
+                            <div class="math-display">
+                                <p><strong>Hadamard Gate:</strong></p>
+                                <p>H|0⟩ = |+⟩ = (|0⟩ + |1⟩)/√2</p>
+                                <p>H|1⟩ = |-⟩ = (|0⟩ - |1⟩)/√2</p>
+                                <p style="margin-top: 1rem;">H = (1/√2) * [[1, 1], [1, -1]]</p>
+                            </div>
+                            <p><strong>Properties:</strong></p>
+                            <ul>
+                                <li>H is its own inverse: H<sup>2</sup> = I (identity)</li>
+                                <li>H creates equal superposition from basis states</li>
+                                <li>H is Hermitian: H = H†</li>
+                            </ul>
+                            <p><strong>Significance:</strong> The Hadamard gate is crucial for creating superposition, which is essential for quantum parallelism and most quantum algorithms.</p>
+                        </div>
+                        
+                        <div class="lesson-section">
+                            <h3>🔄 Phase Gates</h3>
+                            <p>Phase gates modify the phase (relative sign) of quantum states without changing their probabilities.</p>
+                            <div class="math-display">
+                                <p><strong>Phase Gate (S):</strong></p>
+                                <p>S|0⟩ = |0⟩, S|1⟩ = i|1⟩</p>
+                                <p style="margin-top: 1rem;">S = [[1, 0], [0, i]]</p>
+                                <p style="margin-top: 1rem;"><strong>π/8 Gate (T):</strong></p>
+                                <p>T|0⟩ = |0⟩, T|1⟩ = e<sup>iπ/4</sup>|1⟩</p>
+                                <p style="margin-top: 1rem;">T = [[1, 0], [0, e<sup>iπ/4</sup>]]</p>
+                            </div>
+                            <p><strong>Important:</strong> While the S and T gates only change the phase, this can have significant effects when combined with other gates due to quantum interference.</p>
+                        </div>
+                        
+                        <div class="lesson-section">
+                            <h3>🎯 General Single-Qubit Gates</h3>
+                            <p>Any single-qubit quantum gate can be represented as a rotation on the Bloch sphere. The most general form is:</p>
+                            <div class="math-display">
+                                <p>U(θ, φ, λ) = [[cos(θ/2), -e<sup>iλ</sup>sin(θ/2)], 
+                                    [e<sup>iφ</sup>sin(θ/2), e<sup>i(φ+λ)</sup>cos(θ/2)]]</p>
+                            </div>
+                            <p><strong>Where:</strong></p>
+                            <ul>
+                                <li><strong>θ:</strong> Rotation angle from |0⟩ state</li>
+                                <li><strong>φ:</strong> Phase of the |1⟩ component</li>
+                                <li><strong>λ:</strong> Overall phase shift</li>
+                            </ul>
+                            <p><strong>Example:</strong> The Hadamard gate can be written as U(π/2, 0, π).</p>
+                        </div>
+                        
+                        <div class="lesson-section">
+                            <h3>🔧 Quantum Gate Properties</h3>
+                            <p>All quantum gates share certain mathematical properties:</p>
+                            <ol>
+                                <li><strong>Unitarity:</strong> UU† = U†U = I (where U† is the conjugate transpose)</li>
+                                <li><strong>Reversibility:</strong> Every gate has an inverse that undoes its operation</li>
+                                <li><strong>Linearity:</strong> U(a|ψ⟩ + b|φ⟩) = aU|ψ⟩ + bU|φ⟩</li>
+                            </ol>
+                            <p><strong>Why unitarity matters:</strong> Unitary operations preserve the probability of all outcomes. If you start with a valid quantum state (|α|² + |β|² = 1), you'll end with a valid quantum state after any quantum gate.</p>
+                        </div>

@@ -24,6 +24,19 @@ course-data.js -> core-curriculum.js -> phase3-curriculum.js
 ```
 `main.js` calls `window.validateCurriculum(COURSE_DATA)` at the end of `init()` once everyone has registered, so any violation is logged to the console on every page load.
 
+### 1a. Body storage — `content` vs `contentUrl` (Phase 5.6)
+
+A lesson body can be stored in one of two ways:
+
+- **Inline `content: \`<HTML>\``** — the body lives in the data file as a JS template literal. Use for lessons that need template interpolations (`${LIBRARY_GUIDES.x.example}`, `${createCodeBlock(...)}`, `${quantumLab.createInteractiveLab()}`), since those need JS evaluation at load time. **The practical-examples lessons (L9, L10, L15-L17, L20) MUST stay inline** because their bodies interpolate `LIBRARY_GUIDES`, `CLOUD_GUIDES`, `createCodeBlock`, and `createInteractiveLab`.
+- **External `contentUrl: 'lessons/<lesson_id>.html'`** — the body lives in a separate HTML partial under `lessons/`. Loaded by `fetch()` at view time, cached on the `course.lessonContentCache` map. Use for lessons whose body is pure static HTML — currently L1-L4, L13, L14, L18, L19. The core-curriculum and phase3 lessons (L5-L8, L11, L12, L21-L26) use `\` line-continuations and/or `[...].join('')` arrays-of-strings for historical nested-quote-avoidance reasons; they COULD be split but the syntactic indirection makes extraction more invasive, so they remain inline for now.
+
+Rules:
+- **Inline `content` wins** — if both are present, `content` is used and `contentUrl` is ignored.
+- **Lesson partials are fetched at runtime** — running the course via `file://` (double-clicking `index.html`) will fail to load split lessons. Use the local server (`python3 -m http.server 8000`) — see `LAUNCH_COURSE.sh` option 2. The fallback message on fetch failure tells the user this.
+- **Quiz data stays inline** in `COURSE_DATA` regardless of body storage. Only `content` is split; quizzes must remain in `course-data.js` etc. so the validator and renderer can inspect them.
+- **Required HTTP origin**: opening `quantum-course/index.html` via `file://` shows a fallback message telling the user to run an HTTP server. This is the only Phase 5.6 behaviour change visible to users.
+
 ---
 
 ## 2. The lesson object schema
@@ -40,7 +53,9 @@ COURSE_DATA.levels.<level>.lessons.<lesson_id> = {
     prerequisites: ["<lesson_id>", ...],  // MUST reference real lesson IDs
     unlocked: false,
 
-    content: `...HTML string...`,      // body sections (see §4)
+    // Body storage — pick ONE (see §1a):
+    content: `...inline HTML string...`,                  // template-literal; supports interpolations
+    contentUrl: 'lessons/<lesson_id>.html',               // external partial fetched at view time
 
     concepts: ["Concept A", "Concept B", ...],  // MUST be non-empty; one per assessed idea
 
@@ -163,6 +178,8 @@ Before commit, verify:
 - [ ] Body includes: "What you'll build", ≥1 worked example, ≥1 common-misconception box, "Why this matters"
 - [ ] (Framework lessons only) "Errors you'll hit" section with 3-5 real errors
 - [ ] (Framework/cloud lessons) `lastReviewed: "YYYY-MM"` and `sources: [...]` populated
+- [ ] **Body storage decision (Phase 5.6):** if the body interpolates JS helpers (`${...}`), keep it inline as `content: \`...\``. If it is pure static HTML, prefer `contentUrl: 'lessons/<id>.html'` and write the body to `lessons/<id>.html`.
+- [ ] If using `contentUrl`: verify the partial loads via the HTTP server (`python3 -m http.server`); `file://` will fail with a fallback message.
 - [ ] JS string safety: no unescaped single quotes inside single-quoted strings; no unescaped double quotes inside double-quoted fields
 - [ ] `window.validateCurriculum(COURSE_DATA)` in the browser console reports **0 errors**
 - [ ] Render the lesson in the browser, take the quiz, confirm 100% on correct answers and that weak concepts are surfaced on wrong answers
