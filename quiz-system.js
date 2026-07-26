@@ -18,6 +18,14 @@ class QuizSystem {
         this.masteredConcepts = [];
         this.conceptStats = {};
         
+        // Phase 4 additions:
+        // - subsetQuestionCount: how many questions to draw from a pool per attempt
+        // - requizMode: when true, only questions whose concept is in selectedConcepts are used
+        // - selectedConcepts: array of concept names to filter by in re-quiz mode (null = all)
+        this.subsetQuestionCount = 6;
+        this.requizMode = false;
+        this.selectedConcepts = null;
+        
         this.init();
     }
     
@@ -28,17 +36,69 @@ class QuizSystem {
         }
     }
     
-    startQuiz(quizData) {
+    startQuiz(quizData, options) {
         this.stopTimer();
-        this.currentQuiz = quizData;
+
+        // ---- Phase 4: question pool + subsetting + re-quiz mode ----
+        // options: { concepts: [..], subsetSize: N, requiz: bool }
+        // - Pool: quizData.questions may contain >=10 questions. We sample
+        //   `subsetSize` (default 6) per attempt so re-takes test different
+        //   facets. With <10 questions in the pool, we just use them all
+        //   (works for every existing 5-6 question quiz without change).
+        // - Re-quiz mode: filter the pool to only questions whose `concept`
+        //   is in options.concepts before sampling.
+        // - We never mutate the original quizData.questions array; we make
+        //   a sampled copy on `this.currentQuiz` so the source of truth
+        //   (in course-data.js etc.) is untouched for the next attempt.
+        var opts = options || {};
+        var requiz = !!opts.requiz;
+        var selectedConcepts = opts.concepts || null;
+        var subsetSize = opts.subsetSize || this.subsetQuestionCount || 6;
+
+        // Save the original (full-pool) quizData so a later re-quiz of weak
+        // areas can re-sample from the FULL pool, not from the subset we are
+        // about to lock into `this.currentQuiz`.
+        this.requizSource = quizData;
+
+        var pool = (quizData.questions || []).slice();
+        if (requiz && selectedConcepts) {
+            pool = pool.filter(function (q) {
+                return q.concept && selectedConcepts.indexOf(q.concept) > -1;
+            });
+        }
+        // Shuffle (Fisher-Yates) then take the first `subsetSize`
+        for (var i = pool.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.random() * (i + 1));
+            var tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+        }
+        var sampled = pool.length > subsetSize ? pool.slice(0, subsetSize) : pool;
+
+        // Build a quiz-shaped object with the sampled questions so the
+        // rest of the renderer doesn't need to know about pools.
+        this.currentQuiz = {
+            id: quizData.id,
+            title: quizData.title + (requiz && selectedConcepts ? ' (re-quiz: ' + selectedConcepts.length + ' concept' + (selectedConcepts.length === 1 ? '' : 's') + ')' : ''),
+            passingScore: quizData.passingScore || 70,
+            timeLimit: quizData.timeLimit || 0,
+            questions: sampled
+        };
+
+        this.requizMode = requiz;
+        this.selectedConcepts = selectedConcepts;
         this.currentQuestionIndex = 0;
         this.userAnswers = [];
         this.score = 0;
         this.completed = false;
         this.weakConcepts = [];
         this.masteredConcepts = [];
+        // Phase 4: clear per-concept stats from any prior attempt so the
+        // results screen only reflects the current attempt's weak areas.
+        this.conceptStats = {};
+        // Clear any in-progress pending multi-select / ordering selections.
+        this._pendingMultiSelect = null;
+        this._pendingOrder = null;
         
-        this.timeLimit = quizData.timeLimit || 0;
+        this.timeLimit = this.currentQuiz.timeLimit || 0;
         this.timeRemaining = this.timeLimit;
         
         if (this.timeLimit > 0) {
@@ -82,140 +142,304 @@ class QuizSystem {
     
     renderQuestion() {
         if (!this.currentQuiz || !this.quizContainer) return;
-        
+
         const question = this.currentQuiz.questions[this.currentQuestionIndex];
         const totalQuestions = this.currentQuiz.questions.length;
         const progress = ((this.currentQuestionIndex) / totalQuestions * 100).toFixed(0);
-        
-        let html = `
+        var qType = question.type || 'multiple-choice';
+        var self = this;
+
+        // ---- header + question text (shared across all types) ----
+        var html = `
             <div class="quiz-header">
                 <div class="quiz-title">${this.currentQuiz.title}</div>
                 <div style="display: flex; justify-content: space-between; margin-top: 0.5rem;">
-                    <span style="color: var(--text-secondary);">Question ${this.currentQuestionIndex + 1} of ${totalQuestions}</span>
+                    <span style="color: var(--text-secondary);">Question ${this.currentQuestionIndex + 1} of ${totalQuestions}${qType !== 'multiple-choice' ? ' (' + qType + ')' : ''}</span>
                     ${this.timeLimit > 0 ? '<span id="quizTimer" style="color: var(--quantum-orange);">' + this.formatTime(this.timeRemaining) + '</span>' : ''}
                 </div>
                 <div class="progress-bar" style="margin-top: 0.5rem; height: 6px;">
                     <div class="progress-fill" style="width: ${progress}%;"></div>
                 </div>
             </div>
-            
+
             <div class="quiz-question">${question.question}</div>
-            
-            <div class="quiz-options">
         `;
-        
-        // Add options
-        question.options.forEach((option, index) => {
-            const letter = ['A', 'B', 'C', 'D'][index];
-            const isSelected = this.userAnswers[this.currentQuestionIndex] === index;
-            const isCorrect = this.userAnswers[this.currentQuestionIndex] !== undefined && question.options[index].isCorrect;
-            const isIncorrect = this.userAnswers[this.currentQuestionIndex] !== undefined && !question.options[index].isCorrect && isSelected;
-            
-            let classes = 'quiz-option';
-            if (isSelected) classes += ' selected';
-            if (isCorrect) classes += ' correct';
-            if (isIncorrect) classes += ' incorrect';
-            
-            html += `
-                <div class="${classes}" data-index="${index}" data-question="${this.currentQuestionIndex}">
-                    <span class="option-letter">${letter}</span>
-                    <span>${option.text}</span>
-                </div>
-            `;
-        });
-        
-        html += `
-            </div>
-            
-            <div class="quiz-feedback" id="quizFeedback">
-        `;
-        
-        // Add feedback if answer selected
-        if (this.userAnswers[this.currentQuestionIndex] !== undefined) {
-            const selectedOption = question.options[this.userAnswers[this.currentQuestionIndex]];
-            const isCorrect = selectedOption.isCorrect;
-            const feedbackClass = isCorrect ? 'correct' : 'incorrect';
-            
-            html += `
-                <p><strong>${isCorrect ? '✓ Correct!' : '✗ Incorrect'}</strong></p>
-                <p>${question.explanation}</p>
-                ${selectedOption.feedback ? `<p><em>${selectedOption.feedback}</em></p>` : ''}
-            `;
-        }
-        
-        html += `
-            </div>
-            
-            <div class="quiz-navigation">
-        `;
-        
-        // Add navigation buttons
-        if (this.userAnswers[this.currentQuestionIndex] === undefined) {
-            // No answer selected - show answer buttons
-            html += `
-                <button class="btn-quiz primary" onclick="quizSystem.selectAnswer(${this.currentQuestionIndex}, 0)">Answer A</button>
-                <button class="btn-quiz primary" onclick="quizSystem.selectAnswer(${this.currentQuestionIndex}, 1)">Answer B</button>
-            `;
-            if (question.options.length > 2) {
-                html += `<button class="btn-quiz primary" onclick="quizSystem.selectAnswer(${this.currentQuestionIndex}, 2)">Answer C</button>`;
+
+        // ---- option area: dispatch by question type ----
+        if (qType === 'multi-select') {
+            // userAnswers[i] is an array of selected indices; correct iff set
+            // matches the set of options with isCorrect === true.
+            var ans = this.userAnswers[this.currentQuestionIndex];
+            var answered = Array.isArray(ans);
+            var selectedSet = answered ? ans.slice() : (this._pendingMultiSelect || []);
+            html += '<div class="quiz-options">';
+            question.options.forEach(function (opt, idx) {
+                var letter = ['A','B','C','D','E','F'][idx] || String(idx);
+                var isSelected = selectedSet.indexOf(idx) > -1;
+                var isCorrectOpt = answered && opt.isCorrect;
+                var isWrongSel = answered && isSelected && !opt.isCorrect;
+                var isMissing = answered && !isSelected && opt.isCorrect;
+                var classes = 'quiz-option';
+                if (isSelected) classes += ' selected';
+                if (isCorrectOpt) classes += ' correct';
+                if (isWrongSel) classes += ' incorrect';
+                if (isMissing) classes += ' incorrect';
+                html += '<div class="' + classes + '" data-index="' + idx + '" data-question="' + self.currentQuestionIndex + '">'
+                    + '<span class="option-letter">' + letter + '</span>'
+                    + '<span>' + opt.text + '</span>'
+                    + (isSelected ? ' <span style="color: var(--quantum-green);">\u2713</span>' : '')
+                    + '</div>';
+            });
+            html += '</div>';
+            // re-render feedback if answered, else show submit-hint + Submit button
+            if (answered) {
+                html += '<div class="quiz-feedback"><p><strong>' + (this._isMultiSelectCorrect(question, ans) ? '\u2713 Correct!' : '\u2717 Incorrect') + '</strong></p><p>' + (question.explanation || '') + '</p></div>';
+            } else {
+                html += '<div style="margin-top: 0.75rem; color: var(--text-muted); font-size: 0.85rem;">Select all that apply, then click Submit.</div>'
+                    + '<button class="btn-quiz primary" id="msSubmit" style="margin-top: 0.5rem;">Submit answer</button>';
             }
-            if (question.options.length > 3) {
-                html += `<button class="btn-quiz primary" onclick="quizSystem.selectAnswer(${this.currentQuestionIndex}, 3)">Answer D</button>`;
+        } else if (qType === 'ordering') {
+            // userAnswers[i] is an array of indices in the user-chosen order;
+            // correct iff the chosen order matches question.options[i].order (ascending).
+            var oAns = this.userAnswers[this.currentQuestionIndex];
+            var oAnswered = Array.isArray(oAns);
+            var chosenOrder = oAnswered ? oAns.slice() : (this._pendingOrder || []);
+            html += '<div class="quiz-options">';
+            // If not answered: show all un-chosen options as clickable; show chosen ones below in sequence with "remove" affordance.
+            var remaining = [];
+            for (var k = 0; k < question.options.length; k++) {
+                if (chosenOrder.indexOf(k) === -1) remaining.push(k);
+            }
+            // Un-chosen (clickable to append)
+            if (remaining.length > 0 && !oAnswered) {
+                html += '<div style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 0.4rem;">Click items in the correct order:</div>';
+                remaining.forEach(function (idx) {
+                    html += '<div class="quiz-option" data-index="' + idx + '" data-question="' + self.currentQuestionIndex + '"><span>' + question.options[idx].text + '</span></div>';
+                });
+            }
+            // Chosen sequence (numbered)
+            if (chosenOrder.length > 0) {
+                html += '<div style="color: var(--text-muted); font-size: 0.85rem; margin: 0.75rem 0 0.4rem;">Your order:</div>';
+                chosenOrder.forEach(function (idx, slot) {
+                    var correctPos = question.options[idx].order === slot;
+                    var classes = 'quiz-option' + (oAnswered ? (correctPos ? ' correct' : ' incorrect') : ' selected');
+                    // Note: 'order' field on each option specifies its target position (0-based)
+                    html += '<div class="' + classes + '" data-index="' + idx + '" data-question="' + self.currentQuestionIndex + '"><span class="option-letter">' + (slot + 1) + '.</span><span>' + question.options[idx].text + '</span>'
+                        + (oAnswered ? (correctPos ? ' <span style="color: var(--quantum-green);">\u2713</span>' : ' <span style="color: var(--quantum-red);">\u2717</span>') : ' <span style="color: var(--text-muted); font-size: 0.8rem;">[click to remove]</span>')
+                        + '</div>';
+                });
+            }
+            html += '</div>';
+            if (oAnswered) {
+                var orderCorrect = this._isOrderingCorrect(question, oAns);
+                html += '<div class="quiz-feedback"><p><strong>' + (orderCorrect ? '\u2713 Correct!' : '\u2717 Incorrect') + '</strong></p><p>' + (question.explanation || '') + '</p></div>';
+            } else if (chosenOrder.length > 0) {
+                html += '<button class="btn-quiz primary" id="ordSubmit" style="margin-top: 0.5rem;">Submit order</button>';
             }
         } else {
-            // Answer selected - show navigation
+            // ---- default: multiple-choice (unchanged behaviour) ----
+            html += '<div class="quiz-options">';
+            question.options.forEach((option, index) => {
+                const letter = ['A', 'B', 'C', 'D'][index];
+                const isSelected = this.userAnswers[this.currentQuestionIndex] === index;
+                const isCorrect = this.userAnswers[this.currentQuestionIndex] !== undefined && question.options[index].isCorrect;
+                const isIncorrect = this.userAnswers[this.currentQuestionIndex] !== undefined && !question.options[index].isCorrect && isSelected;
+
+                let classes = 'quiz-option';
+                if (isSelected) classes += ' selected';
+                if (isCorrect) classes += ' correct';
+                if (isIncorrect) classes += ' incorrect';
+
+                html += `
+                    <div class="${classes}" data-index="${index}" data-question="${this.currentQuestionIndex}">
+                        <span class="option-letter">${letter}</span>
+                        <span>${option.text}</span>
+                    </div>
+                `;
+            });
+            html += `</div>
+                <div class="quiz-feedback" id="quizFeedback">`;
+
+            if (this.userAnswers[this.currentQuestionIndex] !== undefined) {
+                const selectedOption = question.options[this.userAnswers[this.currentQuestionIndex]];
+                const isCorrect = selectedOption.isCorrect;
+                html += `
+                    <p><strong>${isCorrect ? '\u2713 Correct!' : '\u2717 Incorrect'}</strong></p>
+                    <p>${question.explanation}</p>
+                    ${selectedOption.feedback ? `<p><em>${selectedOption.feedback}</em></p>` : ''}
+                `;
+            }
+            html += `</div>`;
+        }
+
+        // ---- navigation (shared) ----
+        html += '<div class="quiz-navigation">';
+        var isAnswered = (qType === 'multi-select' || qType === 'ordering')
+            ? Array.isArray(this.userAnswers[this.currentQuestionIndex])
+            : this.userAnswers[this.currentQuestionIndex] !== undefined;
+
+        if (!isAnswered) {
+            if (qType === 'multiple-choice') {
+                // Keep historical inline buttons for multiple-choice
+                html += `
+                    <button class="btn-quiz primary" onclick="quizSystem.selectAnswer(${this.currentQuestionIndex}, 0)">Answer A</button>
+                    <button class="btn-quiz primary" onclick="quizSystem.selectAnswer(${this.currentQuestionIndex}, 1)">Answer B</button>
+                `;
+                if (question.options.length > 2) {
+                    html += `<button class="btn-quiz primary" onclick="quizSystem.selectAnswer(${this.currentQuestionIndex}, 2)">Answer C</button>`;
+                }
+                if (question.options.length > 3) {
+                    html += `<button class="btn-quiz primary" onclick="quizSystem.selectAnswer(${this.currentQuestionIndex}, 3)">Answer D</button>`;
+                }
+            }
+            // For multi-select / ordering the Submit action is rendered inline above; nothing here.
+        } else {
             html += `
                 <button class="btn-quiz secondary" onclick="quizSystem.prevQuestion()" ${this.currentQuestionIndex === 0 ? 'disabled' : ''}>Previous</button>
-                ${this.currentQuestionIndex < this.currentQuiz.questions.length - 1 ? 
-                    `<button class="btn-quiz primary" onclick="quizSystem.nextQuestion()">Next</button>` : 
+                ${this.currentQuestionIndex < this.currentQuiz.questions.length - 1 ?
+                    `<button class="btn-quiz primary" onclick="quizSystem.nextQuestion()">Next</button>` :
                     `<button class="btn-quiz primary" onclick="quizSystem.submitQuiz()">Finish Quiz</button>`}
             `;
         }
-        
-        html += `
-            </div>
-        `;
-        
+        html += '</div>';
+
         this.quizContainer.innerHTML = html;
-        
-        // Add event listeners to options
-        document.querySelectorAll('.quiz-option').forEach(option => {
-            option.addEventListener('click', (e) => {
-                const index = parseInt(e.currentTarget.dataset.index);
-                const questionIndex = parseInt(e.currentTarget.dataset.question);
-                this.selectAnswer(questionIndex, index);
+
+        // ---- wire click handlers by type ----
+        if (qType === 'multi-select') {
+            // Toggle pending selection
+            document.querySelectorAll('.quiz-option').forEach(option => {
+                option.addEventListener('click', (e) => {
+                    if (Array.isArray(this.userAnswers[this.currentQuestionIndex])) return; // locked after submit
+                    const index = parseInt(e.currentTarget.dataset.index);
+                    if (!Array.isArray(this._pendingMultiSelect)) this._pendingMultiSelect = [];
+                    var pos = this._pendingMultiSelect.indexOf(index);
+                    if (pos > -1) this._pendingMultiSelect.splice(pos, 1);
+                    else this._pendingMultiSelect.push(index);
+                    this.renderQuestion();
+                });
             });
-        });
-        
-        // Update document elements
+            var msBtn = document.getElementById('msSubmit');
+            if (msBtn) msBtn.addEventListener('click', () => this.commitMultiSelect(this.currentQuestionIndex));
+        } else if (qType === 'ordering') {
+            document.querySelectorAll('.quiz-option').forEach(option => {
+                option.addEventListener('click', (e) => {
+                    if (Array.isArray(this.userAnswers[this.currentQuestionIndex])) return; // locked after submit
+                    const index = parseInt(e.currentTarget.dataset.index);
+                    if (!Array.isArray(this._pendingOrder)) this._pendingOrder = [];
+                    var pos = this._pendingOrder.indexOf(index);
+                    if (pos > -1) {
+                        // clicking an already-chosen item removes it (re-order)
+                        this._pendingOrder.splice(pos, 1);
+                    } else {
+                        this._pendingOrder.push(index);
+                    }
+                    this.renderQuestion();
+                });
+            });
+            var ordBtn = document.getElementById('ordSubmit');
+            if (ordBtn) ordBtn.addEventListener('click', () => this.commitOrdering(this.currentQuestionIndex));
+        } else {
+            // multiple-choice : keep historical behaviour
+            document.querySelectorAll('.quiz-option').forEach(option => {
+                option.addEventListener('click', (e) => {
+                    const index = parseInt(e.currentTarget.dataset.index);
+                    const questionIndex = parseInt(e.currentTarget.dataset.question);
+                    this.selectAnswer(questionIndex, index);
+                });
+            });
+        }
+
         document.getElementById('currentScore').textContent = this.score;
     }
-    
+
+    // ---- multi-select + ordering commit / scoring hooks ----
+    commitMultiSelect(questionIndex) {
+        if (Array.isArray(this.userAnswers[questionIndex])) return;
+        var pending = this._pendingMultiSelect || [];
+        var question = this.currentQuiz.questions[questionIndex];
+        var isCorrect = this._isMultiSelectCorrect(question, pending);
+        this.userAnswers[questionIndex] = pending.slice();
+        this._pendingMultiSelect = null;
+        if (isCorrect) this.score += 1;
+        this._tallyConcept(question, isCorrect);
+        this.renderQuestion();
+    }
+
+    commitOrdering(questionIndex) {
+        if (Array.isArray(this.userAnswers[questionIndex])) return;
+        var pending = this._pendingOrder || [];
+        var question = this.currentQuiz.questions[questionIndex];
+        var isCorrect = this._isOrderingCorrect(question, pending);
+        this.userAnswers[questionIndex] = pending.slice();
+        this._pendingOrder = null;
+        if (isCorrect) this.score += 1;
+        this._tallyConcept(question, isCorrect);
+        this.renderQuestion();
+    }
+
+    _isMultiSelectCorrect(question, selectedIndices) {
+        // Correct iff the set of selected indices exactly matches the set of
+        // options marked isCorrect. (Both empty is treated as wrong: a quiz
+        // author should not write a multi-select with no correct options.)
+        var correctIdx = [];
+        question.options.forEach(function (o, i) { if (o.isCorrect) correctIdx.push(i); });
+        if (selectedIndices.length !== correctIdx.length) return false;
+        var sortedSel = selectedIndices.slice().sort(function (a, b) { return a - b; });
+        var sortedCor = correctIdx.slice().sort(function (a, b) { return a - b; });
+        for (var i = 0; i < sortedSel.length; i++) {
+            if (sortedSel[i] !== sortedCor[i]) return false;
+        }
+        return true;
+    }
+
+    _isOrderingCorrect(question, orderedIndices) {
+        // Each option carries an `order` field = its target 0-based position.
+        // Correct iff the user-chosen order matches options sorted by `order`.
+        if (orderedIndices.length !== question.options.length) return false;
+        for (var i = 0; i < orderedIndices.length; i++) {
+            if (question.options[orderedIndices[i]].order !== i) return false;
+        }
+        return true;
+    }
+
+    _tallyConcept(question, isCorrect) {
+        var concept = question.concept;
+        if (!concept) return;
+        if (!this.conceptStats[concept]) this.conceptStats[concept] = { correct: 0, total: 0 };
+        this.conceptStats[concept].total++;
+        if (isCorrect) this.conceptStats[concept].correct++;
+    }
+
+    startRequizWeakAreas() {
+        // Re-launch the current quiz in re-quiz mode using the weak concepts
+        // identified at the previous attempt's end. Re-uses the original
+        // (unenriched) quiz data via `this.requizSource` saved at endQuiz.
+        if (!this.requizSource || !this.weakConcepts || this.weakConcepts.length === 0) {
+            // No source saved or nothing to re-quiz on; fall back to full retry.
+            if (this.requizSource) this.startQuiz(this.requizSource);
+            return;
+        }
+        var weakNames = this.weakConcepts.map(function (w) { return w.concept; });
+        this.startQuiz(this.requizSource, { requiz: true, concepts: weakNames });
+    }
+
     selectAnswer(questionIndex, optionIndex) {
-        if (this.userAnswers[questionIndex] !== undefined) return;
-        
+        // Multiple-choice path only. Kept for backwards compatibility; do not
+        // call this for multi-select / ordering (use commit{MultiSelect,Ordering}).
+        if (this.userAnswers[questionIndex] !== undefined && !Array.isArray(this.userAnswers[questionIndex])) return;
+
         this.userAnswers[questionIndex] = optionIndex;
-        
+
         const question = this.currentQuiz.questions[questionIndex];
         const isCorrect = question.options[optionIndex].isCorrect;
-        
-        // Update score
+
         if (isCorrect) {
             this.score += 1;
         }
-        
-        // Track concept mastery
-        const concept = question.concept;
-        if (concept) {
-            if (!this.conceptStats[concept]) {
-                this.conceptStats[concept] = { correct: 0, total: 0 };
-            }
-            this.conceptStats[concept].total++;
-            if (isCorrect) {
-                this.conceptStats[concept].correct++;
-            }
-        }
-        
+
+        this._tallyConcept(question, isCorrect);
+
         this.renderQuestion();
     }
     
@@ -365,17 +589,28 @@ class QuizSystem {
         }
         
         // Add buttons
+        // Phase 4: include a "Re-quiz weak areas" button WHEN there are weak
+        // concepts to retest. Otherwise (perfect score) just Try Again + Continue.
+        var weakConceptsJSON = JSON.stringify(this.weakConcepts.map(w => w.concept));
+        var hasWeak = this.weakConcepts && this.weakConcepts.length > 0;
         html += `
-            <div style="display: flex; gap: 1rem; margin-top: 1rem;">
-                <button class="btn-secondary" onclick="quizSystem.restartQuiz()">Try Again</button>
-                <button class="btn-primary" onclick="quizSystem.continueLearning(${percentage}, ${JSON.stringify(this.weakConcepts.map(w => w.concept))})">
+            <div style="display: flex; gap: 1rem; margin-top: 1rem; flex-wrap: wrap;">
+                <button class="btn-secondary" onclick="quizSystem.restartQuiz()">Try Again (full)</button>
+                ${hasWeak ? `<button class="btn-primary" onclick="quizSystem.startRequizWeakAreas()">Re-quiz weak areas (${this.weakConcepts.length})</button>` : ''}
+                <button class="btn-primary" onclick="quizSystem.continueLearning(${percentage}, ${weakConceptsJSON})">
                     Continue Learning
                 </button>
             </div>
         `;
-        
+
+        // If no weak areas, surface a small "perfect score" acknowledgement so
+        // the results screen doesn't look barren without the weak-areas section.
+        if (!hasWeak) {
+            html += '<div style="margin-top: 1rem; padding: 0.75rem; background: rgba(16, 185, 129, 0.1); border-left: 4px solid var(--quantum-green); border-radius: 8px; color: var(--quantum-green);">All concepts mastered on this attempt \u2014 try another lesson or re-take this one for fresh questions from the pool.</div>';
+        }
+
         this.quizContainer.innerHTML = html;
-        
+
         // Update course stats
         this.updateCourseStats(percentage, this.weakConcepts.map(w => w.concept));
     }

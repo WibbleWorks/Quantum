@@ -80,9 +80,34 @@
                         warnings.push('Lesson "' + lessonId + '" quiz has only ' + (q.questions ? q.questions.length : 0) + ' questions (minimum 4 recommended)');
                     }
                     (q.questions || []).forEach(function (question, idx) {
+                        var qType = question.type || 'multiple-choice';
                         var correctCount = (question.options || []).filter(function (o) { return o.isCorrect; }).length;
-                        if (correctCount !== 1) {
-                            errors.push('Lesson "' + lessonId + '" question ' + idx + ' has ' + correctCount + ' correct options (must be exactly 1)');
+                        if (qType === 'multi-select') {
+                            // Multi-select is correct iff the user picks EXACTLY
+                            // the set of `isCorrect: true` options, so the
+                            // schema requires at least 1 correct option.
+                            if (correctCount < 1) {
+                                errors.push('Lesson "' + lessonId + '" question ' + idx + ' (multi-select) has ' + correctCount + ' correct options (need >= 1)');
+                            }
+                        } else if (qType === 'ordering') {
+                            // Ordering questions use a per-option `order` field
+                            // (0-based target position); `isCorrect` is ignored.
+                            // Schema: every option MUST have an integer `order`
+                            // in 0..(n-1) with no repeats.
+                            var orders = (question.options || []).map(function (o) { return o.order; });
+                            var ordersSorted = orders.slice().sort(function (a, b) { return a - b; });
+                            var expected = [];
+                            for (var k = 0; k < orders.length; k++) expected.push(k);
+                            var ok = orders.length === expected.length
+                                && ordersSorted.every(function (v, k2) { return v === expected[k2]; });
+                            if (!ok) {
+                                errors.push('Lesson "' + lessonId + '" question ' + idx + ' (ordering) has invalid/missing/duplicate `order` fields on options [' + orders.join(',') + '] (expected a permutation of 0..n-1)');
+                            }
+                        } else {
+                            // multiple-choice (default): exactly 1 correct option
+                            if (correctCount !== 1) {
+                                errors.push('Lesson "' + lessonId + '" question ' + idx + ' has ' + correctCount + ' correct options (must be exactly 1)');
+                            }
                         }
                     });
                 }
