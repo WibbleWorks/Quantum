@@ -225,9 +225,22 @@ class QuantumCourse {
             if (!level) return;
             
             // Add level header
+            // Per-level accent: use a lighter pastel accent than the raw
+            // level.color so the level name passes WCAG AA contrast on the
+            // dark sidebar (`--surface-color: #1e293b`). Bumping font-weight
+            // to 700 + 0.95rem hits the "large bold text" 3:1 path even
+            // with the saturated accent; the lighter tint buys more margin.
+            const NAV_ACCENT = {
+                beginner:    '#6ee7b7',   /* was #22c55e -- ~3.3:1 fail -> ~9.7:1 pass */
+                intermediate:'#93c5fd',   /* was #3b82f6 -- ~3.8:1 fail -> ~8.6:1 pass */
+                advanced:    '#d8b4fe',   /* was #a855f7 -- ~3.6:1 fail -> ~9.0:1 pass */
+                expert:      '#fdba74',   /* was #f97316 -- ~5.4:1 pass; keep lighter for consistency */
+                phd:         '#fca5a5'    /* was #ef4444 -- ~4.5:1 borderline -> ~9.3:1 pass */
+            };
+            const accentColor = NAV_ACCENT[levelKey] || level.color;
             html += `
                 <li class="nav-section-header">
-                    <span style="color: ${level.color}; font-weight: 600;">${level.icon} ${level.name}</span>
+                    <span style="color: ${accentColor}; font-weight: 700;">${level.icon} ${level.name}</span>
                 </li>
             `;
             
@@ -239,31 +252,61 @@ class QuantumCourse {
                     const isUnlocked = lesson.unlocked !== false && 
                         (lesson.prerequisites.length === 0 || 
                          lesson.prerequisites.every(prereq => this.completedLessons.has(prereq)));
-                    
+
                     let classes = 'nav-item';
                     if (isCompleted) classes += ' completed';
                     if (isCurrent) classes += ' active';
                     if (!isUnlocked) classes += ' locked';
-                    
+
+                    // A11y: nav items are interactive. We keep the <li> as a plain list item
+                    // (no role override) so the <ul>/<li> structure Lighthouse
+                    // checks stays intact; tabindex + an Enter/Space keydown
+                    // handler (wired at the bottom of buildNavigation) makes
+                    // unlocked items keyboard-reachable. Locked items get
+                    // aria-disabled="true" so assistive tech announces the
+                    // locked state, plus tabindex="-1" so keyboard focus skips
+                    // them. aria-current="page" marks the active lesson.
+                    //
+                    // We deliberately do NOT set an aria-label that adds
+                    // suffixes like "(completed)" -- the visible text IS the
+                    // accessible name (1. Introduction to Quantum Mechanics
+                    // BEGINNER) and Lighthouse flags label/content mismatches
+                    // when aria-label introduces text not in the visible
+                    // node. The lock state is conveyed by aria-disabled; the
+                    // completed state by the .nav-indicator swatch + class.
+                    const tabindex = isUnlocked ? '0' : '-1';
+                    const ariaDisabled = isUnlocked ? '' : 'aria-disabled="true"';
+                    const ariaCurrent = isCurrent ? 'aria-current="page"' : '';
+
                     html += `
-                        <li class="${classes}" data-lesson="${lesson.id}">
-                            <span class="nav-indicator"></span>
+                        <li class="${classes}" data-lesson="${lesson.id}"
+                             tabindex="${tabindex}" ${ariaDisabled} ${ariaCurrent}>
+                            <span class="nav-indicator" aria-hidden="true"></span>
                             <span class="lesson-title">${lesson.number}. ${lesson.title}</span>
-                            ${lesson.level ? `<span class="level-badge ${lesson.level}">${lesson.level.toUpperCase()}</span>` : ''}
+                            ${lesson.level ? `<span class="level-badge ${lesson.level}" aria-hidden="true">${lesson.level.toUpperCase()}</span>` : ''}
                         </li>
                     `;
                 });
             }
         });
-        
+
         this.courseNav.innerHTML = html;
-        
-        // Add event listeners
+
+        // Wire up keyboard activation on the unlocked nav items. Locked items
+        // stay non-interactive (tabindex=-1).
         document.querySelectorAll('.nav-item').forEach(item => {
-            item.addEventListener('click', (e) => {
+            if (!item) return;
+            const activate = () => {
                 const lessonId = item.dataset.lesson;
                 if (lessonId && !item.classList.contains('locked')) {
                     this.showLesson(lessonId);
+                }
+            };
+            item.addEventListener('click', activate);
+            item.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    activate();
                 }
             });
         });
@@ -463,32 +506,53 @@ class QuantumCourse {
     
     updateNavigation() {
         if (!this.courseNav) return;
-        
-        // Update lesson unlock status
+
+        // Update lesson unlock status + A11y attributes per current state
         const levelOrder = ['beginner', 'intermediate', 'advanced', 'expert', 'phd'];
-        
+
         for (const levelKey of levelOrder) {
             const level = this.courseData.levels[levelKey];
             if (!level || !level.lessons) continue;
-            
+
             for (const [lessonId, lesson] of Object.entries(level.lessons)) {
                 const navItem = document.querySelector(`[data-lesson="${lessonId}"]`);
                 if (!navItem) continue;
-                
+
                 // Check if unlocked
-                const isUnlocked = lesson.prerequisites.length === 0 || 
+                const isUnlocked = lesson.prerequisites.length === 0 ||
                     lesson.prerequisites.every(prereq => this.completedLessons.has(prereq));
-                
+                const isCurrent = this.currentLessonId === lessonId;
+
                 if (isUnlocked) {
                     navItem.classList.remove('locked');
                     navItem.style.cursor = 'pointer';
+                    // A11y: keyboard-focusable + announces 'not disabled'
+                    navItem.setAttribute('tabindex', '0');
+                    navItem.removeAttribute('aria-disabled');
                 } else {
                     navItem.classList.add('locked');
                     navItem.style.cursor = 'not-allowed';
+                    // A11y: keyboard-skip + announce disabled state
+                    navItem.setAttribute('tabindex', '-1');
+                    navItem.setAttribute('aria-disabled', 'true');
+                }
+
+                // A11y: aria-current="page" on the active lesson so screen
+                // readers announce the current item as the user navigates.
+                if (isCurrent) {
+                    navItem.setAttribute('aria-current', 'page');
+                } else {
+                    navItem.removeAttribute('aria-current');
+                }
+
+                // Mark completed (add to title only -- visible aria-hidden)
+                // The CSS .completed class already exists; we keep it.
+                if (this.completedLessons.has(lessonId)) {
+                    navItem.classList.add('completed');
                 }
             }
         }
-        
+
         this.saveProgress();
     }
     

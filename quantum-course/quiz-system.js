@@ -153,6 +153,13 @@ class QuizSystem {
         const progress = ((this.currentQuestionIndex) / totalQuestions * 100).toFixed(0);
         var qType = question.type || 'multiple-choice';
         var self = this;
+        // A11y: maps each option to its correct aria role + checked state so
+        // screen readers + keyboard users can navigate the question. Multiple-
+        // choice + ordering both present a single-selection pattern -> radio;
+        // multi-select is genuinely multi -> checkbox. Each option gets
+        // tabindex so keyboard Enter/Space (handled after render) activates it.
+        function optionRole(t) { return t === 'multi-select' ? 'checkbox' : 'radio'; }
+        function optionAriaChecked(t, isSelected) { return isSelected ? 'true' : 'false'; }
 
         // ---- header + question text (shared across all types) ----
         var html = `
@@ -243,7 +250,7 @@ class QuizSystem {
             }
         } else {
             // ---- default: multiple-choice (unchanged behaviour) ----
-            html += '<div class="quiz-options">';
+            html += '<div class="quiz-options" role="group" aria-label="Answer choices">';
             question.options.forEach((option, index) => {
                 const letter = ['A', 'B', 'C', 'D'][index];
                 const isSelected = this.userAnswers[this.currentQuestionIndex] === index;
@@ -255,8 +262,12 @@ class QuizSystem {
                 if (isCorrect) classes += ' correct';
                 if (isIncorrect) classes += ' incorrect';
 
+                const ariaChecked = optionAriaChecked('multiple-choice', isSelected);
                 html += `
-                    <div class="${classes}" data-index="${index}" data-question="${this.currentQuestionIndex}">
+                    <div class="${classes}" data-index="${index}" data-question="${this.currentQuestionIndex}"
+                         role="radio" tabindex="0"
+                         aria-checked="${ariaChecked}"
+                         aria-label="Option ${letter}: ${option.text}">
                         <span class="option-letter">${letter}</span>
                         <span>${option.text}</span>
                     </div>
@@ -354,6 +365,10 @@ class QuizSystem {
                 });
             });
         }
+
+        // A11y: keyboard activation (Enter / Space / Arrow keys) on the same
+        // option set. Once-per-render, after the click handlers.
+        this.attachKeyboardNavToOptions();
 
         // Header logo "Score: X%" — show PERCENTAGE, not raw correct-answer
         // count. The display is labelled "Score: X%" so showing the raw
@@ -734,6 +749,70 @@ class QuizSystem {
         const mins = Math.floor(seconds / 60);
         const secs = Math.floor(seconds % 60);
         return `${mins}:${secs.toString().padStart(2, '0')}`;
+    }
+
+    // A11y: wire up keyboard activation on every option for the current
+    // question. Enter and Space both activate a focused quiz option. Arrow
+    // Left/Right moves focus between options on multiple-choice + multi-select
+    // (single-line radio-group semantics); Up/Down also move focus for those
+    // using vertical layouts. This is a no-op if no options are rendered.
+    //
+    // Called once per renderQuestion() after the click listeners.
+    attachKeyboardNavToOptions() {
+        var self = this;
+        var options = document.querySelectorAll('.quiz-option');
+        if (!options.length) return;
+        options.forEach(function (optionEl, listIdx) {
+            optionEl.addEventListener('keydown', function (e) {
+                var key = e.key;
+                if (key === 'Enter' || key === ' ') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    var idx = parseInt(optionEl.dataset.index);
+                    var qIdx = parseInt(optionEl.dataset.question);
+                    // Simulate click: each render branch's click handler does
+                    // the right thing per type.
+                    self._dispatchOptionClick(qIdx, idx);
+                    return;
+                }
+                // Arrow-key roving focus (simple sibling nav within .quiz-options)
+                if (key === 'ArrowDown' || key === 'ArrowRight' || key === 'ArrowUp' || key === 'ArrowLeft') {
+                    e.preventDefault();
+                    var dir = (key === 'ArrowDown' || key === 'ArrowRight') ? 1 : -1;
+                    var target = listIdx + dir;
+                    if (target < 0) target = options.length - 1;
+                    if (target >= options.length) target = 0;
+                    options[target].focus();
+                }
+            });
+        });
+    }
+
+    // Single dispatch point for option selection by type. Each render branch
+    // already wires its own click handler; this consolidates keyboard-driven
+    // activation so arrow/Enter/Space and click all use the same path.
+    _dispatchOptionClick(questionIndex, optionIndex) {
+        var question = this.currentQuiz ? this.currentQuiz.questions[questionIndex] : null;
+        if (!question) return;
+        var qType = question.type || 'multiple-choice';
+        if (qType === 'multiple-choice') {
+            this.selectAnswer(questionIndex, optionIndex);
+        } else if (qType === 'multi-select') {
+            // Toggle the pending selection then re-render
+            if (Array.isArray(this.userAnswers[questionIndex])) return; // locked
+            if (!Array.isArray(this._pendingMultiSelect)) this._pendingMultiSelect = [];
+            var pos = this._pendingMultiSelect.indexOf(optionIndex);
+            if (pos > -1) this._pendingMultiSelect.splice(pos, 1);
+            else this._pendingMultiSelect.push(optionIndex);
+            this.renderQuestion();
+        } else if (qType === 'ordering') {
+            if (Array.isArray(this.userAnswers[questionIndex])) return; // locked
+            if (!Array.isArray(this._pendingOrder)) this._pendingOrder = [];
+            var opos = this._pendingOrder.indexOf(optionIndex);
+            if (opos > -1) this._pendingOrder.splice(opos, 1);
+            else this._pendingOrder.push(optionIndex);
+            this.renderQuestion();
+        }
     }
 }
 
