@@ -101,7 +101,7 @@ quantum_layer = tfq.layers.PQC(circuit, readout_operators=[cirq.Z(qubit)])
 # Build model
 model = tf.keras.Sequential([
     tf.keras.layers.Input(shape=(), dtype=tf.dtypes.string),
-    tfq.layers.State():
+    tfq.layers.State(),
     quantum_layer
 ])
             `, 'python', 'TFQ: Quantum Layer in Keras')
@@ -258,6 +258,10 @@ result = job.get_results(timeout_seconds=60)
         }
         
         createInteractiveLab() {
+            // IMPORTANT: do NOT embed a <script> tag here. <script> tags
+            // inserted via innerHTML do not execute in any modern browser.
+            // The Run button is wired up via event delegation set up once
+            // at the bottom of this file (see `attachLabDelegation()`).
             return `
                 <div class="quantum-lab" style="margin: 2rem 0; padding: 1.5rem; background: var(--surface-light); border-radius: 8px; border: 1px solid var(--border-color);">
                     <h3 style="color: var(--quantum-blue); margin-bottom: 1rem;">💻 Interactive Quantum Lab</h3>
@@ -278,9 +282,9 @@ result = job.get_results(timeout_seconds=60)
                     <div class="lab-editor" style="background: var(--code-bg); border-radius: 4px; overflow: hidden;">
                         <div class="editor-header" style="padding: 0.5rem; background: var(--surface-light); border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between;">
                             <span style="color: var(--text-muted); font-size: 0.875rem;">Code Editor</span>
-                            <button class="btn-small" onclick="quantumLab.runCurrentCode()" style="padding: 0.25rem 0.5rem; font-size: 0.875rem;">▶ Run</button>
+                            <button type="button" class="btn-small" data-lab-run="1" style="padding: 0.25rem 0.5rem; font-size: 0.875rem;">▶ Run</button>
                         </div>
-                        <textarea id="codeEditor" style="width: 100%; height: 200px; padding: 1rem; font-family: monospace; font-size: 0.875rem; background: transparent; color: var(--text-primary); border: none; resize: none;" placeholder="Write your quantum code here...">
+                        <textarea class="lab-code-editor" style="width: 100%; height: 200px; padding: 1rem; font-family: monospace; font-size: 0.875rem; background: transparent; color: var(--text-primary); border: none; resize: none;" placeholder="Write your quantum code here...">
 # Qiskit Example
 from qiskit import QuantumCircuit, Aer, execute
 
@@ -299,31 +303,48 @@ print("Results:", result.get_counts())
                         <span style="color: var(--text-muted);">Output will appear here after execution...</span>
                     </div>
                 </div>
-                
-                <script>
-                    if (!window.quantumLab) window.quantumLab = new QuantumLab();
-                    window.runCurrentCode = async function() {
-                        const editor = document.getElementById('codeEditor');
-                        const output = document.querySelector('.quantum-lab .lab-output');
-                        if (editor && output) {
-                            output.innerHTML = '<span style="color: var(--quantum-orange);">⏳ Running...</span>';
-                            try {
-                                const result = await quantumLab.runCode(editor.value);
-                                output.innerHTML = result.success ? 
-                                    '<span style="color: var(--quantum-green);">✓ Success!</span><br>' + result.output :
-                                    '<span style="color: var(--quantum-red);">✗ Error:</span><br>' + result.output;
-                            } catch (error) {
-                                output.innerHTML = '<span style="color: var(--quantum-red);">✗ Error:</span><br>' + error.message;
-                            }
-                        }
-                    };
-                    window.quantumLab.runCurrentCode = window.runCurrentCode;
-                </script>
             `;
         }
+
+        // Runs the code in the lab editor closest to the clicked Run button.
+        // Called by the delegated click handler set up in attachLabDelegation().
+        async runCurrentCodeFromTrigger(triggerBtn) {
+            const lab = triggerBtn && triggerBtn.closest('.quantum-lab');
+            if (!lab) return;
+            const editor = lab.querySelector('.lab-code-editor');
+            const output = lab.querySelector('.lab-output');
+            if (!editor || !output) return;
+            output.innerHTML = '<span style="color: var(--quantum-orange);">⏳ Running...</span>';
+            try {
+                const result = await this.runCode(editor.value);
+                output.innerHTML = result.success
+                    ? '<span style="color: var(--quantum-green);">✓ Success!</span><br>' + result.output
+                    : '<span style="color: var(--quantum-red);">✗ Error:</span><br>' + result.output;
+            } catch (error) {
+                output.innerHTML = '<span style="color: var(--quantum-red);">✗ Error:</span><br>' + error.message;
+            }
+        }
     }
-    
-    window.quantumLab = new QuantumLab();
+
+    // Expose the lab instance globally and wire up delegated click handling
+    // so the Run button works even though the lab DOM is injected via
+    // innerHTML (where <script> tags do not execute).
+    var quantumLab = new QuantumLab();
+    window.quantumLab = quantumLab;
+
+    function attachLabDelegation() {
+        document.addEventListener('click', function (e) {
+            const btn = e.target.closest && e.target.closest('[data-lab-run]');
+            if (btn && window.quantumLab) {
+                window.quantumLab.runCurrentCodeFromTrigger(btn);
+            }
+        });
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', attachLabDelegation);
+    } else {
+        attachLabDelegation();
+    }
     
     // =========================================================================
     // ADD PRACTICAL EXAMPLES TO LEVELS
@@ -338,7 +359,7 @@ print("Results:", result.get_counts())
         number: 9,
         estimatedTime: 60,
         difficulty: 4,
-        prerequisites: ["single_qubit_gates"],
+        prerequisites: ["quantum_circuits"],
         unlocked: false,
         
         content: `
@@ -406,9 +427,26 @@ print("Teleportation results:", result.get_counts())
             </div>
             
             <div class="lesson-section">
+                <h3>\u26A0\uFE0F Errors you\u2019ll hit</h3>
+                <p>A few minutes saved up front, learning the errors every Qiskit newcomer meets:</p>
+                <ul>
+                    <li><strong><code>Aer</code> not found:</strong> from Qiskit 1.0 the simulators moved to the separate <code>qiskit-aer</code> package. <code>pip install qiskit-aer</code> then <code>from qiskit_aer import Aer</code>. Importing <code>from qiskit import Aer</code> silently works on <em>old</em> installs and breaks on fresh ones \u2014 always check your installed Qiskit version.</li>
+                    <li><strong><code>execute()</code> deprecation:</strong> <code>execute(qc, backend, shots=...)</code> is deprecated from Qiskit 1.2 onward. Use <code>backend.run(qc, shots=...)</code> via a <code>SamplerV2</code> / <code>EstimatorV2</code> primitive from <code>qiskit_ibm_runtime</code> for new code.</li>
+                    <li><strong>Endianness / qubit ordering:</strong> Qiskit numbers qubits little-endian (<code>qc.x(0)</code> flips the <em>rightmost</em> bit of the displayed bitstring). A circuit you expect to output <code>|100\u27e9</code> may output <code>|001\u27e9</code> \u2014 not a bug, a convention. Print <code>qc.draw(output='text')</code> before simulating.</li>
+                    <li><strong>Forgetting <code>qc.measure(...)</code>:</strong> a circuit with no measurements returns no counts from the <code>qasm_simulator</code>. The statevector simulator <code>save_statevector</code> path is different and won\u2019t flag the omission the way you might expect.</li>
+                </ul>
+            </div>
+
+            <div class="lesson-section">
                 <h3>☁️ IBM Quantum Cloud Integration</h3>
                 ${CLOUD_GUIDES.ibm.setup}
                 ${CLOUD_GUIDES.ibm.example}
+            </div>
+
+            <div class="lesson-section">
+                <h3>\uD83E\uDDEA Try It Yourself</h3>
+                <p>Use the interactive lab below to write and run a Qiskit circuit. Edit the code and click <strong>Run</strong> to see simulated output.</p>
+                ${quantumLab.createInteractiveLab()}
             </div>
         `,
         
@@ -423,13 +461,14 @@ print("Teleportation results:", result.get_counts())
                 {
                     id: "q1",
                     type: "multiple-choice",
-                    question: "What is the main package for circuit construction in Qiskit?",
+                    question: "In modern Qiskit (1.0+), which package provides the QuantumCircuit class and circuit operations?",
                     options: [
-                        { text: "qiskit-core", isCorrect: true },
-                        { text: "qiskit-aer", isCorrect: false },
-                        { text: "qiskit-terra", isCorrect: false }
+                        { text: "qiskit (the unified metapackage)", isCorrect: true },
+                        { text: "qiskit-aer (the simulator backend)", isCorrect: false },
+                        { text: "qiskit-terra (the pre-1.0 circuit package, now merged into qiskit)", isCorrect: false },
+                        { text: "qiskit-nature (an application-tapackage)", isCorrect: false }
                     ],
-                    explanation: "qiskit-core contains the QuantumCircuit class and basic circuit operations.",
+                    explanation: "Since Qiskit 1.0 (2024), the previously separate `qiskit-terra` circuit package was merged into the unified `qiskit` metapackage. `QuantumCircuit` and circuit-building APIs now live in `qiskit`. Older documentation may reference `qiskit-terra`, which was the historical home of these APIs.",
                     difficulty: 1,
                     concept: "Qiskit"
                 },
@@ -440,10 +479,67 @@ print("Teleportation results:", result.get_counts())
                     options: [
                         { text: "1", isCorrect: false },
                         { text: "2", isCorrect: true },
-                        { text: "3", isCorrect: false }
+                        { text: "3", isCorrect: false },
+                        { text: "4", isCorrect: false }
                     ],
-                    explanation: "Quantum teleportation requires 2 classical bits of communication.",
+                    explanation: "Quantum teleportation requires exactly 2 classical bits of communication (Alice's two measurement outcomes); the qubit itself is not transmitted, only the entangled pair plus 2 classical bits lets Bob apply the right correction.",
                     difficulty: 3,
+                    concept: "Quantum Teleportation"
+                },
+                {
+                    id: "q3",
+                    type: "multiple-choice",
+                    question: "What does this Qiskit snippet build?\n    qc = QuantumCircuit(2, 2)\n    qc.h(0)\n    qc.cx(0, 1)\n    qc.measure([0,1], [0,1])",
+                    options: [
+                        { text: "A Bell state on q0, q1 and then measures both into a classical register", isCorrect: true },
+                        { text: "Two independent single-qubit states, measured separately", isCorrect: false },
+                        { text: "A 2-qubit Grover diffusion operator", isCorrect: false },
+                        { text: "A 3-qubit Toffoli gate", isCorrect: false }
+                    ],
+                    explanation: "H on q0 creates |+\u27e9, then CNOT(q0,q1) entangles \u2192 (|00\u27e9+|11\u27e9)/\u221a2 = |\u03a6\u207a\u27e9. measure([0,1],[0,1]) reads both qubits into the 2-bit classical register. This is the canonical Bell-pair circuit from L6/L7.",
+                    difficulty: 2,
+                    concept: "Quantum Circuit"
+                },
+                {
+                    id: "q4",
+                    type: "multiple-choice",
+                    question: "Running `Aer.get_backend('qasm_simulator')` raises ImportError in a fresh install. What is the wrong thing to do, and what is the correct fix?",
+                    options: [
+                        { text: "Wrong: pin Qiskit to <0.46; Correct: install `qiskit-aer` separately (`pip install qiskit-aer`)", isCorrect: true },
+                        { text: "Wrong: switch to Cirq; Correct: switch to Cirq", isCorrect: false },
+                        { text: "Wrong: upgrade Python; Correct: downgrade Python", isCorrect: false },
+                        { text: "Wrong: also install qiskit-terra; Correct: install qiskit-terra", isCorrect: false }
+                    ],
+                    explanation: "In Qiskit 1.0+, `Aer` lives in the separate `qiskit-aer` package, not in the `qiskit` metapackage. The fix is `pip install qiskit-aer` (then `from qiskit_aer import Aer`). Pinning Qiskit below 0.46 just delays the inevitable.",
+                    difficulty: 2,
+                    concept: "Qiskit"
+                },
+                {
+                    id: "q5",
+                    type: "multiple-choice",
+                    question: "You run `execute(qc, simulator, shots=1024)` and get `{'00': 500, '11': 524}` from a Bell circuit. About what should `result.get_counts()` look like if you re-run with `shots=100`?",
+                    options: [
+                        { text: "Roughly {'00': 50, '11': 50} \u2014 probabilities are 1/2, 1/2; small samples are noisy but still split ~50/50 between the correlated outcomes", isCorrect: true },
+                        { text: "Exactly {'00': 100} \u2014 the simulator is deterministic", isCorrect: false },
+                        { text: "Roughly {'00': 25, '01': 25, '10': 25, '11': 25} \u2014 uniform over all four outcomes", isCorrect: false },
+                        { text: "Always {'11': 100} \u2014 the |11\u27e9 amplitude dominates", isCorrect: false }
+                    ],
+                    explanation: "Bell-pair measurement probabilities are P(00)=P(11)=1/2, P(01)=P(10)=0. With shots=100 you'd expect ~50 outcomes of 00 and ~50 of 11 (sampling noise \u00b15), and zero 01/10. Perfect correlation is the operational signature of entanglement from L7.",
+                    difficulty: 2,
+                    concept: "Quantum Circuit"
+                },
+                {
+                    id: "q6",
+                    type: "multiple-choice",
+                    question: "Why does the teleportation circuit apply `qc.cx(0,1)` then `qc.h(0)` (Bell measurement) AFTER Alice's state-prep, but the classical correction `qc.cx(1,2)` / `qc.cz(0,2)` is applied on Bob's side AFTER measurement?",
+                    options: [
+                        { text: "Because the Bell measurement projects q0,q1 into a Bell basis, and the measurement outcomes tell Bob which of FOUR corrections to apply on his qubit q2", isCorrect: true },
+                        { text: "Because the correction must happen before the entanglement to avoid violating the no-signalling theorem", isCorrect: false },
+                        { text: "Because CNOT and CZ are not reversible and can only be applied after measurement", isCorrect: false },
+                        { text: "Because Bob's corrections would corrupt Alice's measurement if applied first", isCorrect: false }
+                    ],
+                    explanation: "Alice's Bell-basis measurement produces 2 classical bits indexing one of {I, X, Z, XZ}. Bob applies the matching correction on his half of the entangled pair (q2), recovering the teleported state. The classical communication is what respects no-signalling (L7) \u2014 without Bob's correction, his qubit is maximally mixed regardless of Alice's outcome.",
+                    difficulty: 4,
                     concept: "Quantum Teleportation"
                 }
             ]
@@ -504,24 +600,25 @@ circuit = cirq.Circuit(
     cirq.H(qubits[0]),
     cirq.H(qubits[1]),
     cirq.barrier(),
-    
-    # Oracle for |11>
+
+    # Oracle for |11>: marks the target state with a phase flip
     cirq.CZ(qubits[0], qubits[1]),
     cirq.barrier(),
-    
-    # Diffusion operator
+
+    # Diffusion (inversion about the mean) operator:
+    #   H^n -> (2|0...0><0...0| - I) -> H^n
+    # For 2 qubits the central reflection (2|00><00| - I) = X^X · CZ · X^X,
+    # so the full diffusion is H-H · X-X · CZ · X-X · H-H.
     cirq.H(qubits[0]),
     cirq.H(qubits[1]),
     cirq.X(qubits[0]),
     cirq.X(qubits[1]),
-    cirq.H(qubits[1]),
     cirq.CZ(qubits[0], qubits[1]),
-    cirq.H(qubits[1]),
     cirq.X(qubits[0]),
     cirq.X(qubits[1]),
     cirq.H(qubits[0]),
     cirq.H(qubits[1]),
-    
+
     # Measure
     cirq.measure(*qubits, key="result")
 )
@@ -534,7 +631,17 @@ print("Grover results:", result.histogram(key="result"))
             </div>
             
             <div class="lesson-section">
-                <h3>☁️ Google Quantum AI Integration</h3>
+                <h3>\u26A0\uFE0F Errors you\u2019ll hit</h3>
+                <ul>
+                    <li><strong>Repeated identical <code>run()</code> samples:</strong> Cirq simulators are deterministic without an explicit <code>seed=</code>. Pass <code>seed=cirq.value.RNG(42)</code> (or <code>numpy.random.default_rng()</code>) to control reproducibility or vary samples across calls.</li>
+                    <li><strong><code>cirq.Circuit(...)</code> moment ordering:</strong> gates passed positionally are packed into moments greedily left-to-right. Use <code>moment_method=cirq.InsertStrategy.EARLIEST</code> (default) vs <code>NEW</code>/<code>INLINE</code> intentionally; a misplaced gate can land in the same moment as another when you meant sequential.</li>
+                    <li><strong>Bitstring-vs-int histogram keys:</strong> Cirq's <code>result.histogram(key='m')</code> returns dict keys as <em>integers</em> (00\u21920, 01\u21921, 10\u21922, 11\u21923), not bitstrings. A common surprise when you print <code>{0: 500, 3: 500}</code> from a Bell circuit.</li>
+                    <li><strong>Trial result API:</strong> <code>result.measurements['m']</code> returns a NumPy array of shape <code>(repetitions, n_qubits)</code>; qubit column order matches the order you listed qubits in <code>cirq.measure(...)</code>.</li>
+                </ul>
+            </div>
+
+            <div class="lesson-section">
+                <h3>\u2601\uFE0F Google Quantum AI Integration</h3>
                 ${CLOUD_GUIDES.google.setup}
                 ${CLOUD_GUIDES.google.example}
             </div>
@@ -551,28 +658,86 @@ print("Grover results:", result.histogram(key="result"))
                 {
                     id: "q1",
                     type: "multiple-choice",
-                    question: "What does Cirq stand for?",
+                    question: "Which of the following best describes Cirq?",
                     options: [
-                        { text: "Circuit Intermediate Representation", isCorrect: true },
-                        { text: "Circuit Interpreter for Quantum", isCorrect: false },
-                        { text: "Google Quantum Framework", isCorrect: false }
+                        { text: "Google's open-source framework for designing NISQ quantum circuits", isCorrect: true },
+                        { text: "A quantum programming language that compiles to LLVM IR", isCorrect: false },
+                        { text: "A classical neural network library with quantum-inspired layers", isCorrect: false },
+                        { text: "An acronym for 'Circuit Intermediate Representation'", isCorrect: false }
                     ],
-                    explanation: "Cirq stands for Circuit Intermediate Representation.",
+                    explanation: "Cirq is Google's open-source Python framework for writing, simulating, and running quantum circuits on NISQ (Noisy Intermediate-Scale Quantum) hardware. It is not an acronym.",
                     difficulty: 2,
                     concept: "Cirq"
                 },
                 {
                     id: "q2",
                     type: "multiple-choice",
-                    question: "What speedup does Grover's algorithm provide?",
+                    question: "What speedup does Grover's algorithm provide over classical unstructured search?",
                     options: [
                         { text: "Linear: O(N) to O(1)", isCorrect: false },
-                        { text: "Quadratic: O(N) to O(√N)", isCorrect: true },
-                        { text: "Exponential: O(N) to O(log N)", isCorrect: false }
+                        { text: "Quadratic: O(N) to O(\u221aN)", isCorrect: true },
+                        { text: "Exponential: O(N) to O(log N)", isCorrect: false },
+                        { text: "Constant-factor only: O(N) to O(N/2)", isCorrect: false }
                     ],
-                    explanation: "Grover's algorithm provides quadratic speedup for unstructured search.",
+                    explanation: "Grover gives a quadratic speedup O(N) \u2192 O(\u221aN), which is provably optimal in the quantum query model. It is not exponential, and it is not a constant-factor improvement.",
                     difficulty: 2,
                     concept: "Grover Algorithm"
+                },
+                {
+                    id: "q3",
+                    type: "multiple-choice",
+                    question: "What does this Cirq snippet produce?\n    q0, q1 = cirq.LineQubit.range(2)\n    circuit = cirq.Circuit(cirq.H(q0), cirq.CNOT(q0, q1), cirq.measure(q0, q1, key='m'))\n    cirq.Simulator().run(circuit, repetitions=1000).histogram(key='m')",
+                    options: [
+                        { text: "Roughly {0: 500, 3: 500} \u2014 a maximally entangled Bell pair measured in the computational basis (0=00, 3=11)", isCorrect: true },
+                        { text: "Roughly {0: 250, 1: 250, 2: 250, 3: 250} \u2014 a uniform distribution", isCorrect: false },
+                        { text: "Roughly {1: 500, 2: 500} \u2014 perfectly anti-correlated outcomes", isCorrect: false },
+                        { text: "Always {3: 1000} \u2014 deterministic |11\u27e9", isCorrect: false }
+                    ],
+                    explanation: "H on q0 then CNOT(q0,q1) prepares |\u03a6\u207a\u27e9 = (|00\u27e9+|11\u27e9)/\u221a2. Measuring in the computational basis yields 00 or 11 with equal probability 1/2. Cirq's histogram key 'm' encodes bitstrings as integers, so 00\u21920 and 11\u21923. The {01,10} entries (1 and 2) never appear \u2014 the operational signature of entanglement from L7.",
+                    difficulty: 3,
+                    concept: "Cirq"
+                },
+                {
+                    id: "q4",
+                    type: "multiple-choice",
+                    question: "A common Cirq error: you call `simulator.run(circuit, repetitions=10)` twice expecting different samples. The second call returns identical results. Why?",
+                    options: [
+                        { text: "Because you forgot to set `seed=` \u2014 Cirq's simulator is deterministic by default; pass a `cirq.value.RNG` or use numpy seeds for reproducibility control", isCorrect: true },
+                        { text: "Because simulators are forbidden from producing random numbers", isCorrect: false },
+                        { text: "Because the circuit is wrong and you should add more H gates", isCorrect: false },
+                        { text: "Because Cirq caches results across all runs", isCorrect: false }
+                    ],
+                    explanation: "Cirq's `Simulator` is deterministic without an explicit seed; two `run` calls with the same circuit use the same internal RNG state by default. Pass `seed=cirq.value.RNG(<int>)` (or a NumPy seed) if you want reproducible-OR-varying behaviour. This is a common stumbling block for newcomers expecting fresh randomness.",
+                    difficulty: 3,
+                    concept: "NISQ Devices"
+                },
+                {
+                    id: "q5",
+                    type: "multiple-choice",
+                    question: "In the 2-qubit Grover circuit, the diffusion operator is `H-H \u00b7 X-X \u00b7 CZ \u00b7 X-X \u00b7 H-H`. What is the geometric meaning of this sandwich?",
+                    options: [
+                        { text: "It is a reflection about the uniform superposition |s\u27e9, paired with the oracle (reflection about the marked subspace) to rotate the state toward the marked item", isCorrect: true },
+                        { text: "It is a measurement of both qubits in the X basis", isCorrect: false },
+                        { text: "It encodes a classical bit into a quantum phase", isCorrect: false },
+                        { text: "It is just a no-op \u2014 the gates cancel pairwise", isCorrect: false }
+                    ],
+                    explanation: "H\u2297H maps |s\u27e9 to |00\u27e9, X\u2297X flips |0\u27e9 to |1\u27e9 so the central CZ acts as a multi-controlled phase flip about the marked-by-X basis, then X\u22a4X and H\u22a4H undo the basis change. Net effect: 2|s\u27e9\u27e8s| \u2212 I \u2014 a reflection about |s\u27e9. Combined with the oracle's reflection about the marked subspace, the two reflections compose to a rotation toward the target (L8).",
+                    difficulty: 4,
+                    concept: "Grover Algorithm"
+                },
+                {
+                    id: "q6",
+                    type: "multiple-choice",
+                    question: "Which of these is the correct way to construct a 2-qubit CNOT gate in Cirq (control = q0, target = q1)?",
+                    options: [
+                        { text: "cirq.CNOT(q0, q1) \u2014 the canonical gate form", isCorrect: false },
+                        { text: "cirq.cnot(q0, q1) \u2014 a lowercase alias", isCorrect: false },
+                        { text: "cirq.X(q1).controlled_by(q0) \u2014 build the NOT then promote it to controlled", isCorrect: false },
+                        { text: "Both A and C are valid Cirq syntax for a controlled-NOT (the lowercase cnot alias is not supported)", isCorrect: true }
+                    ],
+                    explanation: "Cirq supports both `cirq.CNOT(control, target)` directly and the more general `cirq.X(target).controlled_by(control)` (which generalises to any controlled-U). The lowercase `cirq.cnot` is not a valid alias. The controlled-by form is preferred when you need arbitrary controlled gates, not just the standard CNOT.",
+                    difficulty: 2,
+                    concept: "Cirq"
                 }
             ]
         },
@@ -655,12 +820,23 @@ print("QML circuit result:", result)
             </div>
             
             <div class="lesson-section">
-                <h3>💡 Performance Tips</h3>
+                <h3>\uD83D\uDCA1 Performance Tips</h3>
                 <ul>
                     <li>Use <code>lightning.qubit</code> for fastest simulation</li>
                     <li>Limit number of trainable parameters</li>
                     <li>Use batch execution with <code>qml.execute()</code></li>
                     <li>Choose appropriate device for your task</li>
+                </ul>
+            </div>
+
+            <div class="lesson-section">
+                <h3>\u26A0\uFE0F Errors you\u2019ll hit</h3>
+                <ul>
+                    <li><strong>Weights won\u2019t update under autograd:</strong> you forgot <code>requires_grad=True</code>. Use <code>from pennylane import numpy as np; w = np.array([...], requires_grad=True)</code>.</li>
+                    <li><strong><code>WireError</code> at execution:</strong> your <code>qml.device(..., wires=N)</code> was sized for an older ansatz. Resize the device (or use <code>wires=range(N)</code>) to match the new circuit width.</li>
+                    <li><strong>Slow with <code>default.qubit</code> at 10+ qubits:</strong> switch to <code>lightning.qubit</code> (C++ simulator) \u2014 often 10\u2013100\u00d7 faster for statevector work.</li>
+                    <li><strong>Shot noise drowns gradients:</strong> at low shots, parameter-shift gradients have variance \u2248 1/shots. Average over more shots or more unbiased gradients rather than tuning the optimiser.</li>
+                    <li><strong>Interface / autodiff conflicts:</strong> pick one ML interface (autograd <em>or</em> Torch <em>or</em> TF <em>or</em> JAX) per training run and declare it in <code>@qml.qnode(dev, interface='...')</code>. Mixing produces silent wrong gradients.</li>
                 </ul>
             </div>
         `,
@@ -678,12 +854,69 @@ print("QML circuit result:", result)
                     type: "multiple-choice",
                     question: "What is a QNode in PennyLane?",
                     options: [
-                        { text: "Quantum circuit wrapped for differentiation", isCorrect: true },
-                        { text: "Quantum neural network layer", isCorrect: false },
-                        { text: "Quantum simulator", isCorrect: false }
+                        { text: "A quantum circuit bound to a device and wrapped to expose its parameters for automatic differentiation (gradient-understandable entry point)", isCorrect: true },
+                        { text: "A single forward-pass quantum layer in a Keras Sequential model", isCorrect: false },
+                        { text: "An alias for the classical simulator backend", isCorrect: false },
+                        { text: "A compiled C-extension that runs circuits faster", isCorrect: false }
                     ],
-                    explanation: "A QNode wraps a quantum circuit to enable automatic differentiation.",
+                    explanation: "A QNode (quantum node) binds a quantum function (the circuit) to a device (simulator or hardware) and declares which parameters are trainable, so PennyLane can compute gradients via parameter-shift or the chosen interface (autograd / Torch / TF / JAX). It is the bridge from circuit to ML.",
                     difficulty: 2,
+                    concept: "QNode"
+                },
+                {
+                    id: "q2",
+                    type: "multiple-choice",
+                    question: "What is the parameter-shift rule (used by PennyLane to differentiate parameterised gates)?",
+                    options: [
+                        { text: "\u2202\u27e8\u0124\u27e9/\u2202\u03b8 = [\u27e8\u0124\u27e9(\u03b8+\u03c0/2) \u2212 \u27e8\u0124\u27e9(\u03b8\u2212\u03c0/2)] / 2 \u2014 exact for gates whose generator has two distinct eigenvalues", isCorrect: true },
+                        { text: "A classical finite-difference with tiny \u03b5, giving approximate gradients for any gate", isCorrect: false },
+                        { text: "A numerical gradient optimiser like Adam, baked into PennyLane", isCorrect: false },
+                        { text: "A heuristic with no formal guarantee \u2014 used only when nothing else works", isCorrect: false }
+                    ],
+                    explanation: "For a gate exp(-i\u03b8P) where P is a Pauli generator with eigenvalues \u00b11, the gradient of an expectation value satisfies \u2202\u27e8\u0124\u27e9/\u2202\u03b8 = [\u27e8\u0124\u27e9(\u03b8+\u03c0/2) \u2212 \u27e8\u0124\u27e9(\u03b8\u2212\u03c0/2)]/2 \u2014 exactly, independent of shot noise. This is the parameter-shift rule; PennyLane uses it by default for applicable gates (R_x, R_y, R_z, CR_z, ...).",
+                    difficulty: 3,
+                    concept: "QNode"
+                },
+                {
+                    id: "q3",
+                    type: "multiple-choice",
+                    question: "You wrote `dev = qml.device(\"default.qubit\", wires=2)` but your circuit uses `qml.PauliX(wires=3)`. What happens?",
+                    options: [
+                        { text: "PennyLane raises a WireError / unfilled-wire error at execution \u2014 the device has only wires {0, 1}", isCorrect: true },
+                        { text: "PennyLane silently pads the device up to wire 3", isCorrect: false },
+                        { text: "PennyLane renumbers wire 3 to wire 0 automatically", isCorrect: false },
+                        { text: "Nothing \u2014 PennyLane does not track wire counts", isCorrect: false }
+                    ],
+                    explanation: "`default.qubit` allocates exactly `wires` wires. Referencing a wire outside that set raises a device error at draw or execution. Common newcomer trap: increasing an ansatz width but forgetting to update the device's `wires=N`. Use `wires=range(N)` or a fresh `qml.device(...)` matching the new circuit.",
+                    difficulty: 2,
+                    concept: "Parameterized Quantum Circuit"
+                },
+                {
+                    id: "q4",
+                    type: "multiple-choice",
+                    question: "Which PennyLane device is recommended for fastest classical simulation of moderate-size circuits?",
+                    options: [
+                        { text: "\"lightning.qubit\" \u2014 a high-performance C++ simulator, the recommended default for >2-3 qubits", isCorrect: true },
+                        { text: "\"default.qubit\" \u2014 pure-Python, slower but best for tiny circuits and debugging only", isCorrect: false },
+                        { text: "\"default.mixed\" \u2014 density-matrix simulator, fastest for any size", isCorrect: false },
+                        { text: "\"qiskit.aer\" \u2014 always faster than native PennyLane simulators", isCorrect: false }
+                    ],
+                    explanation: "`lightning.qubit` (in `pennylane-lightning`) is a C++ statevector simulator that is the recommended default for moderate-size circuits. `default.qubit` (pure Python) is fine for 1-2 qubits and for debugging but slow at 10+ qubits. `default.mixed` is for density-matrix / mixed-state (noise) work and has a higher memory cost (~4^n).",
+                    difficulty: 2,
+                    concept: "PennyLane"
+                },
+                {
+                    id: "q5",
+                    type: "multiple-choice",
+                    question: "A common PennyLane training gotcha: you wrote `weights = np.array([0.1, 0.2])` and gradient descent doesn't update it. What is the most likely cause and fix?",
+                    options: [
+                        { text: "You forgot `requires_grad=True` on the trainable parameter. Use `qml.numpy.array([0.1, 0.2], requires_grad=True)` so autograd tracks gradients", isCorrect: true },
+                        { text: "PennyLane cannot do gradient descent at all \u2014 use PyTorch", isCorrect: false },
+                        { text: "The weights must be Python floats, not numpy arrays", isCorrect: false },
+                        { text: "You must call `weights.train()` first", isCorrect: false }
+                    ],
+                    explanation: "PennyLane's autograd, like PyTorch, needs the trainable flag. The idiomatic PennyLane pattern is `from pennylane import numpy as np; weights = np.array([0.1, 0.2], requires_grad=True)`. Without `requires_grad=True`, autograd treats weights as constants and never updates them \u2014 a silent no-train bug. Use the relevant interface flag in Torch / TF / JAX backends instead.",
+                    difficulty: 3,
                     concept: "QNode"
                 }
             ]
@@ -754,7 +987,7 @@ quantum_layer = tfq.layers.PQC(
 model = tf.keras.Sequential([
     tf.keras.layers.Input(shape=(2,)),
     tf.keras.layers.Dense(4, activation='relu'),
-    tfq.layers.State():
+    tfq.layers.State(),
     quantum_layer
 ])
 
@@ -763,9 +996,19 @@ print("Hybrid model created successfully!")
             </div>
             
             <div class="lesson-section">
-                <h3>☁️ Google Quantum AI Integration</h3>
+                <h3>\u2601\uFE0F Google Quantum AI Integration</h3>
                 ${CLOUD_GUIDES.google.setup}
                 ${CLOUD_GUIDES.google.example}
+            </div>
+
+            <div class="lesson-section">
+                <h3>\u26A0\uFE0F Errors you\u2019ll hit</h3>
+                <ul>
+                    <li><strong>Import error <code>undefined symbol: _ZT...</code>:</strong> TF/TFQ version mismatch \u2014 the TFQ wheel is built against a specific TensorFlow ABI. Pin TF to the version listed in the TFQ release matrix.</li>
+                    <li><strong><code>Input(shape=(), dtype=tf.dtypes.string)</code> surprised you:</strong> TFQ represents Cirq circuits as serialised <code>tf.string</code> tensors, not floats. The data point entering the quantum layer is the circuit itself.</li>
+                    <li><strong><code>tfq.layers.State()</code> vs <code>PQC()</code> confusion:</strong> State returns the output state vectors (no measurement); PQC returns expectation values of given operators after parameterised gates.</li>
+                    <li><strong>Slow training at scale:</strong> circuit simulation is the bottleneck. Drop to fewer qubits / smaller depth during development; use analytic gradients (<code>differentiator=tfq.differentiators.ParameterShift())</code>) for shot-noise-aware training.</li>
+                </ul>
             </div>
         `,
         
@@ -780,13 +1023,70 @@ print("Hybrid model created successfully!")
                 {
                     id: "q1",
                     type: "multiple-choice",
-                    question: "What is the main purpose of TensorFlow Quantum?",
+                    question: "What is the main purpose of TensorFlow Quantum (TFQ)?",
                     options: [
-                        { text: "Integrate quantum circuits into TensorFlow models", isCorrect: true },
-                        { text: "Replace TensorFlow with quantum computing", isCorrect: false },
-                        { text: "Create standalone quantum ML models", isCorrect: false }
+                        { text: "Integrate quantum circuits (built in Cirq) as differentiable layers inside TensorFlow / Keras models", isCorrect: true },
+                        { text: "Replace TensorFlow with quantum computing for all deep learning", isCorrect: false },
+                        { text: "Provide a quantum programming language that compiles directly to hardware", isCorrect: false },
+                        { text: "Replace Cirq with a Keras-native circuit builder", isCorrect: false }
                     ],
-                    explanation: "TFQ integrates quantum circuits as layers in TensorFlow models.",
+                    explanation: "TFQ bridges Cirq (for circuit construction/simulation) and TensorFlow (for ML and autodiff). Circuits become Keras layers so classical + quantum parameters train jointly via standard TensorFlow optimisers.",
+                    difficulty: 2,
+                    concept: "TensorFlow Quantum"
+                },
+                {
+                    id: "q2",
+                    type: "multiple-choice",
+                    question: "Which TFQ layer converts a batch of Cirq circuits into the corresponding batch of output states (no measurement), enabling a full-state pipeline?",
+                    options: [
+                        { text: "tfq.layers.State()", isCorrect: true },
+                        { text: "tfq.layers.PQC()", isCorrect: false },
+                        { text: "tfq.layers.AddCircuit()", isCorrect: false },
+                        { text: "tfq.layers.Circuit()", isCorrect: false }
+                    ],
+                    explanation: "`tfq.layers.State()` returns the output state of each circuit in the batch (before any measurement). Used when the next layer needs the full state vector (e.g. as input to another circuit). `tfq.layers.PQC` returns expectation values of given operators after parameterised gates.",
+                    difficulty: 3,
+                    concept: "Quantum Layers"
+                },
+                {
+                    id: "q3",
+                    type: "multiple-choice",
+                    question: "In TFQ, what does the model input shape look like for a quantum layer? (What dtype and shape do quantum circuits have in the TF graph?)",
+                    options: [
+                        { text: "tf.string with shape () or (batch,); each element is a serialised Cirq circuit string", isCorrect: true },
+                        { text: "tf.float32 with shape (n_qubits,)", isCorrect: false },
+                        { text: "tf.int8 with shape (n_gates, 2) \u2014 one row per (gate, qubit) pair", isCorrect: false },
+                        { text: "tf.bool with shape (n_qubits) \u2014 the bitstring of measured values", isCorrect: false }
+                    ],
+                    explanation: "TFQ serialises Cirq circuits as `tf.string` tensors with shape `()` (single circuit) or `(batch,)` (a batch). This often trips newcomers used to float32 tensors. The Input layer is typically `tf.keras.layers.Input(shape=(), dtype=tf.dtypes.string)`.",
+                    difficulty: 3,
+                    concept: "Hybrid Models"
+                },
+                {
+                    id: "q4",
+                    type: "multiple-choice",
+                    question: "Why is the hybrid classical-then-quantum example model input layer declared `dtype=tf.dtypes.string` rather than a float?",
+                    options: [
+                        { text: "Because the quantum PQC layer in TFQ takes serialised Cirq circuits (tf.string) as its input, not raw numerical features; classical pre-processing produces circuit strings as the bridge", isCorrect: true },
+                        { text: "Because quantum circuits can only process strings, not numbers", isCorrect: false },
+                        { text: "Because TFQ forbids float inputs entirely", isCorrect: false },
+                        { text: "For backwards compatibility with Keras 1.x only", isCorrect: false }
+                    ],
+                    explanation: "The data point that goes into the quantum layer is a Cirq circuit (encoded into the data itself via data-reuploading or feature maps); TFQ represents that circuit as a `tf.string`. A typical hybrid model: classical Dense layers produce floats, a ConvertToPQC-like layer turns them into circuit strings, then PQC layers expect `tf.string`. The string dtype is the boundary marker between the classical and quantum segments of the graph.",
+                    difficulty: 3,
+                    concept: "Hybrid Models"
+                },
+                {
+                    id: "q5",
+                    type: "multiple-choice",
+                    question: "Common TFQ setup error: `pip install tensorflow-quantum` succeeds but `import tensorflow_quantum as tfq` fails with `undefined symbol: _ZT...` on your Linux box. What is the most likely cause and fix?",
+                    options: [
+                        { text: "TFQ is built against a specific TensorFlow version; install the matching TF wheel (`pip install tensorflow==<tfq-required-version>`) per the TFQ release matrix", isCorrect: true },
+                        { text: "Upgrade Python 3.13 \u2014 TFQ only supports latest Python", isCorrect: false },
+                        { text: "Switch to Cirq only and drop TFQ \u2014 TFQ cannot run on Linux", isCorrect: false },
+                        { text: "Build TFQ from source; there is no release wheel matrix", isCorrect: false }
+                    ],
+                    explanation: "TFQ is compiled against a specific TensorFlow ABI, so an undefined-symbol import error almost always means a TF-version mismatch. The TFQ release notes list the compatible TF version per TFQ release (e.g. TFQ 0.7 may require TF 2.11). Pin both via the TFQ release matrix. From-source builds are needed only for unsupported combinations.",
                     difficulty: 2,
                     concept: "TensorFlow Quantum"
                 }
@@ -835,9 +1135,19 @@ print("Hybrid model created successfully!")
             </div>
             
             <div class="lesson-section">
-                <h3>☁️ AWS Integration</h3>
+                <h3>\u2601\uFE0F AWS Integration</h3>
                 ${CLOUD_GUIDES.aws.setup}
                 ${CLOUD_GUIDES.aws.example}
+            </div>
+
+            <div class="lesson-section">
+                <h3>\u26A0\uFE0F Errors you\u2019ll hit</h3>
+                <ul>
+                    <li><strong>Bigger Braket bill than expected:</strong> you forgot <code>shots=</code> on <code>device.run()</code> \u2014 the SDK uses a high default (often 1024). Set <code>shots=</code> explicitly to the statistical resolution you actually need.</li>
+                    <li><strong><code>AccessDeniedException</code> on <code>AwsDevice</code>:</strong> your AWS account lacks <code>braket:Get*</code> / <code>braket:CreateQuantumTask</code> IAM perms and/or the S3 bucket for results isn\u2019t configured. Run <code>aws configure</code> + attach the Braket managed policy.</li>
+                    <li><strong><code>LocalSimulator</code> vs <code>AwsDevice</code> mistake:</strong> only <code>AwsDevice</code> bill and queue. Verify which one your code instantiates before committing to a long batch run.</li>
+                    <li><strong>Hardware runs gated / cancelled:</strong> hardware queues can be hours long. Use <code>task.cancel()</code> early if you spot a bug; persist <code>task.arn</code> so you can <code>QuantumTask(arn)</code> reload a long-running task across sessions.</li>
+                </ul>
             </div>
         `,
         
@@ -852,27 +1162,71 @@ print("Hybrid model created successfully!")
                 {
                     id: "q1",
                     type: "multiple-choice",
-                    question: "Which provider uses quantum annealing?",
+                    question: "Which Braket-accessible provider uses quantum annealing (not the gate model)?",
                     options: [
-                        { text: "D-Wave", isCorrect: true },
-                        { text: "IonQ", isCorrect: false },
-                        { text: "Rigetti", isCorrect: false }
+                        { text: "D-Wave (Advantage systems, 5000+ qubits, designed for QUBO/Ising optimisation)", isCorrect: true },
+                        { text: "IonQ (trapped-ion, all-to-all connectivity, 20-32 qubits)", isCorrect: false },
+                        { text: "Rigetti (superconducting transmons, modular layouts)", isCorrect: false },
+                        { text: "Xanadu (photonic continuous-variable, 216 qumodes)", isCorrect: false }
                     ],
-                    explanation: "D-Wave uses quantum annealing technology.",
+                    explanation: "D-Wave implements quantum annealing: a continuous-time analogue optimisation process exploring an Ising/QUBO energy landscape. It's <em>not</em> a universal gate-model computer \u2014 you encode the problem as an Ising Hamiltonian and let the system anneal. IonQ, Rigetti, and Xanadu are all gate-model providers.",
                     difficulty: 1,
                     concept: "D-Wave"
                 },
                 {
                     id: "q2",
                     type: "multiple-choice",
-                    question: "What is Amazon Braket's main advantage?",
+                    question: "What is Amazon Braket's main advantage over a single-provider cloud?",
                     options: [
-                        { text: "Access to multiple quantum hardware providers", isCorrect: true },
-                        { text: "It is the only quantum computing service", isCorrect: false },
-                        { text: "It has the most qubits", isCorrect: false }
+                        { text: "A unified API surface across multiple hardware technologies (superconducting, trapped ion, photonic, annealing) and a managed simulator, so you can benchmark the same circuit on different backends", isCorrect: true },
+                        { text: "It is the only quantum computing service with hardware", isCorrect: false },
+                        { text: "It always has the largest qubit count of any provider", isCorrect: false },
+                        { text: "Braket replaces the need for Qiskit and Cirq", isCorrect: false }
                     ],
-                    explanation: "Braket provides unified access to multiple quantum hardware providers.",
+                    explanation: "Braket's value proposition is multi-provider access (D-Wave, IonQ, Rigetti, OQC, Xanadu, plus Amazon's SV1 / TN1 simulators) behind one SDK. You keep your circuit and switch `AwsDevice` ARNs to benchmark, with per-shot pricing and no need to maintain five separate provider packages.",
                     difficulty: 2,
+                    concept: "Multi-Provider"
+                },
+                {
+                    id: "q3",
+                    type: "multiple-choice",
+                    question: "What does the Braket snippet `device = LocalSimulator(); task = device.run(circuit, shots=1024)` keep locally vs. send to AWS?",
+                    options: [
+                        { text: "Everything runs locally \u2014 LocalSimulator() uses the bundled simulator; nothing is sent to AWS until you swap to AwsDevice(...)", isCorrect: true },
+                        { text: "Circuit execution runs on AWS; only result parsing is local", isCorrect: false },
+                        { text: "Shots are local but the circuit text is uploaded for billing", isCorrect: false },
+                        { text: "LocalSimulator runs only classical annealing, not gate circuits", isCorrect: false }
+                    ],
+                    explanation: "`LocalSimulator()` uses the local (in-process) simulator that ships with the Braket SDK \u2014 free, fast, no AWS account needed. Switching to `AwsDevice(\"arn:aws:braket:::device/...\")` sends the circuit to AWS-managed simulators (SV1, TN1) or real hardware. Useful pattern: develop on LocalSimulator, swap ARN for production runs.",
+                    difficulty: 2,
+                    concept: "AWS Integration"
+                },
+                {
+                    id: "q4",
+                    type: "multiple-choice",
+                    question: "Braket bill shows you charged for ~1000x more shots than you intended. What config corner did you most likely miss?",
+                    options: [
+                        { text: "You didn't set `shots=` on `device.run()\`, so the SDK used the backend's default shot count which is high (often 1024+); always set `shots=` explicitly", isCorrect: true },
+                        { text: "Braket rounds up every shot to the next 1000", isCorrect: false },
+                        { text: "LocalSimulator also incurs shot billing", isCorrect: false },
+                        { text: "Hardware tasks cannot be cancelled but simulators can", isCorrect: false }
+                    ],
+                    explanation: "Braket hardware is priced per shot. If you omit `shots=` on `device.run()`, the default is per-backend (often 1024 or higher). Always set `shots=` explicitly to match your statistical need \u2014 e.g. `shots=400` for a probability estimate of \u00b15%. LocalSimulator is free; only `AwsDevice(...)` incurs billing. Use `task.cancel()` early on runaway submissions.",
+                    difficulty: 2,
+                    concept: "AWS Integration"
+                },
+                {
+                    id: "q5",
+                    type: "multiple-choice",
+                    question: "Which Braket device would minimise transpilation loss for a small (2-3 qubit) variational circuit that needs dense (all-to-all) two-qubit connectivity?",
+                    options: [
+                        { text: "IonQ \u2014 trapped-ion devices have native all-to-all connectivity, so dense 2-3 qubit circuits need no SWAP insertions", isCorrect: true },
+                        { text: "D-Wave \u2014 annealers handle any variational gate circuit", isCorrect: false },
+                        { text: "Rigetti \u2014 its nearest-neighbour layout handles arbitrary circuits directly", isCorrect: false },
+                        { text: "SV1 (the simulator) \u2014 but transpilation cost is irrelevant to hardware runs", isCorrect: false }
+                    ],
+                    explanation: "IonQ's trapped-ion devices offer all-to-all connectivity between qubits, so dense circuits avoid SWAP-gate insertion overhead (which degrades fidelity). Rigetti's superconducting topology is nearest-neighbour, requiring SWAP routing for arbitrary connectivity. SV1 is a simulator (no transpilation loss, but also no hardware insight). D-Wave is annealing, not gate-model \u2014 wrong tool for VQC circuits.",
+                    difficulty: 3,
                     concept: "Multi-Provider"
                 }
             ]
@@ -892,7 +1246,7 @@ print("Hybrid model created successfully!")
         title: "Cloud Quantum Computing",
         subtitle: "Choosing the Right Quantum Cloud Provider",
         level: "phd",
-        number: 19,
+        number: 20,
         estimatedTime: 90,
         difficulty: 5,
         prerequisites: ["quantum_economic_impact"],
@@ -1041,6 +1395,11 @@ results = {
 }
             `, 'python', 'Multi-Cloud Orchestrator Pattern')}
             </div>
+
+            <div class="lesson-section">
+                <h3>\uD83D\uDCC5 Provider data freshness</h3>
+                <p><em>The qubit counts, fidelities, and connectivity claims in the provider comparison table are last-verified as of <strong>July 2026</strong>. Quantum hardware capabilities change fast \u2014 refresh from each provider's official docs or the Quantum Computing Report before committing to a deployment. Treat any single quarter's table as a snapshot, not a constant.</em></p>
+            </div>
         `,
         
         concepts: ["Cloud Quantum Computing", "Provider Comparison", "Multi-Cloud Strategy", "Use Case Matching"],
@@ -1054,44 +1413,72 @@ results = {
                 {
                     id: "q1",
                     type: "multiple-choice",
-                    question: "Which provider has the longest coherence times?",
+                    question: "Which hardware technology typically offers the longest qubit coherence times (as of the lesson's last-verified date)?",
                     options: [
-                        { text: "IBM Quantum", isCorrect: false },
-                        { text: "Google Quantum AI", isCorrect: false },
-                        { text: "IonQ", isCorrect: true },
-                        { text: "D-Wave", isCorrect: false }
+                        { text: "Superconducting transmons (IBM, Google, Rigetti)", isCorrect: false },
+                        { text: "Trapped ions (IonQ, Quantinuum) \u2014 coherence times in seconds to minutes, much longer than superconducting qubits", isCorrect: true },
+                        { text: "Photonic qubits (Xanadu) \u2014 by virtue of travelling at light speed", isCorrect: false },
+                        { text: "D-Wave's flux qubits \u2014 used as the gold-standard coherence reference", isCorrect: false }
                     ],
-                    explanation: "Trapped ion systems (IonQ, Quantinuum) have the longest coherence times.",
+                    explanation: "Trapped-ion qubits (IonQ Forte, Quantinuum H2) have coherence times in the seconds-to-minutes range, far longer than superconducting transmons (~100 microseconds) or photonic qubits. This makes them attractive for deep circuits but the gate rate is slower. The numbers in the lesson table are last-verified 2026-07 \u2014 check provider docs for current figures.",
                     difficulty: 2,
                     concept: "Provider Comparison"
                 },
                 {
                     id: "q2",
                     type: "multiple-choice",
-                    question: "Which technology does D-Wave use?",
+                    question: "A team wants to use D-Wave for their variational quantum classifier (VQC). The plan fails. Why?",
                     options: [
-                        { text: "Superconducting qubits", isCorrect: false },
-                        { text: "Quantum annealing", isCorrect: true },
-                        { text: "Trapped ions", isCorrect: false },
-                        { text: "Photonic qubits", isCorrect: false }
+                        { text: "D-Wave is a quantum annealer (continuous-time Ising optimisation), not a universal gate-model computer \u2014 it cannot run parameterised circuits, so VQC circuits cannot be encoded on it", isCorrect: true },
+                        { text: "D-Wave lacks the cloud API for ML workloads", isCorrect: false },
+                        { text: "D-Wave has too few qubits for VQC", isCorrect: false },
+                        { text: "D-Wave only supports nearest-neighbour connectivity, blocking VQC", isCorrect: false }
                     ],
-                    explanation: "D-Wave uses quantum annealing, which is different from gate-based quantum computing.",
-                    difficulty: 1,
+                    explanation: "D-Wave implements quantum annealing, not the gate model. A VQC requires parameterised gates (R_x, R_z) + measurements + classical optimiser updates \u2014 these primitives do not exist on an annealer. To use D-Wave, recast your problem as Ising / QUBO. If you need a VQC, pick a gate-model provider (Qiskit/IonQ/Rigetti/Azure QIO).",
+                    difficulty: 2,
                     concept: "Hardware Technologies"
                 },
                 {
                     id: "q3",
                     type: "multiple-choice",
-                    question: "Which provider is best for quantum machine learning?",
+                    question: "Why is Google Quantum AI often cited as the easiest entry point for quantum machine learning with TensorFlow pipelines?",
                     options: [
-                        { text: "IBM Quantum", isCorrect: false },
-                        { text: "Google Quantum AI", isCorrect: true },
-                        { text: "Amazon Braket", isCorrect: false },
-                        { text: "D-Wave", isCorrect: false }
+                        { text: "TensorFlow Quantum (TFQ) is co-developed with Google, integrates Cirq circuits as native Keras layers, and uses Google Cloud credentials \u2014 lowest friction for ML teams already on TF/Keras", isCorrect: true },
+                        { text: "Google Quantum AI exclusively forbids non-ML workloads", isCorrect: false },
+                        { text: "Google Quantum AI hardware has more qubits than every other provider", isCorrect: false },
+                        { text: "Google Quantum AI is free; the others charge", isCorrect: false }
                     ],
-                    explanation: "Google Quantum AI with TensorFlow Quantum has the best integration for QML.",
+                    explanation: "TFQ maps Cirq circuits to Keras layers directly, so an existing TensorFlow model can absorb a quantum layer with ~5 lines of code. For a team already on Google Cloud + TF/Keras the credential and tooling friction is minimal. PennyLane + Qiskit ML are alternatives, but require more glue to fit a vanilla TF pipeline.",
                     difficulty: 2,
                     concept: "Use Case Matching"
+                },
+                {
+                    id: "q4",
+                    type: "multiple-choice",
+                    question: "Scenario: You need high-fidelity 2-qubit gates for a small 4-qubit VQC with dense (all-to-all) connectivity and you don't want SWAP-decomposition loss. Which provider minimises transpilation overhead?",
+                    options: [
+                        { text: "IonQ \u2014 trapped-ion devices have native all-to-all connectivity, so dense 4-qubit circuits avoid SWAP insertions that would otherwise degrade gate fidelity", isCorrect: true },
+                        { text: "D-Wave \u2014 annealers natively handle VQC primitives", isCorrect: false },
+                        { text: "Rigetti \u2014 its nearest-neighbour superconducting layout matches the dense requirement directly", isCorrect: false },
+                        { text: "Hardware topology is irrelevant to VQC fidelity", isCorrect: false }
+                    ],
+                    explanation: "Dense (all-to-all) VQC connectivity on a nearest-neighbour topology (Rigetti, IBM heavy-hex) requires SWAP routing that adds gates you didn't write \u2014 degrading fidelity for shallow budgets. IonQ's trapped ions have native all-to-all connectivity between any pair, so a 4-qubit dense ansatz transpiles unmodified. SV1 simulator would also work but gives no hardware-fidelity data.",
+                    difficulty: 3,
+                    concept: "Use Case Matching"
+                },
+                {
+                    id: "q5",
+                    type: "multiple-choice",
+                    question: "Why is a multi-cloud / multi-provider quantum strategy often recommended rather than locking into one provider?",
+                    options: [
+                        { text: "Different providers lead on different metrics (qubit count, connectivity, fidelity, cost); no single provider is best across all workloads, and hardware roadmaps change yearly", isCorrect: true },
+                        { text: "Because quantum providers never change once launched", isCorrect: false },
+                        { text: "Because per-provider cloud credit is unlimited", isCorrect: false },
+                        { text: "Because provider APIs are interchangeable and migrations are free", isCorrect: false }
+                    ],
+                    explanation: "No single cloud provider leads on every metric: IonQ wins on connectivity, IBM on ecosystem + qubit count, Google on ML integration, D-Wave on combinatorial optimisation (annealing), AWS on multi-provider access. Roadmaps shift yearly \u2014 a multi-cloud posture (e.g. via AWS Braket or Qiskit-Providers abstraction) gives optionality without lock-in. Note APIs are NOT identical; abstraction libraries absorb some but not all divergence.",
+                    difficulty: 2,
+                    concept: "Multi-Cloud Strategy"
                 }
             ]
         },
@@ -1125,7 +1512,7 @@ results = {
     console.log('      - Lesson 16: Hands-on TensorFlow Quantum');
     console.log('      - Lesson 17: Hands-on Amazon Braket');
     console.log('   Level 5 (PhD):');
-    console.log('      - Lesson 19: Cloud Quantum Computing Comparison');
+    console.log('      - Lesson 20: Cloud Quantum Computing Comparison');
     console.log('');
     console.log('🚀 Features:');
     console.log('   ✓ Interactive code editors');

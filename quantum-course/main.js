@@ -54,15 +54,28 @@ class QuantumCourse {
         this.loadCourseData();
         
         // Initialize systems
-        this.animations = window.animations || null;
-        this.quiz = window.quizSystem || null;
+        // Look on window first (classic <script>), fall back to the local
+        // closures via `typeof <name> !== 'undefined'` for safety.
+        this.animations = (typeof window.animations !== 'undefined' && window.animations)
+            || (typeof animations !== 'undefined' ? animations : null);
+        this.quiz = (typeof window.quizSystem !== 'undefined' && window.quizSystem)
+            || (typeof quizSystem !== 'undefined' ? quizSystem : null);
         
         // Load saved progress
         this.loadProgress();
         
         // Build navigation
         this.buildNavigation();
-        
+
+        // Re-run the curriculum validator now that ALL data files
+        // (course-data.js, core-curriculum.js, genai-extensions.js,
+        // practical-examples.js) have mutated COURSE_DATA. Logs any
+        // schema violations (duplicate lesson numbers, thin quizzes,
+        // dangling prerequisites, etc.) to the console.
+        if (typeof window.validateCurriculum === 'function') {
+            window.validateCurriculum(this.courseData);
+        }
+
         // Start with first lesson
         this.showLesson('quantum_mechanics_intro');
         
@@ -74,11 +87,27 @@ class QuantumCourse {
     }
     
     loadCourseData() {
-        // Course data is loaded from course-data.js
-        // Check if COURSE_DATA is available
+        // Course data is loaded from course-data.js (plus genai-extensions.js
+        // and practical-examples.js, which mutate COURSE_DATA at load time).
         if (typeof COURSE_DATA !== 'undefined') {
             this.courseData = COURSE_DATA;
-            console.log('Course data loaded successfully');
+            // Compute meta.totalLessons from the actual lesson objects so the
+            // counter stays correct as lessons are added/removed across files.
+            let count = 0;
+            const seen = new Set();
+            const levelOrder = ['beginner', 'intermediate', 'advanced', 'expert', 'phd'];
+            for (const levelKey of levelOrder) {
+                const level = this.courseData.levels[levelKey];
+                if (!level || !level.lessons) continue;
+                for (const lessonId of Object.keys(level.lessons)) {
+                    if (!seen.has(lessonId)) {
+                        seen.add(lessonId);
+                        count++;
+                    }
+                }
+            }
+            this.courseData.meta.totalLessons = count;
+            console.log(`Course data loaded successfully (${count} lessons)`);
         } else {
             console.error('Course data not found');
             this.courseData = { levels: {} };
