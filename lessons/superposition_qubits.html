@@ -1,4 +1,9 @@
 <div class="lesson-section">
+                            <h3>🔑 What you'll build in this lesson</h3>
+                            <p>You will learn to write any single-qubit state as α|0⟩+β|1⟩, predict measurement probabilities from |α|²/|β|², and trace how H creates |+⟩. This is the prerequisite for every gate in L4, every Bell state in L7, and every algorithm in L8/L12.</p>
+                        </div>
+                        
+                        <div class="lesson-section">
                             <h3>⚖️ The Principle of Superposition</h3>
                             <p>Superposition is the fundamental principle that makes quantum computing possible. In classical physics, a system can only be in one definite state at a time. But in quantum mechanics, a system can exist in <strong>multiple states simultaneously</strong> until it is measured.</p>
                             <p><strong>Schrödinger's Cat:</strong> A famous thought experiment that illustrates superposition. In this scenario, a cat in a box is simultaneously alive AND dead until someone opens the box to observe it.</p>
@@ -61,4 +66,20 @@
                                 <p>|ψ⟩ = α|00⟩ + β|01⟩ + γ|10⟩ + δ|11⟩</p>
                             </div>
                             <p><strong>With n qubits:</strong> A quantum computer can represent 2<sup>n</sup> states simultaneously. With 50 qubits, that's over 1 quadrillion states!</p>
+                        </div>
+                        
+                        <div class="lesson-section">
+                            <h3>🧮 Worked example: let's compute it by hand</h3>
+                            <p>Take |ψ⟩ = (√3/2)|0⟩ + (1/2)|1⟩. Check normalization: |√3/2|²+|1/2|² = 3/4+1/4 = 1. P(0)=3/4, P(1)=1/4.</p>
+                            <p>Apply H to |0⟩: H|0⟩ = (|0⟩+|1⟩)/√2 = |+⟩. Amplitudes are both 1/√2, so P(0)=P(1)=1/2. You just derived the equal-superposition state used in the Bell circuit (L6/L7) and Grover diffusion (L8).</p>
+                        </div>
+                        
+                        <div class="lesson-section">
+                            <h3>⛔ Common misconception</h3>
+                            <p>Superposition is <strong>not</strong> “being in two states at once” like a coin flipped halfway. It is a <strong>complex linear combination with a normalization constraint</strong> |α|²+|β|²=1. The relative phase between α and β matters — |+⟩ and |-⟩ give opposite interference — even though both measure 50/50 in Z.</p>
+                        </div>
+                        
+                        <div class="lesson-section">
+                            <h3>🚀 Why this matters</h3>
+                            <p>Every speedup in this course exploits superposition plus interference: Grover (L8) amplifies the marked amplitude, Shor (L12) uses phase estimation on superposed inputs. If the worked example above is solid, L4-L8 will read as applications, not magic.</p>
                         </div>

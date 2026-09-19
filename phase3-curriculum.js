@@ -220,6 +220,61 @@
                     explanation: "Shor, QPE, and the general Hidden Subgroup Problem (of which discrete log, period finding, and Abelian hidden subgroup are special cases) all use the QFT to extract the period / phase / subgroup structure. Grover uses an entirely different primitive (amplitude amplification, L8) and does NOT call QFT. Deutsch-Jozsa is its own single-query pattern.",
                     difficulty: 2,
                     concept: "Quantum Fourier Transform"
+                },
+                {
+                    id: "q7",
+                    type: "multi-select",
+                    question: "Select all TRUE statements about QFT vs classical FFT (select all that apply):",
+                    options: [
+                        { text: "QFT needs O(n^2) gates for n qubits vs O(n2^n) classical for 2^n amplitudes", isCorrect: true },
+                        { text: "QFT output cannot be fully read out; only sampling/phases via QPE are accessible", isCorrect: true },
+                        { text: "QFT computes all 2^n Fourier coefficients as readable classical numbers", isCorrect: false },
+                        { text: "FFT is exponentially faster than QFT end-to-end on classical data", isCorrect: false }
+                    ],
+                    explanation: "Gate-count advantage is real, readout bottleneck is real. Full-amplitude readout would erase the speedup.",
+                    difficulty: 3,
+                    concept: "Quantum Fourier Transform"
+                },
+                {
+                    id: "q8",
+                    type: "ordering",
+                    question: "Arrange the n-qubit QFT circuit in order:",
+                    options: [
+                        { text: "Bit-reversal swaps at the end", order: 2 },
+                        { text: "H on top qubit", order: 0 },
+                        { text: "Controlled-R_k rotations from lower qubits", order: 1 }
+                    ],
+                    explanation: "H creates superposition, controlled phases encode frequency, reversal fixes qubit order. Reversal first scrambles the construction.",
+                    difficulty: 3,
+                    concept: "QFT Circuit Construction"
+                },
+                {
+                    id: "q9",
+                    type: "multiple-choice",
+                    question: "What is the Approximate QFT and why is it used?",
+                    options: [
+                        { text: "Drop controlled-R_k with k beyond ~log n; error exponentially small, depth much lower for NISQ/fault-tolerant budgets", isCorrect: true },
+                        { text: "Replace QFT with classical FFT for accuracy", isCorrect: false },
+                        { text: "Remove all Hadamards to save gates", isCorrect: false },
+                        { text: "Skip bit reversal because it is free", isCorrect: false }
+                    ],
+                    explanation: "Small-angle rotations contribute little; dropping them yields O(n log n) depth with bounded error — standard in Shor/QPE implementations.",
+                    difficulty: 4,
+                    concept: "Approximate QFT"
+                },
+                {
+                    id: "q10",
+                    type: "multiple-choice",
+                    question: "Why does the QFT end with bit-reversal swaps?",
+                    options: [
+                        { text: "The rotation ladder outputs qubits in reverse order; swaps restore standard MSB-to-LSB convention", isCorrect: true },
+                        { text: "Swaps create entanglement needed for speedup", isCorrect: false },
+                        { text: "Reversal corrects decoherence", isCorrect: false },
+                        { text: "Bit reversal is optional decoration", isCorrect: false }
+                    ],
+                    explanation: "Convention fix, not physics. Omitting it silently permutes phase estimates in QPE/Shor.",
+                    difficulty: 3,
+                    concept: "Bit Reversal"
                 }
             ]
         },
@@ -385,6 +440,61 @@
                     explanation: "Quantum chemistry: implement U = e^{-iHt} via Trotterisation/qubitisation, prepare |u_0\u27e9 (an approximate ground state via VQE), run QPE to estimate the eigenphase \u03b8 of U on |u_0\u27e9 \u2014 then E_0 = 2\u03c0\u03b8/t. This is the canonical route to chemically-accurate ground-state energies and is a major driver of the fault-tolerant quantum-hardware roadmap.",
                     difficulty: 3,
                     concept: "Eigenphase Estimation"
+                },
+                {
+                    id: "q7",
+                    type: "multi-select",
+                    question: "Select all TRUE statements about QPE inputs (select all that apply):",
+                    options: [
+                        { text: "Needs U, an eigenvector |u> with U|u>=e^{2pi i theta}|u>, and n phase bits", isCorrect: true },
+                        { text: "Needs controlled-U^{2^k} powers for k=0..n-1", isCorrect: true },
+                        { text: "Works on any arbitrary non-eigenvector with full precision", isCorrect: false },
+                        { text: "Outputs theta exactly with one shot and no failure probability", isCorrect: false }
+                    ],
+                    explanation: "Eigenvector + powers are mandatory; arbitrary inputs give superpositions of phases, and success is >=4/pi^2, boosted by extra bits.",
+                    difficulty: 3,
+                    concept: "Eigenphase Estimation"
+                },
+                {
+                    id: "q8",
+                    type: "ordering",
+                    question: "Arrange QPE in order:",
+                    options: [
+                        { text: "Inverse QFT then measure phase register", order: 2 },
+                        { text: "Prepare |+>^n on phase register + |u> on target", order: 0 },
+                        { text: "Apply controlled-U^{2^k} ladder (phase kickback)", order: 1 }
+                    ],
+                    explanation: "Superposition, kickback, inverse Fourier. Measuring before IQFT yields random bits.",
+                    difficulty: 3,
+                    concept: "Inverse QFT"
+                },
+                {
+                    id: "q9",
+                    type: "multiple-choice",
+                    question: "What is phase kickback in QPE?",
+                    options: [
+                        { text: "Controlled-U writes the eigenvalue phase onto the control qubit amplitude, not the target", isCorrect: true },
+                        { text: "U measures its own eigenvalue", isCorrect: false },
+                        { text: "Kickback copies theta as a classical bit", isCorrect: false },
+                        { text: "Kickback only works for X gates", isCorrect: false }
+                    ],
+                    explanation: "If U|u>=e^{2pi i theta}|u>, then controlled-U|+>|u> puts e^{2pi i theta} on the |1> branch of control. The target is unchanged.",
+                    difficulty: 3,
+                    concept: "Phase Kickback"
+                },
+                {
+                    id: "q10",
+                    type: "multiple-choice",
+                    question: "How do you boost QPE success probability?",
+                    options: [
+                        { text: "Add a few extra phase qubits beyond target precision and take the nearest n-bit result", isCorrect: true },
+                        { text: "Repeat with fewer qubits", isCorrect: false },
+                        { text: "Measure the eigenvector register", isCorrect: false },
+                        { text: "Remove controlled-U powers", isCorrect: false }
+                    ],
+                    explanation: "Overhead qubits concentrate amplitude on best n-bit estimates; success exceeds 4/pi^2 and approaches 1 with O(log 1/eps) extras.",
+                    difficulty: 4,
+                    concept: "QPE Success Probability"
                 }
             ]
         },
@@ -563,6 +673,61 @@
                     explanation: "The threshold is the physical error rate that separates \u201cmore qubits help\u201d (p < \u03b8) from \u201cmore qubits hurt\u201d (p > \u03b8). For the surface code, \u03b8 \u2248 1% per two-qubit gate. The industry race is to get hardware below ~10^{-3} physical error rate so that surface-code QEC becomes viable at the scale needed for Shor / chemistry / useful algorithms.",
                     difficulty: 4,
                     concept: "Error Threshold"
+                },
+                {
+                    id: "q7",
+                    type: "multi-select",
+                    question: "Select all TRUE statements about surface codes vs Shor [[9,1,3]] (select all that apply):",
+                    options: [
+                        { text: "Surface code needs only nearest-neighbour 2D parity checks, Shor needs long-range concatenation", isCorrect: true },
+                        { text: "Surface code threshold (~1%) far exceeds Shor-code threshold, which is why industry bets on surfaces", isCorrect: true },
+                        { text: "Shor [[9,1,3]] corrects 2 arbitrary errors per block", isCorrect: false },
+                        { text: "Surface codes measure data qubits directly to find errors", isCorrect: false }
+                    ],
+                    explanation: "Surfaces win on locality + threshold. d=3 corrects 1 error, not 2. And QEC never measures data — only ancilla syndromes — or superposition dies.",
+                    difficulty: 4,
+                    concept: "Surface Code"
+                },
+                {
+                    id: "q8",
+                    type: "ordering",
+                    question: "Arrange the QEC cycle in time order:",
+                    options: [
+                        { text: "Apply correction (X/Z) to identified qubit", order: 2 },
+                        { text: "Encode data into code state via entangling gates", order: 0 },
+                        { text: "Measure ancilla syndromes (parities), not data", order: 1 }
+                    ],
+                    explanation: "Encode → syndrome ancillas → correct. Measuring data first collapses α,β; measuring ancilla parities preserves them.",
+                    difficulty: 3,
+                    concept: "Syndrome Measurement"
+                },
+                {
+                    id: "q9",
+                    type: "multiple-choice",
+                    question: "Why do surface-code stabilizers use weight-4 X and Z plaquettes on a 2D grid?",
+                    options: [
+                        { text: "Each ancilla checks parity of 4 neighbours, giving local error location without long-range gates or data collapse", isCorrect: true },
+                        { text: "Weight-4 is the only weight that is unitary", isCorrect: false },
+                        { text: "Plaquettes directly copy the logical qubit for redundancy", isCorrect: false },
+                        { text: "Weight-4 guarantees zero physical errors", isCorrect: false }
+                    ],
+                    explanation: "Local 4-body parities tile the grid with nearest-neighbour CNOTs. Syndromes point to error chains; minimum-weight matching decodes. No cloning, no data measurement.",
+                    difficulty: 4,
+                    concept: "Surface Code"
+                },
+                {
+                    id: "q10",
+                    type: "multiple-choice",
+                    question: "Physical error p=2% with surface threshold θ≈1%. What happens if you double the code distance?",
+                    options: [
+                        { text: "Logical error gets worse — above threshold, bigger codes amplify noise", isCorrect: true },
+                        { text: "Logical error halves", isCorrect: false },
+                        { text: "Logical error stays flat", isCorrect: false },
+                        { text: "Threshold doubles to 2%", isCorrect: false }
+                    ],
+                    explanation: "Threshold is a phase transition. p>θ means extra qubits add more failure modes than correction power. Must first push hardware below θ, then scale.",
+                    difficulty: 4,
+                    concept: "Error Threshold"
                 }
             ]
         },
@@ -725,6 +890,61 @@
                     ],
                     explanation: "The PQC migration is precautionary: (1) HNDL \u2014 adversaries store current RSA/ECC traffic expecting to decrypt it once a CRQC exists, so today\u2019s long-lived-confidentiality data is already at risk; (2) cryptographic migrations take 5-10 years; (3) even a 10-30 year CRQC horizon is plausible and the consequences of being late are severe. This is the standard risk-management framing from NIST / BCG / White House OMB.",
                     difficulty: 3,
+                    concept: "Cryptographic Implications"
+                },
+                {
+                    id: "q7",
+                    type: "multi-select",
+                    question: "Select all TRUE statements about Shor's reduction (select all that apply):",
+                    options: [
+                        { text: "Factoring N reduces to finding the order r of a^x mod N for random a coprime to N", isCorrect: true },
+                        { text: "If r is even and a^(r/2) ≠ -1 mod N, gcd(a^(r/2)±1,N) yields factors", isCorrect: true },
+                        { text: "Shor directly measures prime factors from the quantum register", isCorrect: false },
+                        { text: "Any random a works with certainty on the first try", isCorrect: false }
+                    ],
+                    explanation: "Shor finds r via QPE, then classical post-processing extracts factors. Direct factor readout is the misconception; retry with new a is often needed when r is odd or trivial.",
+                    difficulty: 4,
+                    concept: "Reduction Factoring to Period"
+                },
+                {
+                    id: "q8",
+                    type: "ordering",
+                    question: "Arrange Shor's pipeline in order:",
+                    options: [
+                        { text: "Continued fractions on s/2^n → r, then gcd → factors", order: 2 },
+                        { text: "Pick random a, build U|x⟩=|a·x mod N⟩", order: 0 },
+                        { text: "QPE on U to get phase k/r", order: 1 }
+                    ],
+                    explanation: "Classical setup → quantum period extraction → classical fraction recovery. QPE before modular exponentiation is backwards; continued fractions before QPE has no input.",
+                    difficulty: 3,
+                    concept: "Order Finding"
+                },
+                {
+                    id: "q9",
+                    type: "multiple-choice",
+                    question: "N=15, a=7: order of 7 mod 15 is 4. Which gcd gives the factors?",
+                    options: [
+                        { text: "gcd(7^2-1,15)=gcd(48,15)=3 and gcd(7^2+1,15)=gcd(50,15)=5", isCorrect: true },
+                        { text: "gcd(7,15)=1 so no factors", isCorrect: false },
+                        { text: "gcd(7^4,15)=15 so N is prime", isCorrect: false },
+                        { text: "gcd(7+15,15)=7 so factor is 7", isCorrect: false }
+                    ],
+                    explanation: "r=4 even, a^(r/2)=49≡4≠-1 mod15. a^(r/2)±1 = 48/50. gcds with 15 give 3 and 5. This is the worked example every Shor lesson must trace.",
+                    difficulty: 4,
+                    concept: "Order Finding"
+                },
+                {
+                    id: "q10",
+                    type: "multiple-choice",
+                    question: "Why does Shor need fault-tolerant QEC (L11) rather than NISQ hardware?",
+                    options: [
+                        { text: "Modular exponentiation + QPE need ~10^9 gates; without QEC logical error → random output", isCorrect: true },
+                        { text: "Shor uses only 2 qubits so noise is irrelevant", isCorrect: false },
+                        { text: "QEC makes Shor exponentially faster", isCorrect: false },
+                        { text: "NISQ can already factor RSA-2048", isCorrect: false }
+                    ],
+                    explanation: "Depth kills NISQ: RSA-2048 needs thousands of logical qubits and billions of gates. Physical error 10^-3 without QEC → success ≈ 0. Threshold + surfaces (L11) are prerequisites, not extras.",
+                    difficulty: 4,
                     concept: "Cryptographic Implications"
                 }
             ]
@@ -898,6 +1118,61 @@
                     explanation: "Google\u2019s 2019 Sycamore result sampled a random 53-qubit, 20-cycle circuit faster than the best classical algorithm they benchmarked against (sense 2). IBM subsequently argued a better classical simulation existed; later classical algorithms narrowed the gap further. The result did NOT prove a new complexity-class separation (sense 1) and was NOT a useful-workload advantage (sense 3). Calling it \u201csupremacy\u201d without qualification is one of the canonical hype tells this lesson arms you to spot.",
                     difficulty: 3,
                     concept: "Quantum Supremacy vs Advantage"
+                },
+                {
+                    id: "q7",
+                    type: "multi-select",
+                    question: "Select all TRUE inclusions (select all that apply):",
+                    options: [
+                        { text: "P ⊆ BPP ⊆ BQP ⊆ PSPACE", isCorrect: true },
+                        { text: "NP ⊆ QMA (classical witness is a special case of quantum witness)", isCorrect: true },
+                        { text: "BQP contains NP (quantum solves all NP efficiently)", isCorrect: false },
+                        { text: "QMA ⊆ NP (quantum witnesses verify classically)", isCorrect: false }
+                    ],
+                    explanation: "First two are standard. BQP vs NP is open and believed incomparable; QMA verification needs a quantum circuit.",
+                    difficulty: 4,
+                    concept: "Complexity Inclusions"
+                },
+                {
+                    id: "q8",
+                    type: "ordering",
+                    question: "Arrange advantage claims from weakest to strongest:",
+                    options: [
+                        { text: "Practical commercial advantage on useful workloads", order: 2 },
+                        { text: "Computational advantage on a benchmark (e.g. random sampling)", order: 1 },
+                        { text: "Complexity-theoretic asymptotic separation", order: 0 }
+                    ],
+                    explanation: "Asymptotics justify theory, benchmarks mark hardware, practical advantage justifies deployment. Conflating them is the top hype tell.",
+                    difficulty: 3,
+                    concept: "Concrete Advantage Types"
+                },
+                {
+                    id: "q9",
+                    type: "multiple-choice",
+                    question: "Why is Local Hamiltonian QMA-complete significant?",
+                    options: [
+                        { text: "Ground-state energy estimation is as hard as any QMA problem, like SAT for NP — hence VQE/QPE approximations", isCorrect: true },
+                        { text: "It proves BQP=P", isCorrect: false },
+                        { text: "It shows chemistry is classically easy", isCorrect: false },
+                        { text: "It proves quantum advantage practically", isCorrect: false }
+                    ],
+                    explanation: "Kitaev's theorem: k-local Hamiltonian is QMA-complete. Exact chemistry is QMA-hard, so we approximate.",
+                    difficulty: 5,
+                    concept: "Local Hamiltonian Problem"
+                },
+                {
+                    id: "q10",
+                    type: "multiple-choice",
+                    question: "What is the honest reading of Sycamore 2019?",
+                    options: [
+                        { text: "Computational advantage on random-circuit sampling, baseline contested — not practical advantage", isCorrect: true },
+                        { text: "Practical speedup on logistics", isCorrect: false },
+                        { text: "Proof BQP≠BPP", isCorrect: false },
+                        { text: "End of classical computing", isCorrect: false }
+                    ],
+                    explanation: "Benchmark win (2), disputed baseline (IBM), narrowed gap later. Not useful-work advantage (3) nor complexity separation (1).",
+                    difficulty: 4,
+                    concept: "Quantum Supremacy vs Advantage"
                 }
             ]
         },
@@ -1066,6 +1341,61 @@
                     explanation: "The main promise of topological qubits is a dramatically lower QEC overhead: surface codes need ~1000 physical qubits per logical qubit; well-engineered topological qubits might need ~10-100\u00d7 fewer. This shrinks a \u201cShor-on-RSA-2048\u201d machine from ~20M physical qubits to perhaps ~200K-2M \u2014 still huge, but plausibly within a decade of progress rather than beyond reach. Clock rates stay comparable; algorithmic content unchanged.",
                     difficulty: 3,
                     concept: "Topological Protection"
+                },
+                {
+                    id: "q7",
+                    type: "multi-select",
+                    question: "Select all TRUE statements about non-Abelian anyons (select all that apply):",
+                    options: [
+                        { text: "Braiding order matters: R12 R23 ≠ R23 R12 (braid group, not permutation)", isCorrect: true },
+                        { text: "Fusion outcomes can be multi-channel (e.g. σ×σ=I+ψ)", isCorrect: true },
+                        { text: "Anyons are fermions with half-integer spin in 3D", isCorrect: false },
+                        { text: "Braiding directly measures the qubit", isCorrect: false }
+                    ],
+                    explanation: "Non-Abelian statistics live in 2D: path-dependent unitaries + fusion degeneracy. Measurement is via fusion/interferometry, not braiding alone.",
+                    difficulty: 4,
+                    concept: "Non-Abelian Statistics"
+                },
+                {
+                    id: "q8",
+                    type: "ordering",
+                    question: "Arrange a topological gate in order:",
+                    options: [
+                        { text: "Fuse/interfere to read out (measurement)", order: 2 },
+                        { text: "Create anyon pair from vacuum", order: 0 },
+                        { text: "Braid worldlines to apply unitary", order: 1 }
+                    ],
+                    explanation: "Create, braid, fuse. Fusing before braiding yields trivial vacuum.",
+                    difficulty: 3,
+                    concept: "Fusion Rules"
+                },
+                {
+                    id: "q9",
+                    type: "multiple-choice",
+                    question: "What is a Majorana zero mode's promise for qubits?",
+                    options: [
+                        { text: "Nonlocal fermion parity encoding; local noise cannot decohere without bridging the separation", isCorrect: true },
+                        { text: "Room-temperature superconductivity", isCorrect: false },
+                        { text: "Faster-than-light braiding", isCorrect: false },
+                        { text: "Error-free gates with no overhead", isCorrect: false }
+                    ],
+                    explanation: "Protection is topological: information delocalized across distant modes. Still needs distillation/active QEC for universality.",
+                    difficulty: 4,
+                    concept: "Majorana Zero Modes"
+                },
+                {
+                    id: "q10",
+                    type: "multiple-choice",
+                    question: "What does topological protection NOT guarantee?",
+                    options: [
+                        { text: "Immunity to all errors including quasiparticle poisoning and finite-temperature splitting", isCorrect: true },
+                        { text: "Suppression of local perturbations below the gap", isCorrect: false },
+                        { text: "Path-dependent gates robust to wiggles", isCorrect: false },
+                        { text: "Degenerate ground space for encoding", isCorrect: false }
+                    ],
+                    explanation: "Gap protects against small local noise, not poisoning, tunneling splitting at finite separation, or non-topological errors. No error-free claim.",
+                    difficulty: 5,
+                    concept: "Topological Protection"
                 }
             ]
         },
@@ -1228,6 +1558,61 @@
                     explanation: "On NISQ: deepest gates are limited (decoherence); QAOA gives depth-O(p) circuits with p often small (1-10), tunable via classical optimiser in a hybrid loop, mapped to combinatorial optimisation (MaxCut, portfolio, Ising models). No provable exponential speedup has been demonstrated, but the variational-hybrid structure matches NISQ\u2019s constraints and offers a credible path to near-term practical advantage.",
                     difficulty: 2,
                     concept: "Variational Algorithms"
+                },
+                {
+                    id: "q7",
+                    type: "multi-select",
+                    question: "Select all TRUE statements about AQC vs QAOA (select all that apply):",
+                    options: [
+                        { text: "AQC evolves H(s) slowly to stay in ground state; QAOA Trotterizes it into p alternating layers", isCorrect: true },
+                        { text: "QAOA with p→∞ recovers adiabatic path; finite p is variational approximation", isCorrect: true },
+                        { text: "Quantum annealing guarantees the global optimum in finite time", isCorrect: false },
+                        { text: "QAOA needs no classical optimizer", isCorrect: false }
+                    ],
+                    explanation: "Adiabatic theorem needs gap × time >> 1. Annealers/QAOA are heuristic at finite time/depth; classical loop tunes angles.",
+                    difficulty: 4,
+                    concept: "QAOA"
+                },
+                {
+                    id: "q8",
+                    type: "ordering",
+                    question: "Arrange QAOA in order:",
+                    options: [
+                        { text: "Classical optimizer updates (gamma,beta), repeat", order: 2 },
+                        { text: "Prepare |+>^n, apply p layers of cost+mixer", order: 0 },
+                        { text: "Measure bitstrings, estimate cost expectation", order: 1 }
+                    ],
+                    explanation: "State prep + ansatz, measurement, outer loop. Optimizing before measuring has no cost signal.",
+                    difficulty: 3,
+                    concept: "Variational Algorithms"
+                },
+                {
+                    id: "q9",
+                    type: "multiple-choice",
+                    question: "What is a stoquastic Hamiltonian and why does it matter?",
+                    options: [
+                        { text: "Off-diagonals ≤0 in computational basis; amenable to QMC, so annealers with only stoquastic paths may lack speedup", isCorrect: true },
+                        { text: "Any Hamiltonian with noise", isCorrect: false },
+                        { text: "A Hamiltonian that guarantees exponential speedup", isCorrect: false },
+                        { text: "A classical Ising model with no transverse field", isCorrect: false }
+                    ],
+                    explanation: "Stoquastic = sign-problem-free. Non-stoquastic drivers are needed for potential advantage arguments.",
+                    difficulty: 5,
+                    concept: "Stoquastic Hamiltonians"
+                },
+                {
+                    id: "q10",
+                    type: "multiple-choice",
+                    question: "When does the adiabatic condition fail?",
+                    options: [
+                        { text: "Gap closes exponentially (first-order transition); evolution time would need to be exponential", isCorrect: true },
+                        { text: "Gap stays constant", isCorrect: false },
+                        { text: "Number of qubits is small", isCorrect: false },
+                        { text: "Classical optimizer converges", isCorrect: false }
+                    ],
+                    explanation: "Time scales as 1/gap^2. Tiny gaps from level crossings kill polynomial-time adiabatic paths.",
+                    difficulty: 4,
+                    concept: "Adiabatic Theorem"
                 }
             ]
         },
@@ -1390,6 +1775,61 @@
                         { text: "Quantum kernels cannot be computed for real-valued data", isCorrect: false }
                     ],
                     explanation: "Each kernel evaluation k(x,x\u2019) is one circuit execution; an m-point SVM needs all O(m\u00b2) pairs. So the complexity is O(m\u00b2) quantum executions vs. O(m\u00b2 d) classical kernel evaluations. A speedup requires the quantum feature dimension or expressivity to redeem the cost gap \u2014 which is exactly what constructed adversarial distributions exploit. On real datasets the answer depends on the actual feature richness.",
+                    difficulty: 4,
+                    concept: "QRAM Data Loading"
+                },
+                {
+                    id: "q7",
+                    type: "multi-select",
+                    question: "Select all TRUE statements about barren plateaus (select all that apply):",
+                    options: [
+                        { text: "Haar-random deep ansätze have exponentially vanishing gradient variance", isCorrect: true },
+                        { text: "Local cost functions and problem-inspired/shallow ansätze mitigate plateaus", isCorrect: true },
+                        { text: "More parameters always improve trainability", isCorrect: false },
+                        { text: "Barren plateaus are purely hardware noise", isCorrect: false }
+                    ],
+                    explanation: "Concentration of measure flattens global costs; locality + structure + initialization restore gradients. Noise-induced plateaus are separate.",
+                    difficulty: 4,
+                    concept: "Barren Plateaus"
+                },
+                {
+                    id: "q8",
+                    type: "ordering",
+                    question: "Arrange a quantum-kernel SVM pipeline in order:",
+                    options: [
+                        { text: "Classical SVM on kernel matrix", order: 2 },
+                        { text: "Feature map |phi(x)> via parameterized circuit (no QRAM)", order: 0 },
+                        { text: "Estimate K(x,x')=|<phi(x)|phi(x')>|^2 via overlap circuits", order: 1 }
+                    ],
+                    explanation: "Embed, estimate overlaps O(m^2) circuits, classical SVM. Loading via QRAM is a different (HHL-style) pipeline.",
+                    difficulty: 3,
+                    concept: "Quantum Kernel Methods"
+                },
+                {
+                    id: "q9",
+                    type: "multiple-choice",
+                    question: "What was the Havlicek et al. kernel separation?",
+                    options: [
+                        { text: "Constructed distribution where quantum kernel wins under plausible hardness; not end-to-end commercial advantage", isCorrect: true },
+                        { text: "Proof QML beats classical ML on all datasets", isCorrect: false },
+                        { text: "Demonstration that kernels need QRAM", isCorrect: false },
+                        { text: "Proof barren plateaus do not exist", isCorrect: false }
+                    ],
+                    explanation: "Separation on adversarial data with complexity assumptions. Real-data advantage remains open.",
+                    difficulty: 5,
+                    concept: "Havlicek Kernel Separation"
+                },
+                {
+                    id: "q10",
+                    type: "multiple-choice",
+                    question: "Why does QRAM loading threaten QML speedups?",
+                    options: [
+                        { text: "O(N)-depth state prep + tomography readout can erase end-to-end advantage for classical-data workloads", isCorrect: true },
+                        { text: "QRAM makes circuits shallower", isCorrect: false },
+                        { text: "QRAM removes need for training", isCorrect: false },
+                        { text: "QRAM guarantees exponential speedup", isCorrect: false }
+                    ],
+                    explanation: "Input/output costs dominate. Advantage survives when inputs are already quantum (prior subroutine outputs).",
                     difficulty: 4,
                     concept: "QRAM Data Loading"
                 }
