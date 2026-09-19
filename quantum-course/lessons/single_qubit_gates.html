@@ -1,3 +1,4 @@
+<div class="lesson-section"><h3>🔑 What you'll build in this lesson</h3><p>You will apply X/Y/Z/H/S/T by matrix and Bloch picture, and verify H·X·H=Z once. This gate literacy is required for multi-qubit gates (L5) and every circuit after.</p></div>
 <div class="lesson-section">
                             <h3>🚪 Introduction to Quantum Gates</h3>
                             <p>Quantum gates are the building blocks of quantum circuits. Unlike classical logic gates (AND, OR, NOT), quantum gates perform <strong>unitary operations</strong> on qubits.</p>
@@ -90,3 +91,4 @@
                             </ol>
                             <p><strong>Why unitarity matters:</strong> Unitary operations preserve the probability of all outcomes. If you start with a valid quantum state (|α|² + |β|² = 1), you'll end with a valid quantum state after any quantum gate.</p>
                         </div>
+<div class="lesson-section"><h3>🧮 Worked example: let's compute it by hand</h3><p>H|0⟩=(|0⟩+|1⟩)/√2. Apply X: (|1⟩+|0⟩)/√2=|+⟩. Apply H again: H|+⟩=|0⟩. So H·X·H|0⟩=|0⟩=Z|0⟩; check |1⟩ similarly → H·X·H=Z.</p></div><div class="lesson-section"><h3>⛔ Common misconception</h3><p>X does <strong>not</strong> create superposition — X flips |0⟩↔|1⟩. H creates superposition. Confusing them breaks every Bell/Grover trace.</p></div><div class="lesson-section"><h3>🚀 Why this matters</h3><p>L5 composes these across qubits, L6 wires them in time, L8 sandwiches them into diffusion. Gate fluency now saves hours later.</p></div>

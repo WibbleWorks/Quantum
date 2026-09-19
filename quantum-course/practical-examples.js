@@ -360,6 +360,8 @@ print("Results:", result.get_counts())
         estimatedTime: 60,
         difficulty: 4,
         prerequisites: ["quantum_circuits"],
+        lastReviewed: "2026-09",
+        sources: ["Qiskit 1.x docs", "Qiskit Aer migration guide"],
         unlocked: false,
         
         content: `
@@ -541,6 +543,62 @@ print("Teleportation results:", result.get_counts())
                     explanation: "Alice's Bell-basis measurement produces 2 classical bits indexing one of {I, X, Z, XZ}. Bob applies the matching correction on his half of the entangled pair (q2), recovering the teleported state. The classical communication is what respects no-signalling (L7) \u2014 without Bob's correction, his qubit is maximally mixed regardless of Alice's outcome.",
                     difficulty: 4,
                     concept: "Quantum Teleportation"
+                },
+                {
+                    id: "q7",
+                    type: "multi-select",
+                    question: "This Qiskit snippet builds a Bell pair: qc.h(0); qc.cx(0,1). Select all TRUE statements (select all that apply):",
+                    options: [
+                        { text: "qc.h(0) puts q0 into |+>, then cx entangles to (|00>+|11>)/sqrt2", isCorrect: true },
+                        { text: "Reversing order to cx then h produces the same Bell state", isCorrect: false },
+                        { text: "Measuring q0 before cx still yields Bell correlations", isCorrect: false },
+                        { text: "StatevectorSimulator should show ~0.5 for 00 and 11, ~0 for 01/10", isCorrect: true }
+                    ],
+                    explanation: "Order matters: H-then-CNOT entangles; CNOT-then-H does not. Early measurement kills interference. Checkpoint your simulator counts before proceeding.",
+                    difficulty: 3,
+                    concept: "Qiskit"
+                }
+                ,
+                {
+                    id: "q8",
+                    type: "ordering",
+                    question: "Arrange Qiskit Bell measurement in order:",
+                    options: [
+                        { text: "Measure q0,q1 -> 2 classical bits", order: 2 },
+                        { text: "qc.h(0); qc.cx(0,1) to entangle", order: 0 },
+                        { text: "Barrier, then measure in Z", order: 1 }
+                    ],
+                    explanation: "Entangle, separate, measure. Measuring before cx kills Bell correlations.",
+                    difficulty: 2,
+                    concept: "Qiskit"
+                },
+                {
+                    id: "q9",
+                    type: "multiple-choice",
+                    question: "Aer moved out of main qiskit in 1.0. What import works now?",
+                    options: [
+                        { text: "from qiskit_aer import AerSimulator", isCorrect: true },
+                        { text: "from qiskit import Aer", isCorrect: false },
+                        { text: "import qiskit.aer as Aer (always)", isCorrect: false },
+                        { text: "No simulator needed", isCorrect: false }
+                    ],
+                    explanation: "Common migration error. Pin qiskit + qiskit-aer versions together.",
+                    difficulty: 2,
+                    concept: "Qiskit"
+                },
+                {
+                    id: "q10",
+                    type: "multiple-choice",
+                    question: "Transpile fails with coupling-map error. What first?",
+                    options: [
+                        { text: "Check backend basis gates + connectivity; let transpile remap or pick matching layout", isCorrect: true },
+                        { text: "Add more qubits", isCorrect: false },
+                        { text: "Remove measurements", isCorrect: false },
+                        { text: "Switch to annealing", isCorrect: false }
+                    ],
+                    explanation: "Topology + native gates dominate NISQ fidelity. See Errors-you-will-hit box.",
+                    difficulty: 3,
+                    concept: "Qiskit"
                 }
             ]
         },
@@ -562,6 +620,8 @@ print("Teleportation results:", result.get_counts())
         estimatedTime: 45,
         difficulty: 4,
         prerequisites: ["practical_qiskit"],
+        lastReviewed: "2026-09",
+        sources: ["Cirq docs (Google Quantum AI)", "NISQ overview"],
         unlocked: false,
         
         content: `
@@ -663,9 +723,9 @@ print("Grover results:", result.histogram(key="result"))
                         { text: "Google's open-source framework for designing NISQ quantum circuits", isCorrect: true },
                         { text: "A quantum programming language that compiles to LLVM IR", isCorrect: false },
                         { text: "A classical neural network library with quantum-inspired layers", isCorrect: false },
-                        { text: "An acronym for 'Circuit Intermediate Representation'", isCorrect: false }
+                        { text: "A classical-only simulator with no path to real quantum hardware", isCorrect: false }
                     ],
-                    explanation: "Cirq is Google's open-source Python framework for writing, simulating, and running quantum circuits on NISQ (Noisy Intermediate-Scale Quantum) hardware. It is not an acronym.",
+                    explanation: "Cirq is Google's open-source Python framework for writing, simulating, and running quantum circuits on NISQ hardware. A common misconception is that it is simulation-only — in practice the same Cirq circuit can target simulators or Google hardware backends.",
                     difficulty: 2,
                     concept: "Cirq"
                 },
@@ -738,6 +798,62 @@ print("Grover results:", result.histogram(key="result"))
                     explanation: "Cirq supports both `cirq.CNOT(control, target)` directly and the more general `cirq.X(target).controlled_by(control)` (which generalises to any controlled-U). The lowercase `cirq.cnot` is not a valid alias. The controlled-by form is preferred when you need arbitrary controlled gates, not just the standard CNOT.",
                     difficulty: 2,
                     concept: "Cirq"
+                },
+                {
+                    id: "q7",
+                    type: "multi-select",
+                    question: "This Cirq snippet builds a Bell pair: cirq.H(q0); cirq.CNOT(q0,q1). Select all TRUE statements:",
+                    options: [
+                        { text: "Histogram over 1000 runs shows ~500 for 0 (00) and ~500 for 3 (11)", isCorrect: true },
+                        { text: "Outcomes 1 (01) and 2 (10) should be near zero for an ideal simulator", isCorrect: true },
+                        { text: "Adding measurement before CNOT preserves entanglement", isCorrect: false },
+                        { text: "cirq.cnot(q0,q1) lowercase is the preferred constructor", isCorrect: false }
+                    ],
+                    explanation: "Bell statistics: only 00/11 survive. Early measurement or wrong constructor breaks the entangler. Verify histogram before moving to Grover (L8/L10).",
+                    difficulty: 3,
+                    concept: "Cirq"
+                }
+                ,
+                {
+                    id: "q8",
+                    type: "ordering",
+                    question: "Arrange Cirq Bell program in order:",
+                    options: [
+                        { text: "sim.run(circuit, repetitions=1000).histogram(key='m')", order: 2 },
+                        { text: "q0,q1 = cirq.LineQubit.range(2)", order: 0 },
+                        { text: "circuit = cirq.Circuit(cirq.H(q0), cirq.CNOT(q0,q1), cirq.measure(q0,q1,key='m'))", order: 1 }
+                    ],
+                    explanation: "Qubits, circuit, sample. Sampling before circuit is empty.",
+                    difficulty: 2,
+                    concept: "Cirq"
+                },
+                {
+                    id: "q9",
+                    type: "multiple-choice",
+                    question: "Simulator returns identical samples on repeat run calls. Why?",
+                    options: [
+                        { text: "Deterministic RNG without seed; pass seed=cirq.value.RNG(n) for control", isCorrect: true },
+                        { text: "Circuit is wrong", isCorrect: false },
+                        { text: "Cirq caches across users", isCorrect: false },
+                        { text: "Add more H gates", isCorrect: false }
+                    ],
+                    explanation: "Reproducibility default. Seed explicitly.",
+                    difficulty: 3,
+                    concept: "NISQ Devices"
+                },
+                {
+                    id: "q10",
+                    type: "multiple-choice",
+                    question: "When prefer cirq.X(q1).controlled_by(q0) over cirq.CNOT?",
+                    options: [
+                        { text: "Need general controlled-U pattern beyond fixed CNOT", isCorrect: true },
+                        { text: "Always slower so never", isCorrect: false },
+                        { text: "Only for measurement", isCorrect: false },
+                        { text: "Never valid syntax", isCorrect: false }
+                    ],
+                    explanation: "controlled_by generalizes to any U. CNOT is the X special case.",
+                    difficulty: 3,
+                    concept: "Cirq"
                 }
             ]
         },
@@ -760,6 +876,8 @@ print("Grover results:", result.histogram(key="result"))
         estimatedTime: 75,
         difficulty: 4,
         prerequisites: ["quantum_genai_intro"],
+        lastReviewed: "2026-09",
+        sources: ["PennyLane docs (Xanadu)"],
         unlocked: false,
         
         content: `
@@ -918,6 +1036,75 @@ print("QML circuit result:", result)
                     explanation: "PennyLane's autograd, like PyTorch, needs the trainable flag. The idiomatic PennyLane pattern is `from pennylane import numpy as np; weights = np.array([0.1, 0.2], requires_grad=True)`. Without `requires_grad=True`, autograd treats weights as constants and never updates them \u2014 a silent no-train bug. Use the relevant interface flag in Torch / TF / JAX backends instead.",
                     difficulty: 3,
                     concept: "QNode"
+                },
+                {
+                    id: "q6",
+                    type: "multi-select",
+                    question: "Select all TRUE statements about QNodes (select all that apply):",
+                    options: [
+                        { text: "QNode binds a circuit + device + interface (autograd/Torch/TF/JAX)", isCorrect: true },
+                        { text: "Parameters need requires_grad=True to train under autograd", isCorrect: true },
+                        { text: "QNode executes without a device", isCorrect: false },
+                        { text: "Mixing interfaces in one run gives silently correct gradients", isCorrect: false }
+                    ],
+                    explanation: "Device + interface are mandatory; mixing gives wrong gradients. See Errors-you-will-hit box.",
+                    difficulty: 3,
+                    concept: "QNode"
+                },
+                {
+                    id: "q7",
+                    type: "ordering",
+                    question: "Arrange a PennyLane training step in order:",
+                    options: [
+                        { text: "Optimizer updates weights", order: 2 },
+                        { text: "QNode executes circuit on device", order: 0 },
+                        { text: "Estimate cost + parameter-shift gradients", order: 1 }
+                    ],
+                    explanation: "Execute, estimate, update. Updating before execution has no signal.",
+                    difficulty: 2,
+                    concept: "Parameterized Quantum Circuit"
+                },
+                {
+                    id: "q8",
+                    type: "multiple-choice",
+                    question: "WireError at execution usually means?",
+                    options: [
+                        { text: "Device wires mismatch ansatz width; resize device or wires=range(N)", isCorrect: true },
+                        { text: "Quantum hardware is offline", isCorrect: false },
+                        { text: "Gradients are too large", isCorrect: false },
+                        { text: "PennyLane is not installed", isCorrect: false }
+                    ],
+                    explanation: "Most common newcomer error. Match device size to circuit width.",
+                    difficulty: 2,
+                    concept: "PennyLane"
+                },
+                {
+                    id: "q9",
+                    type: "multiple-choice",
+                    question: "Slow with default.qubit at 10+ qubits. What first?",
+                    options: [
+                        { text: "Switch to lightning.qubit (C++), often 10-100x for statevector", isCorrect: true },
+                        { text: "Add more parameters", isCorrect: false },
+                        { text: "Reduce shots to 1", isCorrect: false },
+                        { text: "Use more devices", isCorrect: false }
+                    ],
+                    explanation: "Simulator choice dominates. Then batch with qml.execute and limit parameters.",
+                    difficulty: 2,
+                    concept: "Quantum Machine Learning"
+                },
+                {
+                    id: "q10",
+                    type: "multiple-choice",
+                    question: "Shot noise drowns gradients. What helps?",
+                    options: [
+                        { text: "More shots / more unbiased gradient samples, not optimizer tuning", isCorrect: true },
+                        { text: "Larger learning rate", isCorrect: false },
+                        { text: "Deeper ansatz", isCorrect: false },
+                        { text: "Fewer qubits", isCorrect: false }
+                    ],
+                    explanation: "Variance ~1/shots. Average it down before blaming the optimizer.",
+                    difficulty: 3,
+                    concept: "Parameterized Quantum Circuit"
                 }
             ]
         },
@@ -939,6 +1126,8 @@ print("QML circuit result:", result)
         estimatedTime: 60,
         difficulty: 4,
         prerequisites: ["practical_pennylane"],
+        lastReviewed: "2026-09",
+        sources: ["TensorFlow Quantum docs", "TFQ tutorials"],
         unlocked: false,
         
         content: `
@@ -1089,6 +1278,75 @@ print("Hybrid model created successfully!")
                     explanation: "TFQ is compiled against a specific TensorFlow ABI, so an undefined-symbol import error almost always means a TF-version mismatch. The TFQ release notes list the compatible TF version per TFQ release (e.g. TFQ 0.7 may require TF 2.11). Pin both via the TFQ release matrix. From-source builds are needed only for unsupported combinations.",
                     difficulty: 2,
                     concept: "TensorFlow Quantum"
+                },
+                {
+                    id: "q6",
+                    type: "multi-select",
+                    question: "Select all TRUE statements about TFQ inputs (select all that apply):",
+                    options: [
+                        { text: "Circuits enter as tf.string tensors (serialized Cirq circuits)", isCorrect: true },
+                        { text: "tfq.layers.PQC returns expectations; tfq.layers.State returns state vectors", isCorrect: true },
+                        { text: "TFQ layers accept raw floats as circuits", isCorrect: false },
+                        { text: "State and PQC are interchangeable with no semantic change", isCorrect: false }
+                    ],
+                    explanation: "String-tensor surprise is the top newcomer error. State vs PQC determines downstream layers.",
+                    difficulty: 3,
+                    concept: "Quantum Layers"
+                },
+                {
+                    id: "q7",
+                    type: "ordering",
+                    question: "Arrange a TFQ hybrid model in order:",
+                    options: [
+                        { text: "Keras dense head + optimizer step", order: 2 },
+                        { text: "Encode data as Cirq circuits (tf.string)", order: 0 },
+                        { text: "PQC layer + expectation readout", order: 1 }
+                    ],
+                    explanation: "Circuits in, expectations out, classical head learns. Floats-in bypasses the quantum layer.",
+                    difficulty: 3,
+                    concept: "Hybrid Models"
+                },
+                {
+                    id: "q8",
+                    type: "multiple-choice",
+                    question: "Import error undefined symbol _ZT... usually means?",
+                    options: [
+                        { text: "TF/TFQ ABI mismatch; pin TF to TFQ release matrix", isCorrect: true },
+                        { text: "Cirq is missing", isCorrect: false },
+                        { text: "GPU is required", isCorrect: false },
+                        { text: "Python version is too new for strings", isCorrect: false }
+                    ],
+                    explanation: "Wheel built against specific TF ABI. Pin versions per release matrix.",
+                    difficulty: 2,
+                    concept: "TensorFlow Quantum"
+                },
+                {
+                    id: "q9",
+                    type: "multiple-choice",
+                    question: "Slow TFQ training at scale. What first?",
+                    options: [
+                        { text: "Shrink qubits/depth for dev; use analytic ParameterShift differentiator", isCorrect: true },
+                        { text: "Increase batch to full dataset", isCorrect: false },
+                        { text: "Add more observables", isCorrect: false },
+                        { text: "Remove differentiator", isCorrect: false }
+                    ],
+                    explanation: "Simulation is the bottleneck. Develop small, scale cautiously.",
+                    difficulty: 3,
+                    concept: "Hybrid Models"
+                },
+                {
+                    id: "q10",
+                    type: "multiple-choice",
+                    question: "When should you use tfq.layers.State over PQC?",
+                    options: [
+                        { text: "Next layer needs full state vector (e.g. feed into another circuit)", isCorrect: true },
+                        { text: "Always; State is faster", isCorrect: false },
+                        { text: "Never; State is deprecated", isCorrect: false },
+                        { text: "Only for measurement", isCorrect: false }
+                    ],
+                    explanation: "State preserves amplitudes; PQC collapses to expectations. Choose by downstream need.",
+                    difficulty: 3,
+                    concept: "TFQ"
                 }
             ]
         },
@@ -1110,6 +1368,8 @@ print("Hybrid model created successfully!")
         estimatedTime: 60,
         difficulty: 4,
         prerequisites: ["practical_qiskit"],
+        lastReviewed: "2026-09",
+        sources: ["Amazon Braket docs"],
         unlocked: false,
         
         content: `
@@ -1171,7 +1431,7 @@ print("Hybrid model created successfully!")
                     ],
                     explanation: "D-Wave implements quantum annealing: a continuous-time analogue optimisation process exploring an Ising/QUBO energy landscape. It's <em>not</em> a universal gate-model computer \u2014 you encode the problem as an Ising Hamiltonian and let the system anneal. IonQ, Rigetti, and Xanadu are all gate-model providers.",
                     difficulty: 1,
-                    concept: "D-Wave"
+                    concept: "Amazon Braket"
                 },
                 {
                     id: "q2",
@@ -1228,6 +1488,75 @@ print("Hybrid model created successfully!")
                     explanation: "IonQ's trapped-ion devices offer all-to-all connectivity between qubits, so dense circuits avoid SWAP-gate insertion overhead (which degrades fidelity). Rigetti's superconducting topology is nearest-neighbour, requiring SWAP routing for arbitrary connectivity. SV1 is a simulator (no transpilation loss, but also no hardware insight). D-Wave is annealing, not gate-model \u2014 wrong tool for VQC circuits.",
                     difficulty: 3,
                     concept: "Multi-Provider"
+                },
+                {
+                    id: "q6",
+                    type: "multi-select",
+                    question: "Select all TRUE statements about Braket cost/queue hygiene (select all that apply):",
+                    options: [
+                        { text: "Set shots= explicitly; defaults (often 1024) inflate bills", isCorrect: true },
+                        { text: "LocalSimulator is free; AwsDevice bills + queues", isCorrect: true },
+                        { text: "Hardware queues are always instant", isCorrect: false },
+                        { text: "task.arn persistence is useless", isCorrect: false }
+                    ],
+                    explanation: "Verify device + shots before long batches; persist arn to reload across sessions.",
+                    difficulty: 3,
+                    concept: "AWS Integration"
+                },
+                {
+                    id: "q7",
+                    type: "ordering",
+                    question: "Arrange a Braket hardware run in order:",
+                    options: [
+                        { text: "Poll/reload via arn, fetch results from S3", order: 2 },
+                        { text: "Develop + verify on LocalSimulator", order: 0 },
+                        { text: "Submit to AwsDevice with explicit shots + IAM/S3 configured", order: 1 }
+                    ],
+                    explanation: "Local first, then paid queued hardware. Skipping local wastes money and queue time.",
+                    difficulty: 2,
+                    concept: "Multi-Provider"
+                },
+                {
+                    id: "q8",
+                    type: "multiple-choice",
+                    question: "AccessDeniedException on AwsDevice usually means?",
+                    options: [
+                        { text: "Missing braket:Get*/CreateQuantumTask IAM + S3 results bucket", isCorrect: true },
+                        { text: "Circuit has too many gates", isCorrect: false },
+                        { text: "Shots too low", isCorrect: false },
+                        { text: "Region is too cold", isCorrect: false }
+                    ],
+                    explanation: "IAM + S3 setup via aws configure + Braket managed policy.",
+                    difficulty: 2,
+                    concept: "AWS Integration"
+                },
+                {
+                    id: "q9",
+                    type: "multiple-choice",
+                    question: "Which Braket provider uses annealing?",
+                    options: [
+                        { text: "D-Wave (annealer); others in lesson are gate-model", isCorrect: true },
+                        { text: "IonQ (annealer)", isCorrect: false },
+                        { text: "Rigetti (annealer)", isCorrect: false },
+                        { text: "All Braket providers anneal", isCorrect: false }
+                    ],
+                    explanation: "Provider-model mapping matters for Use-Case Matching (L20).",
+                    difficulty: 2,
+                    concept: "Amazon Braket"
+                },
+                {
+                    id: "q10",
+                    type: "multiple-choice",
+                    question: "Hardware run gated/cancelled after hours in queue. What now?",
+                    options: [
+                        { text: "task.cancel() early on bugs; persist arn to resume; prefer simulator for iteration", isCorrect: true },
+                        { text: "Resubmit identical job immediately", isCorrect: false },
+                        { text: "Increase shots to skip queue", isCorrect: false },
+                        { text: "Switch to a different physics (annealing vs gates) mid-run", isCorrect: false }
+                    ],
+                    explanation: "Queue hygiene saves budget. Iterate locally.",
+                    difficulty: 3,
+                    concept: "Multi-Provider"
                 }
             ]
         },
@@ -1250,6 +1579,8 @@ print("Hybrid model created successfully!")
         estimatedTime: 90,
         difficulty: 5,
         prerequisites: ["quantum_economic_impact"],
+        lastReviewed: "2026-09",
+        sources: ["Provider docs (IBM/Google/AWS/Azure) — verify qubit counts quarterly"],
         unlocked: false,
         
         content: `
@@ -1436,7 +1767,7 @@ results = {
                     ],
                     explanation: "D-Wave implements quantum annealing, not the gate model. A VQC requires parameterised gates (R_x, R_z) + measurements + classical optimiser updates \u2014 these primitives do not exist on an annealer. To use D-Wave, recast your problem as Ising / QUBO. If you need a VQC, pick a gate-model provider (Qiskit/IonQ/Rigetti/Azure QIO).",
                     difficulty: 2,
-                    concept: "Hardware Technologies"
+                    concept: "Provider Comparison"
                 },
                 {
                     id: "q3",
@@ -1478,6 +1809,75 @@ results = {
                     ],
                     explanation: "No single cloud provider leads on every metric: IonQ wins on connectivity, IBM on ecosystem + qubit count, Google on ML integration, D-Wave on combinatorial optimisation (annealing), AWS on multi-provider access. Roadmaps shift yearly \u2014 a multi-cloud posture (e.g. via AWS Braket or Qiskit-Providers abstraction) gives optionality without lock-in. Note APIs are NOT identical; abstraction libraries absorb some but not all divergence.",
                     difficulty: 2,
+                    concept: "Multi-Cloud Strategy"
+                },
+                {
+                    id: "q6",
+                    type: "multi-select",
+                    question: "Select all TRUE statements about provider choice (select all that apply):",
+                    options: [
+                        { text: "Match use case to primitive: annealing for optimization, gates for chemistry/algorithms", isCorrect: true },
+                        { text: "Check qubit count + fidelity + connectivity + queue + cost, not count alone", isCorrect: true },
+                        { text: "Longest coherence always wins regardless of gate set", isCorrect: false },
+                        { text: "Provider tables are constants needing no refresh", isCorrect: false }
+                    ],
+                    explanation: "Multi-factor matching + freshness dates (July 2026 snapshot). Single-metric choice misleads.",
+                    difficulty: 3,
+                    concept: "Use Case Matching"
+                },
+                {
+                    id: "q7",
+                    type: "ordering",
+                    question: "Arrange cloud selection in order:",
+                    options: [
+                        { text: "Pilot on simulator, then cheapest capable hardware", order: 2 },
+                        { text: "Define workload primitive + scale", order: 0 },
+                        { text: "Compare fidelity/connectivity/queue/cost at current snapshot", order: 1 }
+                    ],
+                    explanation: "Workload first, snapshot comparison, pilot. Hardware-first wastes budget.",
+                    difficulty: 3,
+                    concept: "Multi-Cloud Strategy"
+                },
+                {
+                    id: "q8",
+                    type: "multiple-choice",
+                    question: "You need high-fidelity 2-qubit gates for a small VQC. What minimizes transpile loss?",
+                    options: [
+                        { text: "Provider with native gate set + connectivity matching ansatz entanglement pattern", isCorrect: true },
+                        { text: "Provider with most qubits regardless of connectivity", isCorrect: false },
+                        { text: "Cheapest per-shot regardless of fidelity", isCorrect: false },
+                        { text: "Annealer for gate variational training", isCorrect: false }
+                    ],
+                    explanation: "Scenario over recall: topology + native gates dominate small-VQC fidelity.",
+                    difficulty: 4,
+                    concept: "Use Case Matching"
+                },
+                {
+                    id: "q9",
+                    type: "multiple-choice",
+                    question: "Why does L20 stamp last-verified July 2026?",
+                    options: [
+                        { text: "Counts/fidelities decay in months; maintainer needs refresh signal", isCorrect: true },
+                        { text: "To look academic", isCorrect: false },
+                        { text: "Snapshots never change", isCorrect: false },
+                        { text: "Providers require it legally", isCorrect: false }
+                    ],
+                    explanation: "Freshness is the maintenance contract from the remediation plan.",
+                    difficulty: 2,
+                    concept: "Provider Comparison"
+                },
+                {
+                    id: "q10",
+                    type: "multiple-choice",
+                    question: "Multi-cloud orchestrator pattern helps when?",
+                    options: [
+                        { text: "Benchmarking same circuit across providers or failing over queues/costs", isCorrect: true },
+                        { text: "Hiding all provider differences", isCorrect: false },
+                        { text: "Avoiding all classical code", isCorrect: false },
+                        { text: "Guaranteeing advantage", isCorrect: false }
+                    ],
+                    explanation: "Orchestration compares/fails over; it does not erase physics or pricing.",
+                    difficulty: 3,
                     concept: "Multi-Cloud Strategy"
                 }
             ]

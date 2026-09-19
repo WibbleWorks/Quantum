@@ -64,13 +64,13 @@ const COURSE_DATA = {
                                 question: "Which of these is NOT a potential application of quantum computing?",
                                 options: [
                                     { text: "Breaking RSA encryption", isCorrect: false },
-                                    { text: "Running Microsoft Word", isCorrect: true },
+                                    { text: "Accelerating all classical software uniformly with no algorithm redesign", isCorrect: true },
                                     { text: "Drug discovery through molecular simulation", isCorrect: false },
                                     { text: "Optimizing financial portfolios", isCorrect: false }
                                 ],
-                                explanation: "Quantum computers are specialized accelerators for specific types of problems. General computing tasks like running office software are better suited to classical computers.",
+                                explanation: "Quantum computers are specialized accelerators for specific types of problems. A common misconception is that they uniformly speed up all classical code — in reality each speedup needs a quantum algorithm (e.g. Shor, Grover, simulation) and most everyday software gains nothing.",
                                 difficulty: 1,
-                                concept: "Why Quantum Computing Matters"
+                                concept: "Classical vs Quantum Computing"
                             },
                             {
                                 id: "q3",
@@ -113,6 +113,75 @@ const COURSE_DATA = {
                                 explanation: "Quantum entanglement is the phenomenon where two or more particles become correlated in such a way that the state of one particle instantaneously affects the state of the other, no matter how far apart they are.",
                                 difficulty: 1,
                                 concept: "Quantum Entanglement"
+                            },
+                            {
+                                id: "q6",
+                                type: "multi-select",
+                                question: "Select all TRUE statements about qubits vs classical bits (select all that apply):",
+                                options: [
+                                    { text: "Qubit state α|0⟩+β|1⟩ needs |α|²+|β|²=1", isCorrect: true },
+                                    { text: "Measuring a qubit yields 0/1 with probabilities |α|²/|β|² and collapses superposition", isCorrect: true },
+                                    { text: "A qubit stores two classical bits simultaneously", isCorrect: false },
+                                    { text: "Classical bits can be in superposition", isCorrect: false }
+                                ],
+                                explanation: "Normalization + Born rule + collapse are the trio. Storing two bits is the persistent misconception.",
+                                difficulty: 2,
+                                concept: "Qubits vs Classical Bits"
+                            },
+                            {
+                                id: "q7",
+                                type: "ordering",
+                                question: "Arrange measurement of α|0⟩+β|1⟩ in logical order:",
+                                options: [
+                                    { text: "Collapse to outcome state", order: 2 },
+                                    { text: "State has amplitudes α,β with |α|²+|β|²=1", order: 0 },
+                                    { text: "Sample 0/1 with probabilities |α|²/|β|²", order: 1 }
+                                ],
+                                explanation: "Amplitudes, Born sampling, collapse. Collapsing before sampling reverses causality.",
+                                difficulty: 2,
+                                concept: "Quantum Measurement"
+                            },
+                            {
+                                id: "q8",
+                                type: "multiple-choice",
+                                question: "Why can't entanglement send messages faster than light?",
+                                options: [
+                                    { text: "Outcomes are random; Bob's marginal is unchanged by Alice's choice (no-signalling)", isCorrect: true },
+                                    { text: "Entanglement is too weak over distance", isCorrect: false },
+                                    { text: "It can — teleportation proves FTL signalling", isCorrect: false },
+                                    { text: "Light is faster than collapse", isCorrect: false }
+                                ],
+                                explanation: "Preview of L7: correlations need classical comparison. Randomness blocks signalling.",
+                                difficulty: 3,
+                                concept: "Quantum Entanglement"
+                            },
+                            {
+                                id: "q9",
+                                type: "multiple-choice",
+                                question: "What does superposition enable that classical bits lack?",
+                                options: [
+                                    { text: "Interference across amplitudes, later exploited by algorithms (L8)", isCorrect: true },
+                                    { text: "Doubled storage per qubit", isCorrect: false },
+                                    { text: "Faster clock speed", isCorrect: false },
+                                    { text: "Longer coherence for free", isCorrect: false }
+                                ],
+                                explanation: "Superposition alone is random sampling; interference is the resource.",
+                                difficulty: 2,
+                                concept: "Quantum Superposition"
+                            },
+                            {
+                                id: "q10",
+                                type: "multiple-choice",
+                                question: "Which workload justifies a quantum accelerator over classical?",
+                                options: [
+                                    { text: "Bottleneck subroutines with quantum algorithms (factoring, search, simulation)", isCorrect: true },
+                                    { text: "All office software uniformly", isCorrect: false },
+                                    { text: "Video playback", isCorrect: false },
+                                    { text: "Web browsing", isCorrect: false }
+                                ],
+                                explanation: "Specialized speedups, not general-purpose replacement — the course thesis from L1 to L26.",
+                                difficulty: 1,
+                                concept: "Classical vs Quantum Computing"
                             }
                         ]
                     },
@@ -220,6 +289,76 @@ const COURSE_DATA = {
                                 ],
                                 explanation: "Quantum algorithms like Grover's search and Shor's factoring use quantum interference to amplify the amplitude of correct solutions while destructively interfering with incorrect ones.",
                                 difficulty: 2,
+                                concept: "Quantum Interference"
+                            }
+                            ,
+                            {
+                                id: "q6",
+                                type: "multi-select",
+                                question: "Select all TRUE statements about the double-slit (select all that apply):",
+                                options: [
+                                    { text: "Unobserved: single hits build interference fringes", isCorrect: true },
+                                    { text: "Which-path measurement destroys interference", isCorrect: true },
+                                    { text: "Each particle secretly goes through one slit when unobserved", isCorrect: false },
+                                    { text: "Fringes appear with one particle and no accumulation", isCorrect: false }
+                                ],
+                                explanation: "Self-interference + measurement back-action. Single hits look random; statistics reveal waves.",
+                                difficulty: 3,
+                                concept: "Double-Slit Experiment"
+                            },
+                            {
+                                id: "q7",
+                                type: "ordering",
+                                question: "Arrange the interference logic in order:",
+                                options: [
+                                    { text: "Fringes emerge from many hits", order: 2 },
+                                    { text: "Fire particles one by one, no which-path info", order: 0 },
+                                    { text: "Amplitudes via both slits interfere", order: 1 }
+                                ],
+                                explanation: "Source, superposition, statistics. Which-path info first kills the effect.",
+                                difficulty: 2,
+                                concept: "Quantum Interference"
+                            },
+                            {
+                                id: "q8",
+                                type: "multiple-choice",
+                                question: "Electron at 1% c has λ≈0.24 nm. Why does this matter?",
+                                options: [
+                                    { text: "Matches atomic spacing, so crystals diffract electrons", isCorrect: true },
+                                    { text: "Proves electrons are classical balls", isCorrect: false },
+                                    { text: "Makes quantum effects visible at baseball scale", isCorrect: false },
+                                    { text: "Disproves de Broglie", isCorrect: false }
+                                ],
+                                explanation: "λ=h/p scaling puts matter waves at atomic scale for electrons, negligible for macro objects.",
+                                difficulty: 3,
+                                concept: "De Broglie Hypothesis"
+                            },
+                            {
+                                id: "q9",
+                                type: "multiple-choice",
+                                question: "What kills double-slit interference?",
+                                options: [
+                                    { text: "Reliable which-path information (measurement entangling path to detector)", isCorrect: true },
+                                    { text: "Firing particles slowly", isCorrect: false },
+                                    { text: "Using electrons instead of photons", isCorrect: false },
+                                    { text: "Widening fringes", isCorrect: false }
+                                ],
+                                explanation: "Observation effects: path info decoheres superposition.",
+                                difficulty: 2,
+                                concept: "Observation Effects"
+                            },
+                            {
+                                id: "q10",
+                                type: "multiple-choice",
+                                question: "How does double-slit connect to Grover (L8)?",
+                                options: [
+                                    { text: "Both amplify right answers / cancel wrong ones via interference", isCorrect: true },
+                                    { text: "Both use slits", isCorrect: false },
+                                    { text: "No connection", isCorrect: false },
+                                    { text: "Grover avoids interference", isCorrect: false }
+                                ],
+                                explanation: "Physics preview: algorithm design is engineered interference.",
+                                difficulty: 3,
                                 concept: "Quantum Interference"
                             }
                         ]
@@ -344,6 +483,62 @@ const COURSE_DATA = {
                                 explanation: "With n qubits, a quantum computer can represent 2^n states simultaneously through superposition. For 3 qubits, that's 2^3 = 8 states.",
                                 difficulty: 2,
                                 concept: "Quantum Parallelism"
+                            }
+                            ,
+                            {
+                                id: "q7",
+                                type: "multi-select",
+                                question: "Select all TRUE statements about qubit states (select all that apply):",
+                                options: [
+                                    { text: "|+> = (|0>+|1>)/sqrt2 measures 50/50 in Z but is +1 eigenstate of X", isCorrect: true },
+                                    { text: "Relative phase matters: |+> vs |-> interfere oppositely", isCorrect: true },
+                                    { text: "Superposition means storing two bits", isCorrect: false },
+                                    { text: "Global phase is physically observable", isCorrect: false }
+                                ],
+                                explanation: "Phase + basis dependence are the exam traps. Global phase is unphysical.",
+                                difficulty: 3,
+                                concept: "Qubit States"
+                            },
+                            {
+                                id: "q8",
+                                type: "ordering",
+                                question: "Arrange Bloch mapping in order:",
+                                options: [
+                                    { text: "Plot (theta,phi) on sphere", order: 2 },
+                                    { text: "Write |psi>=cos(theta/2)|0>+e^{iphi}sin(theta/2)|1>", order: 0 },
+                                    { text: "Read probabilities |alpha|^2/|beta|^2 + phase phi", order: 1 }
+                                ],
+                                explanation: "Parametrize, extract Born + phase, visualize. Plotting first skips physics.",
+                                difficulty: 3,
+                                concept: "Bloch Sphere"
+                            },
+                            {
+                                id: "q9",
+                                type: "multiple-choice",
+                                question: "H|0> gives?",
+                                options: [
+                                    { text: "|+> with 50/50 Z statistics and +1 X eigenvalue", isCorrect: true },
+                                    { text: "|0> unchanged", isCorrect: false },
+                                    { text: "|1> flipped", isCorrect: false },
+                                    { text: "A 2-bit string", isCorrect: false }
+                                ],
+                                explanation: "Core gate-state link into L4/L6 Bell circuits.",
+                                difficulty: 2,
+                                concept: "Probability Amplitudes"
+                            },
+                            {
+                                id: "q10",
+                                type: "multiple-choice",
+                                question: "After measuring |psi>=(sqrt3/2)|0>+(1/2)|1> as 0, what next?",
+                                options: [
+                                    { text: "State is |0>; repeat gives 0 until further gates", isCorrect: true },
+                                    { text: "State returns to |psi>", isCorrect: false },
+                                    { text: "State becomes |+>", isCorrect: false },
+                                    { text: "Amplitudes are unchanged", isCorrect: false }
+                                ],
+                                explanation: "Collapse is irreversible without new unitaries.",
+                                difficulty: 2,
+                                concept: "Measurement Collapse"
                             }
                         ]
                     },
@@ -477,6 +672,62 @@ const COURSE_DATA = {
                                 explanation: "Quantum mechanics requires that the evolution of quantum states be reversible. This is a fundamental principle that distinguishes quantum from classical computation.",
                                 difficulty: 3,
                                 concept: "Reversibility"
+                            }
+                            ,
+                            {
+                                id: "q7",
+                                type: "multi-select",
+                                question: "Select all TRUE statements about single-qubit gates (select all that apply):",
+                                options: [
+                                    { text: "X flips |0><->|1>; Z flips phase of |1>; H creates superposition", isCorrect: true },
+                                    { text: "All single-qubit gates are unitary + reversible", isCorrect: true },
+                                    { text: "X creates superposition from basis states", isCorrect: false },
+                                    { text: "Measurement is a unitary gate", isCorrect: false }
+                                ],
+                                explanation: "X vs H confusion and measurement-as-gate are the top L4 errors.",
+                                difficulty: 3,
+                                concept: "Pauli Gates (X, Y, Z)"
+                            },
+                            {
+                                id: "q8",
+                                type: "ordering",
+                                question: "Arrange H-X-H on |0> in time order:",
+                                options: [
+                                    { text: "H again -> |0> (equals Z|0>)", order: 2 },
+                                    { text: "H|0> = |+>", order: 0 },
+                                    { text: "X|+> = |+> (phase symmetry)", order: 1 }
+                                ],
+                                explanation: "Trace stepwise; HXH=Z is the identity to memorize into L6/L8.",
+                                difficulty: 3,
+                                concept: "Hadamard Gate"
+                            },
+                            {
+                                id: "q9",
+                                type: "multiple-choice",
+                                question: "S and T gates do what?",
+                                options: [
+                                    { text: "Phase shifts diag(1,i) and diag(1,e^{ipi/4}); T^2=S, S^2=Z", isCorrect: true },
+                                    { text: "Bit flips like X", isCorrect: false },
+                                    { text: "Create entanglement alone", isCorrect: false },
+                                    { text: "Measure qubits", isCorrect: false }
+                                ],
+                                explanation: "Phase ladder Z-S-T underpins universality with H + CNOT.",
+                                difficulty: 3,
+                                concept: "Phase Gates (S, T)"
+                            },
+                            {
+                                id: "q10",
+                                type: "multiple-choice",
+                                question: "Why must gates be unitary?",
+                                options: [
+                                    { text: "Preserve |alpha|^2+|beta|^2=1 and reversibility; non-unitary would leak/lose probability", isCorrect: true },
+                                    { text: "To run faster", isCorrect: false },
+                                    { text: "To use less power", isCorrect: false },
+                                    { text: "Classical gates are unitary so quantum copies them", isCorrect: false }
+                                ],
+                                explanation: "Norm + reversibility are quantum postulates. Measurement is the non-unitary exception.",
+                                difficulty: 3,
+                                concept: "Unitary Operations"
                             }
                         ]
                     },

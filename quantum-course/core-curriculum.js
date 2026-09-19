@@ -255,7 +255,7 @@
                     explanation: "CNOT only acts when the control is |1\u27e9. With control |0\u27e9 the target is left untouched \u2014 the gate is block-diagonal in the control basis.",
                     difficulty: 1,
                     concept: "CNOT Gate"
-                },
+                }, 
                 {
                     id: "q2",
                     type: "multiple-choice",
@@ -269,7 +269,7 @@
                     explanation: "Control = 1, so the target flips: |10\u27e9 \u2192 |11\u27e9. Working: control bit (1) preserved, target bit (0) XOR\u2019d with control (1) gives 1.",
                     difficulty: 2,
                     concept: "CNOT Gate"
-                },
+                }, 
                 {
                     id: "q3",
                     type: "multiple-choice",
@@ -283,7 +283,7 @@
                     explanation: "\u03b1|00\u27e9 + \u03b2|11\u27e9 is not separable (cannot be factored as (a|0\u27e9+b|1\u27e9)\u2297(c|0\u27e9+d|1\u27e9) unless \u03b1 or \u03b2 is zero). CNOT entangles \u2014 it does not copy. This is the no-cloning theorem at work.",
                     difficulty: 3,
                     concept: "No-Cloning Theorem"
-                },
+                }, 
                 {
                     id: "q4",
                     type: "multiple-choice",
@@ -297,7 +297,7 @@
                     explanation: "SWAP(a,b) = CNOT(a,b) \u00b7 CNOT(b,a) \u00b7 CNOT(a,b). Three CNOTs are required; two are insufficient because the leftover correlation cannot be removed without a third controlled flip.",
                     difficulty: 3,
                     concept: "SWAP Gate"
-                },
+                }, 
                 {
                     id: "q5",
                     type: "multiple-choice",
@@ -311,20 +311,75 @@
                     explanation: "The Toffoli (CCNOT) acts on three qubits \u2014 two controls and one target \u2014 and flips the target only when both controls are |1\u27e9. It is universal for classical reversible computation.",
                     difficulty: 2,
                     concept: "Toffoli Gate"
-                },
+                }, 
                 {
                     id: "q6",
                     type: "multiple-choice",
-                    question: "Applying X to qubit 0 and I to qubit 1 (written X \u2297 I) to |00\u27e9 gives:",
+                    question: "Applying X to qubit 0 and I to qubit 1 (written X ⊗ I) to |00⟩ gives:",
                     options: [
-                        { text: "|01\u27e9", isCorrect: false },
-                        { text: "|10\u27e9", isCorrect: true },
-                        { text: "|11\u27e9", isCorrect: false },
-                        { text: "|00\u27e9", isCorrect: false }
+                        { text: "|01⟩", isCorrect: false },
+                        { text: "|10⟩", isCorrect: true },
+                        { text: "|11⟩", isCorrect: false },
+                        { text: "|00⟩", isCorrect: false }
                     ],
-                    explanation: "X flips qubit 0 (0\u21921) and I leaves qubit 1 untouched (0). The combined result is |10\u27e9. Tensor products act independently per qubit \u2014 no entanglement is created.",
+                    explanation: "X flips qubit 0 (0→1) and I leaves qubit 1 untouched (0). The combined result is |10⟩. Tensor products act independently per qubit — no entanglement is created.",
                     difficulty: 2,
                     concept: "Tensor Products"
+                }, 
+                {
+                    id: "q7",
+                    type: "multi-select",
+                    question: "Select all statements that are TRUE about CNOT (select all that apply):",
+                    options: [
+                        { text: "CNOT flips the target qubit iff the control is |1⟩", isCorrect: true },
+                        { text: "CNOT with H on the control can create entanglement from a product state", isCorrect: true },
+                        { text: "CNOT copies an arbitrary unknown qubit state to the target", isCorrect: false },
+                        { text: "CNOT is a single-qubit gate", isCorrect: false }
+                    ],
+                    explanation: "First two are true: CNOT is a controlled-X, and H+CNOT is the Bell-state entangler. The copy claim violates no-cloning — CNOT copies only computational-basis states, not arbitrary superpositions. CNOT is two-qubit, not single-qubit.",
+                    difficulty: 3,
+                    concept: "CNOT Gate"
+                }, 
+                {
+                    id: "q8",
+                    type: "ordering",
+                    question: "Arrange these steps to prepare (|00⟩+|11⟩)/√2 from |00⟩:",
+                    options: [
+                        { text: "Measure both qubits", order: 2 },
+                        { text: "Apply H to q0", order: 0 },
+                        { text: "Apply CNOT(q0→q1)", order: 1 }
+                    ],
+                    explanation: "H on q0 creates (|00⟩+|10⟩)/√2, then CNOT entangles to (|00⟩+|11⟩)/√2. Measurement comes last — measuring first would collapse to a product state.",
+                    difficulty: 3,
+                    concept: "CNOT Gate"
+                }, 
+                {
+                    id: "q9",
+                    type: "multiple-choice",
+                    question: "What does a controlled-U gate do?",
+                    options: [
+                        { text: "Applies U to the target iff the control is |1⟩, otherwise identity", isCorrect: true },
+                        { text: "Always applies U to both qubits", isCorrect: false },
+                        { text: "Measures the control then applies U", isCorrect: false },
+                        { text: "Swaps control and target", isCorrect: false }
+                    ],
+                    explanation: "Controlled-U is |0⟩⟨0|⊗I + |1⟩⟨1|⊗U. CZ/CH/CRx are instances. It never measures or swaps.",
+                    difficulty: 2,
+                    concept: "Controlled-U Gates"
+                }, 
+                {
+                    id: "q10",
+                    type: "multiple-choice",
+                    question: "Can CNOT copy an arbitrary unknown state?",
+                    options: [
+                        { text: "Yes — CNOT is the quantum copier", isCorrect: false },
+                        { text: "No — no-cloning forbids it; CNOT copies only basis states and entangles superpositions", isCorrect: true },
+                        { text: "Yes, if you add a Hadamard before", isCorrect: false },
+                        { text: "No, because CNOT is not unitary", isCorrect: false }
+                    ],
+                    explanation: "CNOT copies |0⟩/|1⟩ but maps superpositions to entangled states, not copies. Arbitrary copying would violate linearity/no-cloning.",
+                    difficulty: 3,
+                    concept: "No-Cloning Theorem"
                 }
             ]
         },
@@ -433,7 +488,7 @@ q1: \u2500\u2500\u2500\u2500\u2500\u2500\u2295\u2500\u2500\u2500[M]\u2500\
                     explanation: "Quantum circuits are read left-to-right: the leftmost gate is applied first, the rightmost last. Each horizontal wire is a qubit, each box is a gate, time progresses left\u2192right.",
                     difficulty: 1,
                     concept: "Circuit Diagrams"
-                },
+                }, 
                 {
                     id: "q2",
                     type: "multiple-choice",
@@ -447,7 +502,7 @@ q1: \u2500\u2500\u2500\u2500\u2500\u2500\u2295\u2500\u2500\u2500[M]\u2500\
                     explanation: "Circuits read left-to-right but matrix multiplication is right-to-left. H is applied first so it appears rightmost: CNOT \u00b7 (H \u2297 I). Forgetting this is the #1 beginner error.",
                     difficulty: 3,
                     concept: "Diagram vs Matrix Order"
-                },
+                }, 
                 {
                     id: "q3",
                     type: "multiple-choice",
@@ -461,7 +516,7 @@ q1: \u2500\u2500\u2500\u2500\u2500\u2500\u2295\u2500\u2500\u2500[M]\u2500\
                     explanation: "H|0\u27e9 = |+\u27e9 gives (|00\u27e9+|10\u27e9)/\u221a2. CNOT with q0 as control flips q1 only when q0=1, so |10\u27e9\u2192|11\u27e9. Result: (|00\u27e9+|11\u27e9)/\u221a2 \u2014 the Bell state |\u03a6\u207a\u27e9.",
                     difficulty: 3,
                     concept: "Gate Composition"
-                },
+                }, 
                 {
                     id: "q4",
                     type: "multiple-choice",
@@ -475,7 +530,7 @@ q1: \u2500\u2500\u2500\u2500\u2500\u2500\u2295\u2500\u2500\u2500[M]\u2500\
                     explanation: "H kick flips between X and Z bases, so H\u00b7X\u00b7H = Z (and dually H\u00b7Z\u00b7H = X). H\u00b7H = I, not X. This identity is the basis of the Grover diffusion operator and surface-code syndrome extraction.",
                     difficulty: 2,
                     concept: "Circuit Identities"
-                },
+                }, 
                 {
                     id: "q5",
                     type: "multiple-choice",
@@ -489,7 +544,7 @@ q1: \u2500\u2500\u2500\u2500\u2500\u2500\u2295\u2500\u2500\u2500[M]\u2500\
                     explanation: "Probabilities come from |amplitude|\u00b2. The |00\u27e9 and |11\u27e9 amplitudes are 1/\u221a2, so each has probability 1/2. The |01\u27e9 and |10\u27e9 amplitudes are 0 \u2014 they never appear. This perfect correlation is the operational signature of entanglement.",
                     difficulty: 2,
                     concept: "Measurement in Circuits"
-                },
+                }, 
                 {
                     id: "q6",
                     type: "multiple-choice",
@@ -503,6 +558,61 @@ q1: \u2500\u2500\u2500\u2500\u2500\u2500\u2295\u2500\u2500\u2500[M]\u2500\
                     explanation: "Measurement in the computational basis projects onto {|0\u27e9, |1\u27e9}. The qubit collapses to whichever basis state was the outcome; superposition is gone and cannot be recovered without re-applying gates.",
                     difficulty: 1,
                     concept: "Measurement in Circuits"
+                }, 
+                {
+                    id: "q7",
+                    type: "multi-select",
+                    question: "Select all TRUE statements about the Bell circuit H(q0) then CNOT(q0\u2192q1) (select all that apply):",
+                    options: [
+                        { text: "After H only, the state is (|00\u27e9+|10\u27e9)/\u221a2 — product, not yet entangled", isCorrect: true },
+                        { text: "After CNOT, the state is (|00\u27e9+|11\u27e9)/\u221a2 — entangled", isCorrect: true },
+                        { text: "CNOT before H would produce the same Bell state", isCorrect: false },
+                        { text: "Measuring q0 before CNOT still yields the Bell correlations", isCorrect: false }
+                    ],
+                    explanation: "Time order matters: H creates superposition on q0, CNOT converts it to entanglement. Swapping order or measuring early destroys the interference that creates |Φ+⟩.",
+                    difficulty: 3,
+                    concept: "Time Evolution"
+                }, 
+                {
+                    id: "q8",
+                    type: "ordering",
+                    question: "Arrange the Bell-circuit trace in time order:",
+                    options: [
+                        { text: "Measure: 00 or 11 with 50/50", order: 2 },
+                        { text: "H on q0: |00\u27e9 → (|00\u27e9+|10\u27e9)/\u221a2", order: 0 },
+                        { text: "CNOT(q0\u2192q1): → (|00\u27e9+|11\u27e9)/\u221a2", order: 1 }
+                    ],
+                    explanation: "Time flows left-to-right: superposition first, entanglement second, collapse last. Measuring before CNOT gives uncorrelated bits.",
+                    difficulty: 2,
+                    concept: "Time Evolution"
+                }, 
+                {
+                    id: "q9",
+                    type: "multiple-choice",
+                    question: "You run H(q0), CNOT(q0\u2192q1), then X(q1). Starting from |00\u27e9, what is the final state before measurement?",
+                    options: [
+                        { text: "(|01\u27e9+|10\u27e9)/\u221a2", isCorrect: true },
+                        { text: "(|00\u27e9+|11\u27e9)/\u221a2", isCorrect: false },
+                        { text: "|11\u27e9", isCorrect: false },
+                        { text: "(|00\u27e9+|01\u27e9+|10\u27e9+|11\u27e9)/2", isCorrect: false }
+                    ],
+                    explanation: "Bell state (|00⟩+|11⟩)/√2 then X on q1 flips the second bit: |00⟩→|01⟩, |11⟩→|10⟩. Result (|01⟩+|10⟩)/√2 = |Ψ+⟩. Tracing gate-by-gate in time order is the core circuit skill.",
+                    difficulty: 3,
+                    concept: "Gate Composition"
+                }, 
+                {
+                    id: "q10",
+                    type: "multiple-choice",
+                    question: "Which single gate is equivalent to H · Z · H, and why does this identity matter?",
+                    options: [
+                        { text: "X — it lets hardware/runbooks implement X via Z sandwiched in H, used in Grover diffusion and syndrome extraction", isCorrect: true },
+                        { text: "Z — H cancels out so nothing changes", isCorrect: false },
+                        { text: "CNOT — any single-qubit sandwich equals a two-qubit gate", isCorrect: false },
+                        { text: "I — H·Z·H is always a no-op", isCorrect: false }
+                    ],
+                    explanation: "H·Z·H = X (basis flip). Frameworks exploit this to synthesize gates from a native set, and L8/L11 reuse it in diffusion and stabilizer circuits.",
+                    difficulty: 3,
+                    concept: "Circuit Identities"
                 }
             ]
         },
@@ -616,7 +726,7 @@ q1: \u2500\u2500\u2500\u2500\u2500\u2500\u2295\u2500\u2500\u2500[M]\u2500\
                     explanation: "(|00\u27e9+|11\u27e9)/\u221a2 cannot be factored as (a|0\u27e9+b|1\u27e9)\u2297(c|0\u27e9+d|1\u27e9) \u2014 solving gives a contradiction. The mixed state and the two product states are all separable.",
                     difficulty: 2,
                     concept: "Separability"
-                },
+                }, 
                 {
                     id: "q2",
                     type: "multiple-choice",
@@ -630,7 +740,7 @@ q1: \u2500\u2500\u2500\u2500\u2500\u2500\u2295\u2500\u2500\u2500[M]\u2500\
                     explanation: "H|0\u27e9 = |+\u27e9 gives (|00\u27e9+|10\u27e9)/\u221a2, then CNOT(q0\u2192q1) flips the second bit whenever q0=1, mapping |10\u27e9\u2192|11\u27e9. Result: (|00\u27e9+|11\u27e9)/\u221a2 = |\u03a6\u207a\u27e9.",
                     difficulty: 2,
                     concept: "Bell States"
-                },
+                }, 
                 {
                     id: "q3",
                     type: "multiple-choice",
@@ -644,7 +754,7 @@ q1: \u2500\u2500\u2500\u2500\u2500\u2500\u2295\u2500\u2500\u2500[M]\u2500\
                     explanation: "Amplitudes of |00\u27e9 and |11\u27e9 are 1/\u221a2, of |01\u27e9 and |10\u27e9 are 0. Probabilities are |amp|\u00b2: P(00)=P(11)=1/2, P(01)=P(10)=0. The pair is perfectly correlated.",
                     difficulty: 2,
                     concept: "Bell States"
-                },
+                }, 
                 {
                     id: "q4",
                     type: "multiple-choice",
@@ -658,7 +768,7 @@ q1: \u2500\u2500\u2500\u2500\u2500\u2500\u2295\u2500\u2500\u2500[M]\u2500\
                     explanation: "Bell\u2019s theorem / CHSH: any local hidden-variable strategy wins \u2264 3/4 of the time; sharing a Bell pair and choosing measurement bases optimally wins cos\u00b2(\u03c0/8) \u2248 0.85. Aspect\u2019s experiments and the 2015 loophole-free tests confirmed the quantum value.",
                     difficulty: 3,
                     concept: "Bell Inequalities / CHSH"
-                },
+                }, 
                 {
                     id: "q5",
                     type: "multiple-choice",
@@ -672,7 +782,7 @@ q1: \u2500\u2500\u2500\u2500\u2500\u2500\u2295\u2500\u2500\u2500[M]\u2500\
                     explanation: "The no-signalling theorem: Alice\u2019s outcomes are random (50/50), so Bob\u2019s reduced state is exactly maximally mixed regardless of Alice\u2019s choice. Correlations only become visible when Alice and Bob compare notes over a classical (light-speed) channel.",
                     difficulty: 3,
                     concept: "No-Signalling Theorem"
-                },
+                }, 
                 {
                     id: "q6",
                     type: "multiple-choice",
@@ -686,6 +796,61 @@ q1: \u2500\u2500\u2500\u2500\u2500\u2500\u2295\u2500\u2500\u2500[M]\u2500\
                     explanation: "EPR (1935) argued perfect correlations implied local hidden variables; if so QM was incomplete. Bell (1964) derived an inequality any local hidden-variable theory must obey; QM violates it. Aspect (1982) and the 2015 loophole-free tests confirmed the violation \u2014 falsifying local hidden variables as a class.",
                     difficulty: 3,
                     concept: "EPR Paradox"
+                }, 
+                {
+                    id: "q7",
+                    type: "multi-select",
+                    question: "Which states are maximally entangled Bell states (select all that apply)?",
+                    options: [
+                        { text: "(|00\u27e9+|11\u27e9)/\u221a2", isCorrect: true },
+                        { text: "(|00\u27e9-|11\u27e9)/\u221a2", isCorrect: true },
+                        { text: "|00\u27e9 (product state)", isCorrect: false },
+                        { text: "(|00\u27e9+|01\u27e9)/\u221a2 (product state)", isCorrect: false }
+                    ],
+                    explanation: "The first two are Bell states with Schmidt rank 2 and maximal CHSH violation. The last two factorise so they are product states with zero entanglement.",
+                    difficulty: 3,
+                    concept: "Bell States"
+                }, 
+                {
+                    id: "q8",
+                    type: "ordering",
+                    question: "Arrange the EPR to Bell logic chain in causal order:",
+                    options: [
+                        { text: "Loophole-free Bell tests violate the inequality", order: 2 },
+                        { text: "EPR argue perfect correlations need local hidden variables", order: 0 },
+                        { text: "Bell derives an inequality all local theories must obey", order: 1 }
+                    ],
+                    explanation: "EPR (1935) pose the challenge, Bell (1964) makes it testable, loophole-free tests (2015) falsify local hidden variables.",
+                    difficulty: 3,
+                    concept: "Bell Inequalities / CHSH"
+                }, 
+                {
+                    id: "q9",
+                    type: "multiple-choice",
+                    question: "Alice and Bob share |Φ+⟩. Alice measures in Z and gets 0. What does Bob observe, and can Alice use this to signal?",
+                    options: [
+                        { text: "Bob gets 0 with certainty, but Alice cannot choose her outcome so no message travels", isCorrect: true },
+                        { text: "Bob gets 0 or 1 randomly; Alice can force 0 by measuring harder", isCorrect: false },
+                        { text: "Bob instantly receives one classical bit chosen by Alice", isCorrect: false },
+                        { text: "Bob sees nothing until Alice phones him", isCorrect: false }
+                    ],
+                    explanation: "Correlations are perfect but outcomes random. No-signalling: Bob marginal is maximally mixed regardless of Alice basis/choice.",
+                    difficulty: 3,
+                    concept: "No-Signalling Theorem"
+                }, 
+                {
+                    id: "q10",
+                    type: "multiple-choice",
+                    question: "Which CHSH value falsifies local hidden variables?",
+                    options: [
+                        { text: "S ≤ 2 classical; QM reaches 2√2 ≈ 2.83 with a Bell pair", isCorrect: true },
+                        { text: "S ≤ 1 classical; QM reaches 1.5", isCorrect: false },
+                        { text: "S ≤ 3 classical; QM reaches 3", isCorrect: false },
+                        { text: "Any S > 0 falsifies locality", isCorrect: false }
+                    ],
+                    explanation: "CHSH: local theories obey |S|≤2. QM violates up to 2√2 (Tsirelson bound). Loophole-free tests observed S≈2.4+, ruling out local hidden variables.",
+                    difficulty: 4,
+                    concept: "Bell Inequalities / CHSH"
                 }
             ]
         },
@@ -807,7 +972,7 @@ q1: \u2500\u2500\u2500\u2500\u2500\u2500\u2295\u2500\u2500\u2500[M]\u2500\
                     explanation: "Superposition alone is useless: measuring a uniform superposition gives a uniformly random index, marked with probability M/N. The speedup comes from interference (oracle + diffusion), not from superposition by itself.",
                     difficulty: 2,
                     concept: "Quantum Interference"
-                },
+                }, 
                 {
                     id: "q2",
                     type: "multiple-choice",
@@ -821,7 +986,7 @@ q1: \u2500\u2500\u2500\u2500\u2500\u2500\u2295\u2500\u2500\u2500[M]\u2500\
                     explanation: "The phase oracle encodes f by phase: U_f |x\u27e9 = (\u22121)^f(x)|x\u27e9. It marks \u2018yes\u2019 inputs with a phase flip, leaving \u2018no\u2019 inputs unchanged. Note: oracle queries are the only thing we count as cost; the rest of the circuit is free.",
                     difficulty: 1,
                     concept: "Oracles"
-                },
+                }, 
                 {
                     id: "q3",
                     type: "multiple-choice",
@@ -835,7 +1000,7 @@ q1: \u2500\u2500\u2500\u2500\u2500\u2500\u2295\u2500\u2500\u2500[M]\u2500\
                     explanation: "Deterministic classical worst case must keep querying until it sees a mismatch or exhausts half the inputs: 2^(n\u22121)+1. Deutsch-Jozsa answers with exactly 1 query and 0 error, exploiting interference via Hadamards-on-both-sides of the oracle.",
                     difficulty: 2,
                     concept: "Deutsch-Jozsa Algorithm"
-                },
+                }, 
                 {
                     id: "q4",
                     type: "multiple-choice",
@@ -849,7 +1014,7 @@ q1: \u2500\u2500\u2500\u2500\u2500\u2500\u2295\u2500\u2500\u2500[M]\u2500\
                     explanation: "Grover finds a marked item in O(\u221a(N/M)) queries (M = number of marked items); for M=1 that is O(\u221aN). The classical worst case is \u03a9(N) queries. The quadratic speedup is provably optimal for unstructured search \u2014 no quantum algorithm can do better in the query model.",
                     difficulty: 2,
                     concept: "Grover's Algorithm"
-                },
+                }, 
                 {
                     id: "q5",
                     type: "multiple-choice",
@@ -863,7 +1028,7 @@ q1: \u2500\u2500\u2500\u2500\u2500\u2500\u2295\u2500\u2500\u2500[M]\u2500\
                     explanation: "Each Oracle\u00b7Diffusion iteration rotates the state by a fixed angle 2\u03b8 towards the marked subspace. Past \u2248(\u03c0/4)\u221aN iterations the rotation overshoots the target and the marked amplitude starts decreasing. The success probability is periodic in the iteration count \u2014 stop near the optimum.",
                     difficulty: 3,
                     concept: "Amplitude Amplification"
-                },
+                }, 
                 {
                     id: "q6",
                     type: "multiple-choice",
@@ -876,6 +1041,61 @@ q1: \u2500\u2500\u2500\u2500\u2500\u2500\u2295\u2500\u2500\u2500[M]\u2500\
                     ],
                     explanation: "Geometrically: O_f reflects the state about the marked subspace, D reflects it about |s\u27e9. Two reflections in a 2D plane compose to a rotation by twice the angle between the subspaces. Repeating iteratively sweeps the state from |s\u27e9 toward the marked subspace. This is the cleanest way to see why Grover works and is optimal.",
                     difficulty: 3,
+                    concept: "Amplitude Amplification"
+                }, 
+                {
+                    id: "q7",
+                    type: "multi-select",
+                    question: "Select all TRUE statements about Grover vs classical search (select all that apply):",
+                    options: [
+                        { text: "Grover needs O(\u221a(N/M)) oracle queries vs \u03a9(N/M) classical", isCorrect: true },
+                        { text: "Grover's speedup is provably optimal for unstructured search", isCorrect: true },
+                        { text: "Grover checks all N items in one query and reads out the answer", isCorrect: false },
+                        { text: "Grover gives exponential speedup O(log N) for unstructured search", isCorrect: false }
+                    ],
+                    explanation: "First two are the honest claims: quadratic, optimal. The last two are the classic misconceptions — superposition alone gives random sampling, and unstructured search has no exponential quantum speedup.",
+                    difficulty: 3,
+                    concept: "Grover's Algorithm"
+                }, 
+                {
+                    id: "q8",
+                    type: "ordering",
+                    question: "Arrange one Grover iteration plus readout in order:",
+                    options: [
+                        { text: "Measure in computational basis", order: 2 },
+                        { text: "Apply phase oracle O_f (flip marked phase)", order: 0 },
+                        { text: "Apply diffusion D = 2|s\u27e9\u27e8s|-I (invert about mean)", order: 1 }
+                    ],
+                    explanation: "Oracle marks, diffusion amplifies, measurement reads. Swapping oracle/diffusion still rotates but the standard presentation is oracle-first; measuring before diffusion yields a random guess.",
+                    difficulty: 2,
+                    concept: "Grover's Algorithm"
+                }, 
+                {
+                    id: "q9",
+                    type: "multiple-choice",
+                    question: "Deutsch-Jozsa uses 1 query while deterministic classical needs 2^(n-1)+1. What complexity classes does this separate?",
+                    options: [
+                        { text: "It proves BQP ≠ P", isCorrect: false },
+                        { text: "It separates exact quantum query complexity from deterministic classical query complexity on a promise problem — not a BQP vs P proof", isCorrect: true },
+                        { text: "It proves P = NP", isCorrect: false },
+                        { text: "It shows randomized classical needs exponential queries too", isCorrect: false }
+                    ],
+                    explanation: "DJ is an oracle separation for exact query complexity on a promise (constant vs balanced). Randomized classical does it in O(1) with bounded error, and it says nothing about BQP vs P in the non-oracle world.",
+                    difficulty: 4,
+                    concept: "Query Complexity"
+                }, 
+                {
+                    id: "q10",
+                    type: "multiple-choice",
+                    question: "Classical randomized search succeeds with probability p per trial. How many Grover-like amplitude-amplification rounds boost it to Ω(1)?",
+                    options: [
+                        { text: "O(1/p) — same as classical repetition", isCorrect: false },
+                        { text: "O(1/√p) — quadratic boost, the generalization behind QAOA/VQE speedups", isCorrect: true },
+                        { text: "O(log 1/p) — exponential boost", isCorrect: false },
+                        { text: "O(1) — one round always suffices", isCorrect: false }
+                    ],
+                    explanation: "Amplitude amplification is Grover generalized: O(1/√p) oracle calls vs O(1/p) classical repetitions. This is why L12/L26 cite it as the template for quantum-enhanced optimization and ML subroutines.",
+                    difficulty: 4,
                     concept: "Amplitude Amplification"
                 }
             ]
