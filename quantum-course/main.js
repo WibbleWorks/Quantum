@@ -101,6 +101,25 @@ class QuantumCourse {
             }
         }
 
+        // Progress export/import (Dec 2026 review Phase 0).
+        var exportBtn = document.getElementById('exportProgressBtn');
+        if (exportBtn) {
+            exportBtn.addEventListener('click', () => this.exportProgress());
+        }
+        var importBtn = document.getElementById('importProgressBtn');
+        var importFile = document.getElementById('importProgressFile');
+        if (importBtn && importFile) {
+            importBtn.addEventListener('click', () => importFile.click());
+            importFile.addEventListener('change', () => {
+                var file = importFile.files && importFile.files[0];
+                if (!file) return;
+                var reader = new FileReader();
+                reader.onload = () => this.importProgressJSON(String(reader.result));
+                reader.readAsText(file);
+                importFile.value = '';
+            });
+        }
+
         // Build navigation
         this.buildNavigation();
 
@@ -959,6 +978,71 @@ class QuantumCourse {
         } catch (e) {
             console.error('Restore failed:', e);
         }
+    }
+
+    exportProgress() {
+        var payload = JSON.stringify({
+            app: 'quantum-course',
+            version: 1,
+            exportedAt: new Date().toISOString(),
+            progress: {
+                completedLessons: Array.from(this.completedLessons),
+                scores: this.scores,
+                weakAreas: this.weakAreas,
+                timeSpent: this.timeSpent,
+                confidenceLevels: this.confidenceLevels
+            }
+        }, null, 2);
+        var blob = new Blob([payload], { type: 'application/json' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'quantum-progress-' + new Date().toISOString().slice(0, 10) + '.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        this.logActivity('Exported progress');
+    }
+
+    importProgressJSON(text) {
+        var parsed;
+        try { parsed = JSON.parse(text); } catch (e) {
+            window.alert('Import failed: not valid JSON.');
+            return false;
+        }
+        if (!parsed || parsed.app !== 'quantum-course' || !parsed.progress) {
+            window.alert('Import failed: not a Quantum Course progress file.');
+            return false;
+        }
+        var p = parsed.progress;
+        var incoming = {
+            completedLessons: Array.isArray(p.completedLessons) ? p.completedLessons : [],
+            scores: (p.scores && typeof p.scores === 'object') ? p.scores : {},
+            weakAreas: Array.isArray(p.weakAreas) ? p.weakAreas : [],
+            timeSpent: typeof p.timeSpent === 'number' ? p.timeSpent : 0,
+            confidenceLevels: (p.confidenceLevels && typeof p.confidenceLevels === 'object') ? p.confidenceLevels : {}
+        };
+        var localBlob = {
+            completedLessons: Array.from(this.completedLessons),
+            scores: this.scores,
+            weakAreas: this.weakAreas,
+            timeSpent: this.timeSpent,
+            confidenceLevels: this.confidenceLevels
+        };
+        var merged = (typeof window.mergeProgress === 'function')
+            ? window.mergeProgress(localBlob, incoming)
+            : incoming;
+        this.completedLessons = new Set(merged.completedLessons || []);
+        this.scores = merged.scores || {};
+        this.weakAreas = merged.weakAreas || [];
+        this.timeSpent = merged.timeSpent || 0;
+        this.confidenceLevels = merged.confidenceLevels || {};
+        this.saveProgress();
+        this.buildNavigation();
+        this.updateProgress();
+        this.logActivity('Imported progress');
+        return true;
     }
     
     completeCourse() {

@@ -36,6 +36,16 @@
                      honest about its state; the course keeps working. -->
                 <span id="authBar" aria-label="Account + cloud sync status"
                       style="margin-left: 0.75rem; display: inline-flex; align-items: center; gap: 0.5rem;"></span>
+                <button id="exportProgressBtn" class="btn-secondary" type="button"
+                        style="margin-left: 0.5rem; padding: 0.25rem 0.6rem; font-size: 0.75rem;"
+                        title="Download your progress as a JSON file"
+                        aria-label="Export progress as JSON">&#x2B07; Export</button>
+                <button id="importProgressBtn" class="btn-secondary" type="button"
+                        style="margin-left: 0.25rem; padding: 0.25rem 0.6rem; font-size: 0.75rem;"
+                        title="Restore progress from a JSON export file"
+                        aria-label="Import progress from JSON">&#x2B06; Import</button>
+                <input type="file" id="importProgressFile" accept="application/json,.json"
+                       style="display:none" aria-hidden="true" tabindex="-1">
             </div>
         </header>
 
