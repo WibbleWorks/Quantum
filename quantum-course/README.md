@@ -23,6 +23,7 @@ quantum-course/
 ├── phase3-curriculum.js    # L11, L12, L21-L26 (mutates COURSE_DATA)
 ├── genai-extensions.js     # L13, L14, L18, L19 GenAI + Impact (mutates COURSE_DATA)
 ├── practical-examples.js   # L9, L10, L15-L17, L20 hands-on + QuantumLab (mutates COURSE_DATA)
+├── progress-merge.js       # Pure merge logic for cloud+local progress (unit-tested)
 ├── quantum-animations.js   # Interactive quantum visualizations
 ├── quiz-system.js          # Adaptive quiz + multi-select/ordering/re-quiz renderer
 ├── main.js                 # Main course controller (async lesson body loader + auth sync)
@@ -100,69 +101,72 @@ The course is organized into **5 progressive levels**:
 
 ### 🎓 Level 1: Quantum Computing 101 (Beginner)
 **Prerequisites**: None
-- Introduction to Quantum Mechanics
-- Wave-Particle Duality
-- Quantum Superposition and Qubits
-- The Bloch Sphere
-- Measurement and Probability
+1. Introduction to Quantum Mechanics
+2. Wave-Particle Duality
+3. Quantum Superposition and Qubits
 
 ### 🔧 Level 2: Quantum Foundations (Intermediate)
 **Prerequisites**: Level 1 completion
-- Single Qubit Gates (X, Y, Z, H, S, T)
-- Quantum Circuits
-- Multi-Qubit Systems
-- Entanglement
-- Quantum Measurement
+4. Single Qubit Gates (X, Y, Z, H, S, T)
+5. Multi-Qubit Gates (CNOT, SWAP, controlled-U, Toffoli, CZ)
+6. Quantum Circuits
 
 ### 🔬 Level 3: Advanced Quantum Concepts (Advanced)
 **Prerequisites**: Level 2 completion
-- Quantum Algorithms (Grover, Shor)
-- Quantum Error Correction
-- Density Matrices
-- No-Cloning Theorem
-- Quantum Teleportation
+7. Entanglement & Bell States
+8. Quantum Algorithms I (Deutsch-Jozsa, Grover)
+9. Hands-on Qiskit *(Lab Track)*
+10. Hands-on Cirq *(Lab Track)*
+11. Quantum Error Correction
 
-### 🚀 Level 4: Quantum Algorithms & Protocols (Expert)
+### 🚀 Level 4: Quantum Algorithms & Frameworks (Expert)
 **Prerequisites**: Level 3 completion
-- Shor's Algorithm (Factoring)
-- Grover's Algorithm (Search)
-- Quantum Fourier Transform
-- Quantum Phase Estimation
-- Quantum Communication Protocols
+12. Shor's Algorithm
+13. Quantum Meets GenAI
+14. Advanced Quantum GenAI
+15. Hands-on PennyLane *(Lab Track)*
+16. Hands-on TensorFlow Quantum *(Lab Track — being rebuilt; TFQ is legacy)*
+17. Hands-on Amazon Braket *(Lab Track)*
+21. Quantum Fourier Transform
+22. Quantum Phase Estimation
 
 ### 🎓 Level 5: Research Frontiers (PhD)
 **Prerequisites**: Level 4 completion
-- Topological Quantum Computing
-- Adiabatic Quantum Computing
-- Quantum Machine Learning
-- Quantum Complexity Theory
-- Current Research Directions
+18. Societal Impact of Quantum Computing
+19. Economic Impact of Quantum Technologies
+20. Cloud Quantum Computing
+23. Quantum Complexity Theory
+24. Topological Quantum Computing
+25. Adiabatic Quantum Computing & QAOA
+26. Advanced Quantum Machine Learning
+
+**26 lessons, 260 quiz questions** (multiple-choice, multi-select and ordering), 5 levels + the hands-on Lab Track. Lesson numbers are non-linear across levels by design (Lab Track and GenAI lessons are interleaved in the data files); run `npm test` at the repo root to verify the curriculum invariants.
 
 ## 🎮 Interactive Features
 
 ### 1. **Bloch Sphere Visualization**
-- Rotate the sphere in 3D
+- Interactive Bloch sphere schematic (2D canvas; a real 3D projection with gate matrices lands in the next release)
 - Visualize qubit states
-- See measurement collapse in action
+- Sample measurement outcomes
 - Understand superposition geometrically
 
 ### 2. **Double-Slit Experiment Simulation**
 - Fire quantum particles through slits
-- Observe wave interference patterns
-- See how measurement affects outcomes
-- Toggle between wave and particle behavior
+- Illustrative interference overlay (an emergent histogram simulation lands in the next release)
+- Toggle observation vs unobserved behavior
 
 ### 3. **Quantum Circuit Builder**
-- Drag and drop quantum gates
-- Create your own quantum circuits
-- Simulate circuit execution
-- Visualize qubit state evolution
+- Add gates to the circuit controls (click-to-target placement and true statevector simulation land in the next release)
+- Build a short gate sequence
+- Reset when experimenting
 
 ### 4. **Adaptive Quiz System**
-- Multiple choice questions with explanations
+- Multiple-choice, multi-select and ordering questions with explanations
+- Question pools (>=10 per quiz) sampled per attempt
 - Timed quizzes for challenge
 - Instant feedback on answers
 - Identifies weak areas automatically
+- Per-concept re-quiz mode
 - Recommends reinforcement content
 
 ### 5. **Reinforcement Learning**
@@ -348,9 +352,9 @@ class NewAnimation {
 ## 🔒 Privacy & Data
 
 - **No Tracking**: The course uses no external tracking or analytics
-- **Local Storage**: Progress is saved only in your browser
-- **Offline Use**: Works completely offline once loaded
-- **No Accounts**: No login or account creation required
+- **Local Storage**: Progress is saved in your browser by default; export/import JSON available
+- **Offline Use**: Works completely offline once loaded (lessons split into `lessons/*.html` need an HTTP server)
+- **No account required**: Optional Supabase sign-in (Google/GitHub/email magic link) enables cross-device sync — see `docs/SUPABASE_SETUP.md`. Without it, progress stays local.
 - **Open Source**: You can view and modify all code
 
 ## 🤝 Contributing
@@ -411,16 +415,16 @@ Please maintain attribution to the original creators.
 
 Planned features for future versions:
 
-1. **More Lessons**: Complete all 5 levels with 20+ lessons each
-2. **Advanced Animations**: More interactive visualizations
-3. **Code Examples**: Run actual quantum code (using Qiskit, Cirq, etc.)
-4. **Quantum Simulator**: Built-in quantum circuit simulator
-5. **Community Features**: Share progress and compete on leaderboards
-6. **Certification**: Earn certificates for completion
-7. **Multi-language Support**: Translations to other languages
-8. **Accessibility**: Improved support for screen readers and other assistive technologies
-9. **Mobile App**: Native mobile applications
-10. **VR/AR**: Virtual reality quantum visualizations
+1. **Real simulations**: 3D Bloch playground, emergent-histogram double-slit, true statevector circuit simulator (next release)
+2. **More interactive visualizations** and practice labs
+3. **Community Features**: Share progress and compete on leaderboards
+4. **Certification**: Earn certificates for completion
+5. **Multi-language Support**: Translations to other languages
+6. **Mobile App**: Native mobile applications
+7. **VR/AR**: Virtual reality quantum visualizations
+8. **Instructor cohort UI**: an auth-gated admin page on top of the existing cohort view/function
+
+*Already shipped: 26 lessons with 260 quiz questions, ~100 code examples (Qiskit, Cirq, PennyLane, TFQ, Braket), a simulated interactive lab, export/import, optional cloud sync, Lighthouse-100 accessibility pass.*
 
 ## 📞 Support
 
@@ -440,4 +444,4 @@ The future of computing is quantum. Are you ready?
 
 **Built with ❤️ for learners everywhere**
 
-*Version: 1.0.0 | Last Updated: June 2026*
+*Version: 1.1.0 | Last Updated: December 2026*
