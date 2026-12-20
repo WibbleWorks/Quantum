@@ -27,6 +27,12 @@ class QuantumAnimations {
             window.addEventListener('resize', () => this.resize());
         }
         
+        // Dec 2026 review Phase 1: honor prefers-reduced-motion. When set,
+        // renderFrame() draws exactly one frame per state mutation (controls
+        // call renderFrame explicitly) instead of running a continuous rAF
+        // loop. Canvas content stays correct; only continuous motion stops.
+        this._reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
         // Initialize animation types
         this.blochSphere = new BlochSphere(this);
         this.doubleSlit = new DoubleSlit(this);
@@ -81,13 +87,13 @@ class QuantumAnimations {
     
     renderFrame() {
         if (!this.isAnimating) return;
-        
-        this.time += 16; // ~60fps
-        
+
+        this.time += 16; // ~60fps step for time-based visuals
+
         // Clear canvas
         this.ctx.fillStyle = '#0d1117';
         this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
-        
+
         // Render based on type
         switch (this.animationType) {
             case 'bloch-sphere':
@@ -103,8 +109,15 @@ class QuantumAnimations {
             default:
                 this.drawDefault();
         }
-        
-        this.animationId = requestAnimationFrame(() => this.renderFrame());
+
+        if (this._reduced) return; // one static frame per mutation; no loop
+        if (!this.animationId) {
+            var self = this;
+            this.animationId = requestAnimationFrame(function () {
+                self.animationId = null;
+                self.renderFrame();
+            });
+        }
     }
     
     drawDefault() {

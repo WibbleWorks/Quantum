@@ -24,6 +24,7 @@ quantum-course/
 ├── genai-extensions.js     # L13, L14, L18, L19 GenAI + Impact (mutates COURSE_DATA)
 ├── practical-examples.js   # L9, L10, L15-L17, L20 hands-on + QuantumLab (mutates COURSE_DATA)
 ├── progress-merge.js       # Pure merge logic for cloud+local progress (unit-tested)
+├── quantum-sim.js          # Pure quantum simulation core (statevector/gates/Bloch/noise), no DOM
 ├── quantum-animations.js   # Interactive quantum visualizations
 ├── quiz-system.js          # Adaptive quiz + multi-select/ordering/re-quiz renderer
 ├── main.js                 # Main course controller (async lesson body loader + auth sync)
@@ -144,21 +145,19 @@ The course is organized into **5 progressive levels**:
 
 ## 🎮 Interactive Features
 
-### 1. **Bloch Sphere Visualization**
-- Interactive Bloch sphere schematic (2D canvas; a real 3D projection with gate matrices lands in the next release)
-- Visualize qubit states
-- Sample measurement outcomes
-- Understand superposition geometrically
+### 1. **Bloch Sphere Playground**
+- Interactive Bloch sphere playground: θ/φ sliders, X/Y/Z/H/S/T gate matrices move the state arrow, Born-rule measurement collapses it, 3D orthographic projection with depth-shaded great circles, and a live text readout (screen-reader alternative)
 
-### 2. **Double-Slit Experiment Simulation**
-- Fire quantum particles through slits
-- Illustrative interference overlay (an emergent histogram simulation lands in the next release)
-- Toggle observation vs unobserved behavior
+### 2. **Double-Slit Histogram Simulation**
+- Fire 100/1000 particles and watch the interference pattern EMERGE as an accumulated landing histogram (sampled from |ψ|²)
+- Toggle observation vs unobserved: which-path observation collapses the fringes into an envelope
+- Live particle counter and readout
 
-### 3. **Quantum Circuit Builder**
-- Add gates to the circuit controls (click-to-target placement and true statevector simulation land in the next release)
-- Build a short gate sequence
-- Reset when experimenting
+### 3. **Quantum Circuit Simulator**
+- Click a wire to choose the target qubit, add H/X/Y/Z/S/T/CNOT/CZ/SWAP/Measure gates, then Run
+- Real 2ⁿ statevector simulation (from 1 to 4 qubits) with a Born-rule probability chart
+- Depolarizing-noise slider (stochastic, pedagogical) to see fidelity decay
+- Live readout of top outcomes and active noise level
 
 ### 4. **Adaptive Quiz System**
 - Multiple-choice, multi-select and ordering questions with explanations
@@ -415,8 +414,7 @@ Please maintain attribution to the original creators.
 
 Planned features for future versions:
 
-1. **Real simulations**: 3D Bloch playground, emergent-histogram double-slit, true statevector circuit simulator (next release)
-2. **More interactive visualizations** and practice labs
+1. **More interactive visualizations** and practice labs
 3. **Community Features**: Share progress and compete on leaderboards
 4. **Certification**: Earn certificates for completion
 5. **Multi-language Support**: Translations to other languages
@@ -424,7 +422,7 @@ Planned features for future versions:
 7. **VR/AR**: Virtual reality quantum visualizations
 8. **Instructor cohort UI**: an auth-gated admin page on top of the existing cohort view/function
 
-*Already shipped: 26 lessons with 260 quiz questions, ~100 code examples (Qiskit, Cirq, PennyLane, TFQ, Braket), a simulated interactive lab, export/import, optional cloud sync, Lighthouse-100 accessibility pass.*
+*Already shipped: 26 lessons with 260 quiz questions, ~100 code examples (Qiskit, Cirq, PennyLane, TFQ, Braket), real Bloch/double-slit/circuit simulations, a simulated interactive lab, export/import, optional cloud sync, Lighthouse-100 accessibility pass.*
 
 ## 📞 Support
 
