@@ -389,201 +389,202 @@ class BlochSphere {
     }
 }
 
-// Double Slit Animation
+// Double Slit — emergent-histogram simulation (Dec 2026 review Phase 1).
+// Each particle's landing position is sampled from the correct distribution
+// (QS.sampleDoubleSlit: fringes x envelope unobserved; envelope only when
+// observed). The pattern on the screen IS the accumulated histogram.
+// The drawn particle PATH is illustrative (quantum mechanics does not assign
+// one); the landing STATISTICS are the physics. The readout says so.
 class DoubleSlit {
     constructor(parent) {
         this.parent = parent;
         this.particles = [];
-        this.showInterference = true;
-        this.observeSlit = false;
-        this.slitWidth = 20;
-        this.slitGap = 100;
-        this.particleSpeed = 3;
-        this.particleSize = 4;
-        this.lastParticleTime = 0;
-        this.particleRate = 100; // ms between particles
+        this.numBins = 120;
+        this.bins = new Array(this.numBins).fill(0);
+        this.observe = false;
+        this.firedTotal = 0;
+        this._lastReadoutCount = -1;
+        this._reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     }
-    
+
     start(data) {
         this.particles = [];
-        this.showInterference = data.showInterference !== false;
-        this.observeSlit = data.observeSlit || false;
-        
-        // Add controls
-        this.parent.addControl('Fire Particles', () => this.fireParticles());
-        this.parent.addControl('Toggle Observation', () => this.toggleObserve());
-        this.parent.addControl('Toggle Interference', () => this.toggleInterference());
-        this.parent.addControl('Clear', () => this.clear());
-        
+        this.bins = new Array(this.numBins).fill(0);
+        this.observe = false;
+        this.firedTotal = 250;
+        this._lastReadoutCount = -1;
+        // Seed an initial visible fringe pattern so the lesson opens with
+        // something meaningful (reduced-motion users get it instantly).
+        for (var i = 0; i < 250; i++) {
+            this.bins[this.binFor(QS.sampleDoubleSlit(false, Math.random))]++;
+        }
+        var self = this;
+        this.parent.addControl('Fire 100', function () { self.fireBurst(100); });
+        this.parent.addControl('Fire 1000', function () { self.fireBurst(1000); });
+        this.parent.addControl('Toggle Observation', function () {
+            self.observe = !self.observe;
+            self.updateReadout();
+            self.parent.renderFrame();
+        });
+        this.parent.addControl('Clear', function () {
+            self.particles = [];
+            self.bins = new Array(self.numBins).fill(0);
+            self.firedTotal = 0;
+            self._lastReadoutCount = -1;
+            self.updateReadout();
+            self.parent.renderFrame();
+        });
+        this.updateReadout();
         this.parent.renderFrame();
     }
-    
-    fireParticles() {
-        // Fire a burst of particles
-        for (let i = 0; i < 20; i++) {
-            this.addParticle();
+
+    fireBurst(n) {
+        if (this._reduced) {
+            // Reduced motion: no travel animation — land everything immediately.
+            for (var i = 0; i < n; i++) {
+                this.bins[this.binFor(QS.sampleDoubleSlit(this.observe, Math.random))]++;
+                this.firedTotal++;
+            }
+        } else {
+            for (var j = 0; j < n; j++) this.addParticle();
         }
+        this.updateReadout();
+        this.parent.renderFrame();
     }
-    
-    toggleObserve() {
-        this.observeSlit = !this.observeSlit;
-    }
-    
-    toggleInterference() {
-        this.showInterference = !this.showInterference;
-    }
-    
-    clear() {
-        this.particles = [];
-    }
-    
+
     addParticle() {
-        const canvas = this.parent.canvas;
-        const x = 50;
-        const y = canvas.height / 2 + (Math.random() - 0.5) * 200;
-        
+        var targetY = QS.sampleDoubleSlit(this.observe, Math.random);
         this.particles.push({
-            x: x,
-            y: y,
-            vx: this.particleSpeed,
-            vy: 0,
-            size: this.particleSize,
-            slit: null, // 0, 1, or null (both)
-            color: '#6366f1',
-            history: []
+            x: 0, y: 0,
+            slit: Math.random() < 0.5 ? -1 : 1, // illustrative path choice only
+            targetY: targetY,
+            progress: 0,
+            speed: 0.008 + Math.random() * 0.006
         });
     }
-    
-    render(time) {
-        const ctx = this.parent.ctx;
-        const width = this.parent.canvas.width;
-        const height = this.parent.canvas.height;
-        
-        // Clear to black
+
+    binFor(yNorm) {
+        var idx = Math.floor(((yNorm + 1) / 2) * this.numBins);
+        return Math.min(this.numBins - 1, Math.max(0, idx));
+    }
+
+    pathPoint(q, t) {
+        var w = this.parent.canvas.width, h = this.parent.canvas.height;
+        var barrierX = w / 3, screenX = (w * 2) / 3, midY = h / 2;
+        var slitOffset = h * 0.12;
+        var srcX = w * 0.06 + 10;
+        var slitY = midY + q.slit * slitOffset;
+        var landY = midY + q.targetY * (h / 2) * 0.92;
+        if (t < 0.5) {
+            var u = t / 0.5;
+            return { x: srcX + (barrierX - srcX) * u, y: midY + (slitY - midY) * u };
+        }
+        var v = (t - 0.5) / 0.5;
+        return { x: barrierX + (screenX - barrierX) * v, y: slitY + (landY - slitY) * v };
+    }
+
+    updateReadout() {
+        var el = document.getElementById('simReadout');
+        if (!el) return;
+        var txt = this.firedTotal + ' particles landed' +
+            (this.firedTotal > 50 ? ' \u2014 pattern emerging from individual hits' : '') +
+            (this.observe ? '  |  OBSERVING which-path: interference destroyed' : '');
+        el.textContent = txt;
+    }
+
+    render() {
+        var ctx = this.parent.ctx;
+        var w = this.parent.canvas.width, h = this.parent.canvas.height;
         ctx.fillStyle = '#0d1117';
-        ctx.fillRect(0, 0, width, height);
-        
-        // Draw barrier
+        ctx.fillRect(0, 0, w, h);
+
+        var barrierX = w / 3, screenX = (w * 2) / 3;
+        var midY = h / 2;
+        var slitOffset = h * 0.12;
+        var slitH = h * 0.06;
+
+        // Source
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(w * 0.06, midY - 12, 10, 24);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '11px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('source', w * 0.06 + 5, midY + 32);
+
+        // Barrier with two slits
         ctx.fillStyle = '#475569';
-        ctx.fillRect(width / 3, 0, 10, height);
-        
-        // Draw slits
-        const slit1Y = height / 2 - this.slitGap / 2;
-        const slit2Y = height / 2 + this.slitGap / 2;
-        
-        ctx.fillStyle = '#0d1117';
-        ctx.fillRect(width / 3, slit1Y - this.slitWidth / 2, 10, this.slitWidth);
-        ctx.fillRect(width / 3, slit2Y - this.slitWidth / 2, 10, this.slitWidth);
-        
-        // Draw screen
+        ctx.fillRect(barrierX - 5, 0, 10, midY - slitOffset - slitH / 2);
+        ctx.fillRect(barrierX - 5, midY - slitOffset + slitH / 2, 10, 2 * slitOffset - slitH);
+        ctx.fillRect(barrierX - 5, midY + slitOffset + slitH / 2, 10, h - (midY + slitOffset + slitH / 2));
+
+        // Screen line
         ctx.strokeStyle = '#64748b';
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(width * 2 / 3, 0);
-        ctx.lineTo(width * 2 / 3, height);
+        ctx.moveTo(screenX, 0);
+        ctx.lineTo(screenX, h);
         ctx.stroke();
-        
-        // Draw interference pattern if showing
-        if (this.showInterference && !this.observeSlit) {
-            this.drawInterferencePattern(width, height);
-        }
-        
-        // Update and draw particles
-        const newParticles = [];
-        for (const p of this.particles) {
-            // Move particle
-            p.x += p.vx;
-            
-            // If particle reaches barrier
-            if (p.x >= width / 3 - 5 && p.x < width / 3 + 5) {
-                // Determine which slit it goes through
-                if (p.y >= slit1Y - this.slitWidth / 2 && p.y <= slit1Y + this.slitWidth / 2) {
-                    p.slit = 0;
-                } else if (p.y >= slit2Y - this.slitWidth / 2 && p.y <= slit2Y + this.slitWidth / 2) {
-                    p.slit = 1;
-                } else {
-                    p.slit = -1; // blocked
+
+        // Advance particles; land them into the histogram
+        if (!this._reduced) {
+            var inFlight = [];
+            for (var j = 0; j < this.particles.length; j++) {
+                var q = this.particles[j];
+                q.progress += q.speed;
+                if (q.progress >= 1) {
+                    this.bins[this.binFor(q.targetY)]++;
+                    this.firedTotal++;
                     continue;
                 }
-                
-                // If observing, force particle behavior
-                if (this.observeSlit) {
-                    // Continue straight
-                    p.vy = 0;
-                } else {
-                    // Apply interference behavior
-                    if (p.slit === 0) {
-                        p.vy = 0.5;
-                    } else {
-                        p.vy = -0.5;
-                    }
-                }
+                var pos = this.pathPoint(q, q.progress);
+                q.x = pos.x; q.y = pos.y;
+                inFlight.push(q);
             }
-            
-            // Draw particle
-            ctx.fillStyle = p.color;
+            this.particles = inFlight;
+            // Gentle auto-stream so the pattern builds without clicking
+            if (this.particles.length < 20 && this.firedTotal < 4000) this.addParticle();
+            if (this.firedTotal !== this._lastReadoutCount) {
+                this._lastReadoutCount = this.firedTotal;
+                this.updateReadout();
+            }
+        }
+
+        // Histogram — drawn FROM THE DATA, growing left from the screen
+        var maxCount = 0;
+        for (var b = 0; b < this.bins.length; b++) {
+            if (this.bins[b] > maxCount) maxCount = this.bins[b];
+        }
+        if (maxCount > 0) {
+            ctx.fillStyle = 'rgba(99, 102, 241, 0.85)';
+            var binH = h / this.bins.length;
+            for (var b2 = 0; b2 < this.bins.length; b2++) {
+                if (!this.bins[b2]) continue;
+                var barLen = (this.bins[b2] / maxCount) * (screenX - barrierX) * 0.9;
+                ctx.fillRect(screenX - barLen, b2 * binH + 1, barLen, Math.max(1, binH - 2));
+            }
+        }
+
+        // Particles in flight
+        ctx.fillStyle = '#f59e0b';
+        for (var i = 0; i < this.particles.length; i++) {
+            var p = this.particles[i];
             ctx.beginPath();
-            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
             ctx.fill();
-            
-            // Keep particle if still on screen
-            if (p.x < width) {
-                newParticles.push(p);
-            }
         }
-        
-        this.particles = newParticles;
-        
-        // Add new particles periodically
-        if (time - this.lastParticleTime > this.particleRate) {
-            this.addParticle();
-            this.lastParticleTime = time;
+
+        // Labels
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '13px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(this.firedTotal + ' particles', 12, 20);
+        if (this.observe) {
+            ctx.fillStyle = '#f97316';
+            ctx.fillText('OBSERVING (which-path): no interference', 12, 38);
         }
-        
-        // Draw labels
-        ctx.fillStyle = '#94a3b8';
-        ctx.font = '12px monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText('Barrier', width / 3, 20);
-        ctx.fillText('Slit 1', width / 3, slit1Y - this.slitWidth / 2 - 5);
-        ctx.fillText('Slit 2', width / 3, slit2Y - this.slitWidth / 2 - 5);
-        ctx.fillText('Screen', width * 2 / 3, 20);
-        
-        // Draw observation indicator
-        if (this.observeSlit) {
-            ctx.fillStyle = 'rgba(239, 68, 68, 0.3)';
-            ctx.font = '14px monospace';
-            ctx.textAlign = 'center';
-            ctx.fillText('OBSERVING SLITS', width / 2, height - 30);
-        }
-    }
-    
-    drawInterferencePattern(width, height) {
-        const ctx = this.parent.ctx;
-        const screenX = width * 2 / 3;
-        
-        // Draw interference pattern
-        for (let y = 0; y < height; y += 5) {
-            // Calculate intensity based on interference
-            const slit1Y = height / 2 - this.slitGap / 2;
-            const slit2Y = height / 2 + this.slitGap / 2;
-            
-            const d1 = Math.abs(y - slit1Y);
-            const d2 = Math.abs(y - slit2Y);
-            const pathDiff = Math.abs(d1 - d2);
-            
-            // Simplified interference pattern
-            const intensity = Math.cos(pathDiff / 50) * 0.5 + 0.5;
-            
-            ctx.fillStyle = `rgba(100, 100, 255, ${intensity * 0.3})`;
-            ctx.fillRect(screenX - 5, y, 10, 5);
-        }
-        
-        // Draw intensity label
-        ctx.fillStyle = '#6366f1';
-        ctx.font = '14px monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText('Interference Pattern', screenX, height - 20);
+        ctx.fillStyle = '#64748b';
+        ctx.font = '11px monospace';
+        ctx.fillText('pattern = accumulated landing histogram', 12, h - 10);
     }
 }
 
