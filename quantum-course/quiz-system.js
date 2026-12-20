@@ -683,7 +683,12 @@ class QuizSystem {
     }
     
     restartQuiz() {
-        if (this.currentQuiz) {
+        // Dec 2026 review fix: re-sample from the FULL pool (requizSource),
+        // not from the subset locked into currentQuiz — otherwise re-takes
+        // show the same 6 questions forever once pools exceed the subset.
+        if (this.requizSource) {
+            this.startQuiz(this.requizSource);
+        } else if (this.currentQuiz) {
             this.startQuiz(this.currentQuiz);
         }
     }
