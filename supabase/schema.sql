@@ -188,7 +188,19 @@ create trigger trg_ensure_progress_row
 -- joined back to auth.users.email via the client. Instructors CAN be given
 -- the `service_role` key (out-of-band) for lookups by real email if needed.
 
-create or replace view public.progress_admin_view as
+-- Helper to count keys in a jsonb object. MUST be defined before the view
+-- that uses it: PostgreSQL resolves function names at view-creation time
+-- (Dec 2026 review fix — the old ordering aborted the script mid-deploy).
+create or replace function jsonb_object_keys_count(j jsonb)
+returns integer language sql immutable as $$
+    select count(*)::integer from jsonb_object_keys(j);
+$$;
+
+-- Drop + recreate (not create-or-replace): the old view had a `blob` column
+-- and CREATE OR REPLACE VIEW cannot remove columns on an existing view.
+drop view if exists public.progress_admin_view;
+
+create view public.progress_admin_view as
 select
     encode(digest(user_id::text, 'sha256'), 'hex') as learner_pseudonym,
     created_at,
@@ -196,36 +208,38 @@ select
     cardinality(completed_lessons) as completed_count,
     cardinality(weak_areas)       as weak_count,
     time_spent_seconds,
-    jsonb_object_keys_count(scores) as scored_lessons_count,
-    blob
+    jsonb_object_keys_count(scores) as scored_lessons_count
 from public.progress;
-
--- Helper to count keys in a jsonb object; the view above uses it.
--- (Postgres has no native jsonb length; this is the standard idiom.)
-create or replace function jsonb_object_keys_count(j jsonb)
-returns integer language sql immutable as $$
-    select count(*)::integer from jsonb_object_keys(j);
-$$;
+-- Dec 2026 review fix: `blob` removed from the view. It carried the verbatim
+-- per-learner scores/confidence JSON, undercutting the pseudonymization.
 
 -- Restrict reads of the admin view to users with a course_admin claim.
--- We check the JWT claim `role.course_admin` which Supabase lets you set via
--- the `raw_app_meta_data` column on auth.users (see docs/SUPABASE_SETUP.md).
+-- Dec 2026 review fix: Supabase surfaces raw_app_meta_data under the JWT's
+-- `app_metadata` claim; the top-level `role` claim is the DB role
+-- ("authenticated"), so the old path never matched.
 alter view public.progress_admin_view owner to postgres;
 drop policy if exists "progress_admin_view_select_admin" on public.progress_admin_view;
 create policy "progress_admin_view_select_admin"
     on public.progress_admin_view for select
     to authenticated
-    using ( coalesce((select auth.jwt() -> 'role' ->> 'course_admin')::boolean, false) = true );
+    using ( coalesce((select auth.jwt() -> 'app_metadata' -> 'role' ->> 'course_admin')::boolean, false) = true );
 
 -- -----------------------------------------------------------------------------
 -- 6. Optional: stored function for cohort pass-rate.
--- Exposes the % of distinct learners who passed a given lesson, scoped to
--- admins only. Available without exposing any per-learner row.
+-- Dec 2026 review fix: the claim check now actually lives INSIDE the function
+-- (the old comment promised it; the body had none, so anon callers got real
+-- aggregates). Non-admins get zero rows.
 -- -----------------------------------------------------------------------------
 create or replace function public.cohort_pass_rate(target_lesson text)
 returns table (lesson_id text, attempts integer, distinct_learners integer,
                 passed integer, pass_rate numeric)
 language sql security definer set search_path = public as $$
+    with caller as (
+        select coalesce(
+            (select auth.jwt() -> 'app_metadata' -> 'role' ->> 'course_admin')::boolean,
+            false
+        ) as is_admin
+    )
     select
         q.lesson_id,
         count(*)::integer as attempts,
@@ -234,8 +248,9 @@ language sql security definer set search_path = public as $$
         case when count(*) > 0
              then round(100.0 * count(*) filter (where q.passed) / count(*), 1)
              else 0 end as pass_rate
-    from public.quiz_attempts q
+    from public.quiz_attempts q cross join caller
     where q.lesson_id = target_lesson
+      and caller.is_admin
     group by q.lesson_id;
 $$;
 
