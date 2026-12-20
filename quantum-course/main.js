@@ -921,18 +921,44 @@ class QuantumCourse {
     }
     
     restartCourse() {
+        // Dec 2026 review fix: destructive + cloud-wide. Confirm first, and
+        // keep a recoverable backup of the previous blob.
+        var ok = window.confirm(
+            'Start over? This clears ALL progress on this device and in your cloud save. ' +
+            'A backup copy is kept in this browser (console: course.restoreBackup()).'
+        );
+        if (!ok) return;
+
+        try {
+            var prev = localStorage.getItem('quantumCourseProgress');
+            if (prev) localStorage.setItem('quantumCourseProgress_backup', prev);
+        } catch (e) { /* backup is best-effort */ }
+
         // Reset all progress
         this.completedLessons.clear();
         this.scores = {};
         this.weakAreas = [];
         this.timeSpent = 0;
         this.confidenceLevels = {};
-        
+
         // Save cleared progress
         this.saveProgress();
-        
+
         // Reload course
         location.reload();
+    }
+
+    // Escape hatch for the backup written by restartCourse().
+    restoreBackup() {
+        try {
+            var backup = localStorage.getItem('quantumCourseProgress_backup');
+            if (!backup) { console.log('No backup found.'); return; }
+            localStorage.setItem('quantumCourseProgress', backup);
+            console.log('Backup restored. Reloading...');
+            location.reload();
+        } catch (e) {
+            console.error('Restore failed:', e);
+        }
     }
     
     completeCourse() {
