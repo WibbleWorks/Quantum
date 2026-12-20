@@ -191,179 +191,201 @@ class QuantumAnimations {
     }
 }
 
-// Bloch Sphere Animation
+// Bloch Sphere — single-qubit playground (Dec 2026 review Phase 1).
+// Real complex statevector via QS core; gates move the arrow; measurement
+// uses Born probabilities; orthographic projection with depth shading.
 class BlochSphere {
     constructor(parent) {
         this.parent = parent;
-        this.angleX = 0;
-        this.angleY = 0;
-        this.showSuperposition = true;
-        this.showMeasurement = false;
-        this.stateVector = [1, 0]; // Start at |0⟩
-        this.measurementResult = null;
+        this.sv = [{ re: 1, im: 0 }, { re: 0, im: 0 }]; // |0>
+        this.lastMeasurement = null;
+        this.thetaSlider = null;
+        this.phiSlider = null;
     }
-    
+
     start(data) {
-        this.angleX = data.angleX || 0;
-        this.angleY = data.angleY || 0;
-        this.showSuperposition = data.showSuperposition !== false;
-        
-        // Add controls
-        this.parent.addControl('Rotate X', () => this.rotateX());
-        this.parent.addControl('Rotate Y', () => this.rotateY());
-        this.parent.addControl('Toggle Superposition', () => this.toggleSuperposition());
-        this.parent.addControl('Measure', () => this.measure());
-        this.parent.addControl('Reset', () => this.reset());
-        
+        var self = this;
+        this.sv = [{ re: 1, im: 0 }, { re: 0, im: 0 }];
+        this.lastMeasurement = null;
+
+        // Sliders set the state directly (theta/phi in degrees).
+        this.thetaSlider = this.parent.addSlider('\u03b8 (polar)', 0, 180, 0,
+            function (deg) { self.setStateAngles(deg, self.phiValue()); });
+        this.phiSlider = this.parent.addSlider('\u03c6 (azimuth)', 0, 360, 0,
+            function (deg) { self.setStateAngles(self.thetaValue(), deg); });
+
+        // Gate buttons apply real matrices — the state vector moves.
+        ['X', 'Y', 'Z', 'H', 'S', 'T'].forEach(function (g) {
+            self.parent.addControl(g, function () { self.applyGate(g); });
+        });
+        this.parent.addControl('Measure', function () { self.measure(); });
+        this.parent.addControl('Reset', function () { self.resetState(); });
+
+        this.syncSliders();
+        this.updateReadout();
         this.parent.renderFrame();
     }
-    
-    rotateX() {
-        this.angleX += Math.PI / 4;
+
+    thetaValue() { return this.thetaSlider ? parseFloat(this.thetaSlider.value) : 0; }
+    phiValue() { return this.phiSlider ? parseFloat(this.phiSlider.value) : 0; }
+
+    setStateAngles(thetaDeg, phiDeg) {
+        this.sv = QS.fromBloch(thetaDeg * Math.PI / 180, phiDeg * Math.PI / 180);
+        this.lastMeasurement = null;
+        this.syncSliders();
+        this.updateReadout();
+        this.parent.renderFrame();
     }
-    
-    rotateY() {
-        this.angleY += Math.PI / 4;
+
+    applyGate(name) {
+        this.sv = QS.apply1(this.sv, 1, QS.GATES[name], 0);
+        this.lastMeasurement = null;
+        this.syncSliders();
+        this.updateReadout();
+        this.parent.renderFrame();
     }
-    
-    toggleSuperposition() {
-        this.showSuperposition = !this.showSuperposition;
-    }
-    
+
     measure() {
-        this.showMeasurement = true;
-        // Simulate measurement
-        const prob0 = this.stateVector[0] * this.stateVector[0];
-        const prob1 = this.stateVector[1] * this.stateVector[1];
-        this.measurementResult = Math.random() < prob0 ? 0 : 1;
-        
-        // Collapse to measured state
-        if (this.measurementResult === 0) {
-            this.stateVector = [1, 0];
-        } else {
-            this.stateVector = [0, 1];
+        var m = QS.measure(this.sv);
+        this.sv = m.state;
+        this.lastMeasurement = m.outcome;
+        this.syncSliders();
+        this.updateReadout();
+        this.parent.renderFrame();
+    }
+
+    // Reset only resets state — it must NOT re-add controls/sliders
+    // (start() already built them; adding again would duplicate the UI).
+    resetState() {
+        this.sv = [{ re: 1, im: 0 }, { re: 0, im: 0 }];
+        this.lastMeasurement = null;
+        this.syncSliders();
+        this.updateReadout();
+        this.parent.renderFrame();
+    }
+
+    syncSliders() {
+        var ang = QS.blochAngles(this.sv);
+        if (this.thetaSlider) this.thetaSlider.value = (ang.theta * 180 / Math.PI).toFixed(1);
+        if (this.phiSlider) {
+            var phiDeg = ((ang.phi * 180 / Math.PI) % 360 + 360) % 360;
+            this.phiSlider.value = phiDeg.toFixed(1);
         }
     }
-    
-    reset() {
-        this.angleX = 0;
-        this.angleY = 0;
-        this.stateVector = [1, 0];
-        this.showMeasurement = false;
-        this.measurementResult = null;
+
+    updateReadout() {
+        var ang = QS.blochAngles(this.sv);
+        var p = QS.probs(this.sv);
+        var txt = '\u03b8=' + (ang.theta * 180 / Math.PI).toFixed(0) +
+                  '\u00b0  \u03c6=' + (ang.phi * 180 / Math.PI).toFixed(0) +
+                  '\u00b0   P(0)=' + (p[0] * 100).toFixed(1) + '%' +
+                  '   P(1)=' + (p[1] * 100).toFixed(1) + '%';
+        if (this.lastMeasurement !== null) {
+            txt += '   last measurement: |' + this.lastMeasurement + '\u27e9';
+        }
+        var el = document.getElementById('simReadout');
+        if (el) el.textContent = txt;
     }
-    
-    render(time) {
-        const ctx = this.parent.ctx;
-        const width = this.parent.canvas.width;
-        const height = this.parent.canvas.height;
-        const centerX = width / 2;
-        const centerY = height / 2;
-        const radius = Math.min(width, height) / 2.5;
-        
-        // Draw sphere
+
+    render() {
+        var ctx = this.parent.ctx;
+        var w = this.parent.canvas.width, h = this.parent.canvas.height;
+        var cx = w / 2, cy = h / 2;
+        var r = Math.min(w, h) / 2.6;
+        var TAU = 0.35; // fixed view tilt (~20 deg) so the equator reads as an ellipse
+
+        function project(x, y, z) {
+            var yr = y * Math.cos(TAU) - z * Math.sin(TAU);
+            var zr = y * Math.sin(TAU) + z * Math.cos(TAU);
+            return { sx: cx + x * r, sy: cy - yr * r, depth: zr };
+        }
+
+        // Sphere outline
         ctx.strokeStyle = '#475569';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
         ctx.stroke();
-        
-        // Draw axes
-        const axes = [
-            { name: 'X', color: '#ef4444', angle: this.angleX },
-            { name: 'Y', color: '#22c55e', angle: this.angleY },
-            { name: 'Z', color: '#3b82f6', angle: 0 }
+
+        // Great circles (equator + two meridians), depth-shaded
+        function drawGreatCircle(pointAt, color) {
+            var prev = null;
+            for (var i = 0; i <= 64; i++) {
+                var t = (i / 64) * Math.PI * 2;
+                var p = pointAt(t);
+                if (prev) {
+                    ctx.strokeStyle = color;
+                    ctx.globalAlpha = 0.18 + 0.6 * (((p.depth + prev.depth) / 2) + 1) / 2;
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    ctx.moveTo(prev.sx, prev.sy);
+                    ctx.lineTo(p.sx, p.sy);
+                    ctx.stroke();
+                }
+                prev = p;
+            }
+            ctx.globalAlpha = 1;
+        }
+        drawGreatCircle(function (t) { return project(Math.cos(t), Math.sin(t), 0); }, '#a855f7');
+        drawGreatCircle(function (t) { return project(0, Math.cos(t), Math.sin(t)); }, '#334155');
+        drawGreatCircle(function (t) { return project(Math.cos(t), 0, Math.sin(t)); }, '#334155');
+
+        // Axes
+        var axes = [
+            { name: 'X', color: '#ef4444', v: [1, 0, 0] },
+            { name: 'Y', color: '#22c55e', v: [0, 1, 0] },
+            { name: 'Z', color: '#3b82f6', v: [0, 0, 1] }
         ];
-        
-        axes.forEach(axis => {
+        ctx.font = '14px monospace';
+        ctx.textAlign = 'center';
+        axes.forEach(function (axis) {
+            var tip = project(axis.v[0] * 1.15, axis.v[1] * 1.15, axis.v[2] * 1.15);
             ctx.strokeStyle = axis.color;
-            ctx.lineWidth = 3;
+            ctx.lineWidth = 2;
             ctx.beginPath();
-            ctx.moveTo(centerX, centerY);
-            
-            let endX, endY;
-            if (axis.name === 'Z') {
-                endX = centerX;
-                endY = centerY - radius * 1.5;
-            } else {
-                endX = centerX + Math.cos(axis.angle) * radius * 1.2;
-                endY = centerY + Math.sin(axis.angle) * radius * 1.2;
-            }
-            
-            ctx.lineTo(endX, endY);
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(tip.sx, tip.sy);
             ctx.stroke();
-            
-            // Draw axis label
             ctx.fillStyle = axis.color;
-            ctx.font = '14px monospace';
-            ctx.textAlign = 'center';
-            ctx.fillText(axis.name, endX, endY - 10);
+            ctx.fillText(axis.name, tip.sx, tip.sy - 8);
         });
-        
-        // Draw state vector
-        if (this.stateVector) {
-            const theta = Math.acos(this.stateVector[0]);
-            const phi = Math.atan2(this.stateVector[1], this.stateVector[0]);
-            
-            const vecX = centerX + Math.sin(theta) * Math.cos(phi + this.angleX) * radius * 0.9;
-            const vecY = centerY + Math.sin(theta) * Math.sin(phi + this.angleY) * radius * 0.9;
-            
-            ctx.strokeStyle = '#f59e0b';
-            ctx.lineWidth = 4;
-            ctx.beginPath();
-            ctx.moveTo(centerX, centerY);
-            ctx.lineTo(vecX, vecY);
-            ctx.stroke();
-            
-            // Draw state label
-            ctx.fillStyle = '#f59e0b';
-            ctx.font = '16px monospace';
-            ctx.textAlign = 'center';
-            
-            if (this.showMeasurement && this.measurementResult !== null) {
-                ctx.fillText(this.measurementResult === 0 ? '|0⟩' : '|1⟩', vecX, vecY - 15);
-            } else if (this.showSuperposition) {
-                ctx.fillText('|ψ⟩', vecX, vecY - 15);
-            }
-        }
-        
-        // Draw |0> and |1> points
-        const zeroX = centerX;
-        const zeroY = centerY - radius;
-        const oneX = centerX;
-        const oneY = centerY + radius;
-        
+
+        // Poles
+        var p0 = project(0, 0, 1), p1 = project(0, 0, -1);
         ctx.fillStyle = '#22c55e';
-        ctx.beginPath();
-        ctx.arc(zeroX, zeroY, 6, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillText('|0⟩', zeroX, zeroY - 15);
-        
+        ctx.beginPath(); ctx.arc(p0.sx, p0.sy, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillText('|0\u27e9', p0.sx, p0.sy - 12);
         ctx.fillStyle = '#ef4444';
+        ctx.beginPath(); ctx.arc(p1.sx, p1.sy, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillText('|1\u27e9', p1.sx, p1.sy + 18);
+
+        // State arrow — derived from the REAL statevector
+        var ang = QS.blochAngles(this.sv);
+        var st = project(
+            Math.sin(ang.theta) * Math.cos(ang.phi),
+            Math.sin(ang.theta) * Math.sin(ang.phi),
+            Math.cos(ang.theta)
+        );
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 3.5;
         ctx.beginPath();
-        ctx.arc(oneX, oneY, 6, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillText('|1⟩', oneX, oneY + 15);
-        
-        // Draw equator (superposition states)
-        ctx.strokeStyle = '#a855f7';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(st.sx, st.sy);
         ctx.stroke();
-        
-        // Draw measurement indicators
-        if (this.showMeasurement) {
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
-            ctx.beginPath();
-            ctx.arc(centerX, centerY, radius * 1.2, 0, Math.PI * 2);
-            ctx.fill();
-            
-            ctx.fillStyle = '#fff';
-            ctx.font = '18px monospace';
-            ctx.textAlign = 'center';
-            ctx.fillText('MEASURING...', centerX, centerY);
-        }
+        // Arrowhead
+        var dx = st.sx - cx, dy = st.sy - cy;
+        var len = Math.sqrt(dx * dx + dy * dy) || 1;
+        var ux = dx / len, uy = dy / len;
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.moveTo(st.sx, st.sy);
+        ctx.lineTo(st.sx - 10 * ux + 5 * uy, st.sy - 10 * uy - 5 * ux);
+        ctx.lineTo(st.sx - 10 * ux - 5 * uy, st.sy - 10 * uy + 5 * ux);
+        ctx.closePath();
+        ctx.fill();
+        ctx.font = '15px monospace';
+        ctx.fillText(this.lastMeasurement !== null ? '|' + this.lastMeasurement + '\u27e9' : '|\u03c8\u27e9',
+            st.sx + 16, st.sy - 8);
     }
 }
 
