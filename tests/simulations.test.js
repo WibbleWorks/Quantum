@@ -28,6 +28,30 @@ test('H on |0> -> equal superposition; X on |0> -> |1>; Y on |0> -> i|1>', () =>
     near(re(sv[1]), 0); near(im(sv[1]), 1);
 });
 
+test('H on |1> -> (|0> - |1>)/sqrt2; H*H = I (second column must be ±)', () => {
+    const QS = sim();
+    const one = [{ re: 0, im: 0 }, { re: 1, im: 0 }];
+    const h1 = QS.apply1(one, 1, QS.GATES.H, 0);
+    near(re(h1[0]), Math.SQRT1_2); near(re(h1[1]), -Math.SQRT1_2);
+    // H is its own inverse on a generic state
+    const sv2 = QS.fromBloch(1.1, 0.3);
+    const back = QS.apply1(QS.apply1(sv2, 1, QS.GATES.H, 0), 1, QS.GATES.H, 0);
+    near(re(back[0]), re(sv2[0]), 1e-9); near(im(back[0]), im(sv2[0]), 1e-9);
+    near(re(back[1]), re(sv2[1]), 1e-9); near(im(back[1]), im(sv2[1]), 1e-9);
+    // H X H = Z: HXH|0> = |0>; HXH|1> = |1>
+    let z0 = QS.apply1(QS.zeros(1), 1, QS.GATES.H, 0);
+    z0 = QS.apply1(z0, 1, QS.GATES.X, 0);
+    z0 = QS.apply1(z0, 1, QS.GATES.H, 0);
+    near(re(z0[0]), 1); near(re(z0[1]), 0);
+});
+
+test('RX(pi/2)|0> = [1/sqrt2, -i/sqrt2]; RX matrix exact', () => {
+    const QS = sim();
+    const sv = QS.apply1(QS.zeros(1), 1, QS.GATES.RX(Math.PI / 2), 0);
+    near(re(sv[0]), Math.SQRT1_2); near(im(sv[0]), 0);
+    near(re(sv[1]), 0); near(im(sv[1]), -Math.SQRT1_2);
+});
+
 test('T on |+> = [1/sqrt2, e^{i pi/4}/sqrt2]', () => {
     const QS = sim();
     let sv = QS.apply1(QS.zeros(1), 1, QS.GATES.H, 0);

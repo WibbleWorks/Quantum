@@ -588,169 +588,279 @@ class DoubleSlit {
     }
 }
 
-// Quantum Circuit Animation
+// Quantum Circuit — true simulator (Dec 2026 review Phase 1).
+// Click a wire to select the target qubit; palette buttons add gates;
+// Run computes a real 2^n statevector (QS core) and draws Born-rule
+// probabilities. Noise slider applies a stochastic depolarizing channel
+// after each gate (pedagogical approximation, see quantum-sim.js).
 class QuantumCircuit {
     constructor(parent) {
         this.parent = parent;
-        this.numQubits = 3;
-        this.gates = [];
-        this.currentGate = 'H';
-        this.showMatrix = false;
+        this.nQubits = 2;
+        this.gates = [];        // {type, target} or {type, control, target} or {type:'M', q}
+        this.selected = 0;
+        this.sv = null;
+        this.probsOut = null;
+        this.noiseP = 0;
+        this.noiseSlider = null;
+        this._layout = null;
+        var self = this;
+        this._onClick = function (e) {
+            if (self.parent.animationType !== 'gate-simulator') return;
+            var rect = self.parent.canvas.getBoundingClientRect();
+            var scaleY = self.parent.canvas.height / (rect.height || 1);
+            var y = (e.clientY - rect.top) * scaleY;
+            var best = -1, bestDist = 1e9;
+            for (var i = 0; i < self.nQubits; i++) {
+                var d = Math.abs(y - self.wireY(i));
+                if (d < bestDist) { bestDist = d; best = i; }
+            }
+            if (best >= 0 && bestDist < 26) {
+                self.selected = best;
+                self.updateReadout();
+                self.parent.renderFrame();
+            }
+        };
+        if (this.parent.canvas) this.parent.canvas.addEventListener('click', this._onClick);
     }
-    
+
     start(data) {
-        this.numQubits = data.numQubits || 3;
-        this.gates = data.gates || [];
-        
-        // Add controls
-        this.parent.addControl('Add H Gate', () => this.addGate('H'));
-        this.parent.addControl('Add X Gate', () => this.addGate('X'));
-        this.parent.addControl('Add Z Gate', () => this.addGate('Z'));
-        this.parent.addControl('Add CNOT', () => this.addGate('CNOT'));
-        this.parent.addControl('Clear Circuit', () => this.clear());
-        this.parent.addControl('Show Matrix', () => this.toggleMatrix());
-        
+        this.nQubits = (data && data.qubits) || 2;
+        this.gates = [];
+        this.sv = QS.zeros(this.nQubits);
+        this.probsOut = null;
+        this.noiseP = 0;
+        this.selected = 0;
+
+        var self = this;
+        ['H', 'X', 'Y', 'Z', 'S', 'T'].forEach(function (g) {
+            self.parent.addControl(g, function () { self.addGate1(g); });
+        });
+        self.parent.addControl('CNOT', function () { self.addGate2('CNOT'); });
+        self.parent.addControl('CZ', function () { self.addGate2('CZ'); });
+        self.parent.addControl('SWAP', function () { self.addGate2('SWAP'); });
+        self.parent.addControl('Measure', function () { self.addMeasure(); });
+        this.noiseSlider = this.parent.addSlider('Noise p', 0, 0.2, 0, function (p) {
+            self.noiseP = p;
+            self.updateReadout();
+        });
+        this.parent.addControl('Run', function () { self.run(); });
+        this.parent.addControl('Clear', function () { self.clearCircuit(); });
+        this.parent.addControl('+ Qubit', function () { self.resize(1); });
+        this.parent.addControl('\u2212 Qubit', function () { self.resize(-1); });
+
+        this.updateReadout();
         this.parent.renderFrame();
     }
-    
-    addGate(type) {
-        this.gates.push({
-            type: type,
-            qubit: Math.floor(Math.random() * this.numQubits),
-            control: type === 'CNOT' ? Math.floor(Math.random() * this.numQubits) : null
-        });
-    }
-    
-    clear() {
+
+    // Clear the circuit WITHOUT rebuilding the control palette (calling
+    // start() from the Clear button would duplicate every control button).
+    clearCircuit() {
         this.gates = [];
+        this.sv = QS.zeros(this.nQubits);
+        this.probsOut = null;
+        this.noiseP = 0;
+        if (this.noiseSlider) this.noiseSlider.value = 0;
+        this.updateReadout();
+        this.parent.renderFrame();
     }
-    
-    toggleMatrix() {
-        this.showMatrix = !this.showMatrix;
+
+    wireY(i) {
+        var L = this._layout;
+        if (!L) return 0;
+        return L.wireTop + (i + 0.5) * (L.wireBottom - L.wireTop) / this.nQubits;
     }
-    
-    render(time) {
-        const ctx = this.parent.ctx;
-        const width = this.parent.canvas.width;
-        const height = this.parent.canvas.height;
-        
-        // Clear to dark
-        ctx.fillStyle = '#0d1117';
-        ctx.fillRect(0, 0, width, height);
-        
-        // Draw circuit wires
-        const wireHeight = height / this.numQubits;
-        
-        for (let i = 0; i < this.numQubits; i++) {
-            const y = i * wireHeight + wireHeight / 2;
-            
-            // Draw wire
-            ctx.strokeStyle = '#64748b';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(30, y);
-            ctx.lineTo(width - 30, y);
-            ctx.stroke();
-            
-            // Draw qubit label
-            ctx.fillStyle = '#94a3b8';
-            ctx.font = '12px monospace';
-            ctx.textAlign = 'right';
-            ctx.fillText(`|q${i}⟩`, 25, y + 4);
+
+    resize(delta) {
+        var n = Math.max(1, Math.min(4, this.nQubits + delta));
+        if (n === this.nQubits) return;
+        this.nQubits = n;
+        this.gates = this.gates.filter(function (g) {
+            var maxQ = g.type === 'M' ? g.q : Math.max(g.target, g.control === undefined || g.control === null ? -1 : g.control);
+            return maxQ < n;
+        });
+        this.selected = Math.min(this.selected, n - 1);
+        this.sv = QS.zeros(n);
+        this.probsOut = null;
+        this.updateReadout();
+        this.parent.renderFrame();
+    }
+
+    addGate1(g) {
+        this.gates.push({ type: g, target: this.selected });
+        this.updateReadout();
+        this.parent.renderFrame();
+    }
+
+    addGate2(g) {
+        if (this.nQubits < 2) {
+            this.updateReadout('Need \u2265 2 qubits for ' + g + ' (use + Qubit).');
+            return;
         }
-        
-        // Draw gates
-        let x = 100;
-        const gateWidth = 40;
-        const gateMargin = 20;
-        
-        for (const gate of this.gates) {
-            const y = gate.qubit * wireHeight + wireHeight / 2;
-            
-            // Draw gate box
-            ctx.fillStyle = this.getGateColor(gate.type);
-            ctx.beginPath();
-            ctx.roundRect(x, y - gateWidth / 2, gateWidth, gateWidth, 5);
-            ctx.fill();
-            
-            // Draw gate label
-            ctx.fillStyle = '#fff';
-            ctx.font = '12px monospace';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(gate.type, x + gateWidth / 2, y);
-            
-            // Draw control dot for CNOT
-            if (gate.type === 'CNOT' && gate.control !== null) {
-                const controlY = gate.control * wireHeight + wireHeight / 2;
-                ctx.fillStyle = '#22c55e';
-                ctx.beginPath();
-                ctx.arc(x + gateWidth / 2, controlY, 4, 0, Math.PI * 2);
-                ctx.fill();
-                
-                // Draw connecting line
-                ctx.strokeStyle = '#22c55e';
-                ctx.lineWidth = 1;
-                ctx.beginPath();
-                ctx.moveTo(x + gateWidth / 2, controlY);
-                ctx.lineTo(x + gateWidth / 2, y - gateWidth / 2);
-                ctx.stroke();
+        var control = this.selected === 0 ? 1 : 0; // control = the other wire, for a sane default
+        this.gates.push({ type: g, control: control, target: this.selected });
+        this.updateReadout(g + ' added: control q' + control + ' \u2192 target q' + this.selected +
+            ' (gates apply in insertion order left-to-right).');
+        this.parent.renderFrame();
+    }
+
+    addMeasure() {
+        this.gates.push({ type: 'M', q: this.selected });
+        this.updateReadout();
+        this.parent.renderFrame();
+    }
+
+    run() {
+        var sv = QS.zeros(this.nQubits);
+        var rng = Math.random;
+        for (var s = 0; s < this.gates.length; s++) {
+            var step = this.gates[s];
+            if (step.type === 'M') {
+                var m = QS.measure(sv, rng);
+                sv = m.state;
+                step.result = m.outcome;
+            } else if (step.control !== undefined && step.control !== null) {
+                sv = QS.apply2(sv, this.nQubits, QS.GATE4[step.type], step.control, step.target);
+            } else {
+                sv = QS.apply1(sv, this.nQubits, QS.GATES[step.type], step.target);
             }
-            
-            x += gateWidth + gateMargin;
+            if (this.noiseP > 0) sv = QS.applyNoise(sv, this.nQubits, this.noiseP, rng);
         }
-        
-        // Draw measurement at end
-        x = width - 80;
-        for (let i = 0; i < this.numQubits; i++) {
-            const y = i * wireHeight + wireHeight / 2;
-            
-            ctx.strokeStyle = '#f59e0b';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.arc(x, y, 8, 0, Math.PI * 2);
-            ctx.stroke();
-            
-            ctx.fillStyle = '#f59e0b';
-            ctx.font = '10px monospace';
-            ctx.textAlign = 'center';
-            ctx.fillText('M', x, y + 4);
-        }
-        
-        // Draw matrix if showing
-        if (this.showMatrix && this.gates.length > 0) {
-            this.drawMatrix(width, height);
-        }
+        this.sv = sv;
+        this.probsOut = QS.probs(sv);
+        this.updateReadout();
+        this.parent.renderFrame();
     }
-    
-    getGateColor(type) {
-        switch (type) {
-            case 'H': return '#a855f7';
-            case 'X': return '#ef4444';
-            case 'Y': return '#f59e0b';
-            case 'Z': return '#22c55e';
-            case 'CNOT': return '#3b82f6';
-            default: return '#6366f1';
+
+    updateReadout(msg) {
+        var el = document.getElementById('simReadout');
+        if (!el) return;
+        if (msg) { el.textContent = msg; return; }
+        var parts = [this.nQubits + ' qubits, ' + this.gates.length + ' ops, target q' + this.selected +
+            ' (click a wire to retarget)'];
+        if (this.probsOut) {
+            var n = this.nQubits;
+            var top = this.probsOut
+                .map(function (p, k) { return { k: k, p: p }; })
+                .sort(function (a, b) { return b.p - a.p; })
+                .slice(0, 3)
+                .map(function (e) {
+                    return '|' + e.k.toString(2).padStart(n, '0') + '\u27e9:' + (e.p * 100).toFixed(1) + '%';
+                });
+            parts.push('top outcomes ' + top.join(' '));
         }
+        if (this.noiseP > 0) parts.push('noise p=' + this.noiseP.toFixed(2));
+        el.textContent = parts.join('  |  ');
     }
-    
-    drawMatrix(width, height) {
-        const ctx = this.parent.ctx;
-        const gates = this.gates;
-        
-        // Simple matrix display
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
-        ctx.fillRect(width / 2 - 100, height / 2 - 50, 200, 100);
-        
-        ctx.strokeStyle = '#6366f1';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(width / 2 - 100, height / 2 - 50, 200, 100);
-        
+
+    drawTargetBox(ctx, x, y, label, fill) {
+        ctx.fillStyle = fill || '#6366f1';
+        ctx.fillRect(x - 14, y - 14, 28, 28);
         ctx.fillStyle = '#fff';
-        ctx.font = '14px monospace';
+        ctx.font = 'bold 13px monospace';
         ctx.textAlign = 'center';
-        ctx.fillText(`Gate: ${gates[0]?.type || 'None'}`, width / 2, height / 2 - 20);
-        ctx.fillText('Matrix:', width / 2, height / 2 + 10);
+        ctx.fillText(label, x, y + 5);
+    }
+
+    drawMeasureSymbol(ctx, x, y) {
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(x, y, 13, Math.PI, 2 * Math.PI);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + 11, y - 11);
+        ctx.stroke();
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '10px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('M', x, y + 24);
+    }
+
+    render() {
+        var ctx = this.parent.ctx;
+        var w = this.parent.canvas.width, h = this.parent.canvas.height;
+        ctx.fillStyle = '#0d1117';
+        ctx.fillRect(0, 0, w, h);
+
+        var leftPad = 46, rightPad = 20;
+        var wireTop = 30, wireBottom = h * 0.52;
+        this._layout = { wireTop: wireTop, wireBottom: wireBottom };
+        var n = this.nQubits;
+        var self = this;
+
+        function wy(i) { return wireTop + (i + 0.5) * (wireBottom - wireTop) / n; }
+
+        // Wires
+        ctx.font = '13px monospace';
+        for (var i = 0; i < n; i++) {
+            var y = wy(i);
+            ctx.strokeStyle = (i === self.selected) ? '#f59e0b' : '#475569';
+            ctx.lineWidth = (i === self.selected) ? 3 : 2;
+            ctx.beginPath();
+            ctx.moveTo(leftPad, y);
+            ctx.lineTo(w - rightPad, y);
+            ctx.stroke();
+            ctx.fillStyle = (i === self.selected) ? '#f59e0b' : '#94a3b8';
+            ctx.textAlign = 'left';
+            ctx.fillText('q' + i, 8, y + 4);
+        }
+
+        // Gates, spaced by insertion order
+        var gateX0 = leftPad + 34, gateX1 = w - rightPad - 34;
+        var slotW = this.gates.length ? (gateX1 - gateX0) / this.gates.length : 0;
+        for (var g = 0; g < this.gates.length; g++) {
+            var gate = this.gates[g];
+            var gx = gateX0 + slotW * (g + 0.5);
+            if (gate.type === 'M') {
+                this.drawMeasureSymbol(ctx, gx, wy(gate.q));
+            } else if (gate.control !== undefined && gate.control !== null && gate.control !== gate.target) {
+                var yc = wy(gate.control), yt = wy(gate.target);
+                ctx.fillStyle = '#e2e8f0';
+                ctx.beginPath(); ctx.arc(gx, yc, 5, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = '#e2e8f0';
+                ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.moveTo(gx, yc); ctx.lineTo(gx, yt); ctx.stroke();
+                var isX = gate.type === 'CNOT';
+                this.drawTargetBox(ctx, gx, yt, isX ? '\u2295' : gate.type,
+                    isX ? '#6366f1' : '#8b5cf6');
+            } else {
+                this.drawTargetBox(ctx, gx, wy(gate.target), gate.type);
+            }
+        }
+
+        // Probability chart
+        if (this.probsOut) {
+            var chartTop = wireBottom + 46, chartH = h - chartTop - 34;
+            var dim = this.probsOut.length;
+            var slot = (w - leftPad - rightPad) / dim;
+            var barW = Math.min(44, slot - 8);
+            ctx.font = '11px monospace';
+            for (var k = 0; k < dim; k++) {
+                var bh = this.probsOut[k] * chartH;
+                var bx = leftPad + k * slot + (slot - barW) / 2;
+                ctx.fillStyle = 'rgba(34, 197, 94, 0.8)';
+                ctx.fillRect(bx, chartTop + chartH - bh, barW, bh);
+                ctx.fillStyle = '#94a3b8';
+                ctx.textAlign = 'center';
+                ctx.fillText('|' + k.toString(2).padStart(n, '0') + '\u27e9', bx + barW / 2, chartTop + chartH + 15);
+                if (this.probsOut[k] > 0.005) {
+                    ctx.fillStyle = '#e2e8f0';
+                    ctx.fillText((this.probsOut[k] * 100).toFixed(1) + '%', bx + barW / 2, chartTop + chartH - bh - 4);
+                }
+            }
+            ctx.fillStyle = '#64748b';
+            ctx.textAlign = 'left';
+            ctx.fillText('measurement probabilities' +
+                (this.noiseP > 0 ? '  (stochastic depolarizing noise p=' + this.noiseP.toFixed(2) + ')' : ''),
+                leftPad, chartTop - 10);
+        } else {
+            ctx.fillStyle = '#64748b';
+            ctx.font = '12px monospace';
+            ctx.textAlign = 'left';
+            ctx.fillText('add gates, then press Run', leftPad, wireBottom + 40);
+        }
     }
 }
 

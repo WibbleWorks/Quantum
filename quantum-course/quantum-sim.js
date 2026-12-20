@@ -32,12 +32,13 @@
         X: [[c(0), c(1)], [c(1), c(0)]],
         Y: [[c(0), c(0, -1)], [c(0, 1), c(0)]],
         Z: [[c(1), c(0)], [c(0), c(-1)]],
-        H: [[c(Math.SQRT1_2), c(0)], [c(Math.SQRT1_2), c(0)]],
+        H: [[c(Math.SQRT1_2), c(Math.SQRT1_2)], [c(Math.SQRT1_2), c(-Math.SQRT1_2)]],
         S: [[c(1), c(0)], [c(0), c(0, 1)]],
         T: [[c(1), c(0)], [c(0), { re: Math.SQRT1_2, im: Math.SQRT1_2 }]],
         RX: function (t) {
             var cs = Math.cos(t / 2), sn = Math.sin(t / 2);
-            return [[{ re: cs, im: 0 }, c(0, -sn)], [c(0, sn), { re: cs, im: 0 }]];
+            // RX(t) = cos(t/2) I - i sin(t/2) X  (both off-diagonals -i sin)
+            return [[{ re: cs, im: 0 }, c(0, -sn)], [c(0, -sn), { re: cs, im: 0 }]];
         },
         RY: function (t) {
             var cs = Math.cos(t / 2), sn = Math.sin(t / 2);
