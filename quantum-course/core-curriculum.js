@@ -195,7 +195,7 @@
                     <li>CNOT|10\u27e9 = <strong>|11\u27e9</strong> &nbsp; (control = 1, target flips 0\u21921)</li>\
                     <li>CNOT|11\u27e9 = <strong>|01\u27e9</strong> &nbsp; (control = 1, target flips 1\u21920)</li>\
                 </ul>\
-                <p>The first bit (control) is always preserved; the second bit (target) is XOR\u2019d with the first. This is why CNOT is also written <em>CNOT(control, target) = |c\u27e9\u27e8c| \u2297 I + |1\u27e9\u27e81| \u2297 X</em>.</p>\
+                <p>The first bit (control) is always preserved; the second bit (target) is XOR\u2019d with the first. This is why CNOT is also written <em>CNOT(control, target) = |0\u27e9\u27e80| \u2297 I + |1\u27e9\u27e81| \u2297 X</em>.</p>\
             </div>\
             \
             <div class="lesson-section">\
@@ -217,7 +217,8 @@
             <div class="lesson-section">\
                 <h3>\uD83D\uDD11 Controlled-U and the Toffoli gate</h3>\
                 <p>CNOT generalises to <strong>controlled-U</strong>: apply single-qubit unitary U to the target only when the control is |1\u27e9. The matrix is block-diagonal: <em>I \u2297 |0\u27e9\u27e80|  +  U \u2297 |1\u27e9\u27e81|</em>.</p>\
-                <p>A <strong>Toffoli</strong> gate is a doubly-controlled-NOT (CCNOT): flip the target only when both controls are |1\u27e9. It acts on 3 qubits (8\u00d78 matrix). The Toffoli gate is <strong>universal for classical reversible computation</strong> \u2014 any classical circuit can be built from Toffoli gates alone, which is why it is central to discussions of reversible computing and to quantum error correction.</p>\
+                <p>There is one more two-qubit gate you will meet constantly: <strong>CZ</strong> (controlled-Z), the diagonal matrix diag(1, 1, 1, \u22121). It is symmetric in control and target, and it is the <em>native</em> entangling gate of superconducting hardware \u2014 CNOT is just H on the target between two CZs: CNOT = (I\u2297H)\u00b7CZ\u00b7(I\u2297H).</p>\
+                <p>A <strong>Toffoli</strong> gate is a doubly-controlled-NOT (CCNOT): flip the target only when both controls are |1\u27e9. It acts on 3 qubits (8\u00d78 matrix). Its action: |110\u27e9 \u2192 |111\u27e9 and |111\u27e9 \u2192 |110\u27e9; every other basis state is unchanged (identity). It is the classical AND/NAND gate made reversible. The Toffoli gate is <strong>universal for classical reversible computation</strong> \u2014 any classical circuit can be built from Toffoli gates alone, which is why it is central to discussions of reversible computing and to quantum error correction. Toffoli (CCX) is the workhorse of fault-tolerant arithmetic \u2014 magic-state injection in error-corrected quantum computers is built on it (see the Fault Tolerance module).</p>\
             </div>\
             \
             <div class="lesson-section">\
@@ -416,9 +417,9 @@
                 <h3>\uD83D\uDCDA Circuit diagram notation</h3>\
                 <p>A quantum circuit is read left-to-right as <strong>time</strong> progresses. Each horizontal line is a <strong>wire</strong> = one qubit. Boxes on a wire are single-qubit gates; vertical connectors between wires are multi-qubit gates (e.g. CNOT drawn as a line from a control dot \u201c\u2022\u201d to a target \u201c\u2295\u201d).</p>\
                 <pre style="background: var(--code-bg); padding: 1rem; border-radius: 4px; font-family: monospace; overflow-x: auto;">\
-q0: \u2500\u2500[H]\u2500\u2500\u2500\u2022\u2500\u2500\u2500[M]\u2500\
-q1: \u2500\u2500\u2500\u2500\u2500\u2500\u2295\u2500\u2500\u2500[M]\u2500\
-    \u2500\u2500\u2500\u2500\u2500\u2570\u2500\u2500\u2572\u2500\u2500\u2500\
+q0: \u2500\u2500[H]\u2500\u2500\u2500\u2500\u2500\u2500\u2022\u2500\u2500\u2500[M]\u2500\
+               \u2502\
+q1: \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2295\u2500\u2500\u2500[M]\u2500\
                 </pre>\
                 <p>This is the Bell-state circuit: H on q0, then CNOT(q0\u2192q1), then measure both. Time flows left-to-right; vertical bars show coupling between wires.</p>\
             </div>\
@@ -527,7 +528,7 @@ q1: \u2500\u2500\u2500\u2500\u2500\u2500\u2295\u2500\u2500\u2500[M]\u2500\
                         { text: "H \u00b7 H = X", isCorrect: false },
                         { text: "H \u00b7 Z \u00b7 H = Z", isCorrect: false }
                     ],
-                    explanation: "H kick flips between X and Z bases, so H\u00b7X\u00b7H = Z (and dually H\u00b7Z\u00b7H = X). H\u00b7H = I, not X. This identity is the basis of the Grover diffusion operator and surface-code syndrome extraction.",
+                    explanation: "H conjugation flips between X and Z bases, so H\u00b7X\u00b7H = Z (and dually H\u00b7Z\u00b7H = X). H\u00b7H = I, not X. This identity is the basis of the Grover diffusion operator and surface-code syndrome extraction.",
                     difficulty: 2,
                     concept: "Circuit Identities"
                 }, 
@@ -642,15 +643,15 @@ q1: \u2500\u2500\u2500\u2500\u2500\u2500\u2295\u2500\u2500\u2500[M]\u2500\
         content: '\
             <div class="lesson-section">\
                 <h3>\uD83D\uDD11 What you\u2019ll build in this lesson</h3>\
-                <p>You\u2019ll create the four Bell states by hand, see why an entangled state is fundamentally different from a classical correlation, and understand the Bell/CHSH inequality that proves quantum mechanics cannot be reproduced by any local hidden-variable theory. This is the conceptual backbone cited by the societal-impact (L18) and quantum-cryptography lesson material.</p>\
+                <p>You\u2019ll create the four Bell states by hand, see why an entangled state is fundamentally different from a classical correlation, and understand the Bell/CHSH inequality that proves quantum mechanics cannot be reproduced by any local hidden-variable theory. This is the conceptual backbone cited by the societal-impact (L18) post-quantum-cryptography section.</p>\
             </div>\
             \
             <div class="lesson-section">\
                 <h3>\uD83D\uDFAF What entanglement is \u2014 and isn\u2019t</h3>\
-                <p>A two-qubit state is <strong>entangled</strong> if it cannot be written as a tensor product (something)\u2297(something) \u2014 i.e. it is not <em>separable</em>. Equivalently, its density matrix has non-zero off-diagonal blocks in a product basis.</p>\
+                <p>A two-qubit state is <strong>entangled</strong> if it cannot be written as a tensor product (something)\u2297(something) \u2014 i.e. it is not <em>separable</em>. Equivalently: a pure state is entangled if and only if it cannot be written as a tensor product of single-qubit states (its Schmidt rank is greater than 1).</p>\
                 <p>Compare:</p>\
                 <ul>\
-                    <li><strong>Separable:</strong> |00\u27e9\u27e800| / 2 = (|0\u27e9\u27e80| / \u221a2) \u2297 (|0\u27e9\u27e80| / \u221a2) \u2014 a classical coin flip, no entanglement.</li>\
+                    <li><strong>Separable (mixed):</strong> A classical coin flip over |00\u27e9 and |11\u27e9 is the MIXTURE \u00bd(|00\u27e9\u27e800| + |11\u27e9\u27e811|) \u2014 not a pure product state, and not |\u03c8\u27e9\u27e8\u03c8| of any single state. A separable PURE state like |00\u27e9 has density matrix |00\u27e9\u27e800| (trace 1), no entanglement.</li>\
                     <li><strong>Entangled:</strong> |\u03a6\u207a\u27e9 = (|00\u27e9+|11\u27e9)/\u221a2 \u2014 cannot be factored. Measuring one qubit instantaneously fixes the other\u2019s statistics.</li>\
                 </ul>\
             </div>\
@@ -670,7 +671,7 @@ q1: \u2500\u2500\u2500\u2500\u2500\u2500\u2295\u2500\u2500\u2500[M]\u2500\
             <div class="lesson-section">\
                 <h3>\uD83E\uDC80 Worked example: measuring an entangled pair</h3>\
                 <p>Take |\u03a6\u207a\u27e9 = (|00\u27e9+|11\u27e9)/\u221a2. Measure q0 in the Z basis: 0 with probability 1/2, 1 with probability 1/2. <em>Conditioned</em> on q0 = 0, q1 is certainly 0; conditioned on q0 = 1, q1 is certainly 1. The outcomes are perfectly correlated \u2014 joint distribution is (1/2, 0, 0, 1/2) for (00,01,10,11).</p>\
-                <p>Now measure both in the <strong>X</strong> basis {|+\u27e9, |\u2212\u27e9}. Because |\u03a6\u207a\u27e9 is also a superposition of |++\u27e9 and |\u2212\u2212\u27e9, the X-basis outcomes are also perfectly correlated. A classical mixture of |00\u27e9 and |11\u27e9 would NOT show X-basis correlations \u2014 this is the loophole Bell exploited.</p>\
+                <p>Now measure both in the <strong>X</strong> basis {|+\u27e9, |\u2212\u27e9}. Because |\u03a6\u207a\u27e9 is also a superposition of |++\u27e9 and |\u2212\u2212\u27e9, the X-basis outcomes are also perfectly correlated. A classical mixture of |00\u27e9 and |11\u27e9 would NOT show X-basis correlations \u2014 this is the correlation Bell exploited.</p>\
             </div>\
             \
             <div class="lesson-section">\
@@ -718,7 +719,7 @@ q1: \u2500\u2500\u2500\u2500\u2500\u2500\u2295\u2500\u2500\u2500[M]\u2500\
                     type: "multiple-choice",
                     question: "Which of the following states is entangled (not separable)?",
                     options: [
-                        { text: "|00\u27e9\u27e800| / 2 = mixed state of |00\u27e9 and |11\u27e9 with 50% each", isCorrect: false },
+                        { text: "\u00bd(|00\u27e9\u27e800| + |11\u27e9\u27e811|) \u2014 a 50/50 classical mixture of |00\u27e9 and |11\u27e9 (separable, not entangled)", isCorrect: false },
                         { text: "(|00\u27e9 + |11\u27e9) / \u221a2", isCorrect: true },
                         { text: "|+\u27e9 \u2297 |0\u27e9 = (|00\u27e9 + |10\u27e9) / \u221a2", isCorrect: false },
                         { text: "|1\u27e9 \u2297 |1\u27e9 = |11\u27e9", isCorrect: false }
@@ -788,7 +789,7 @@ q1: \u2500\u2500\u2500\u2500\u2500\u2500\u2295\u2500\u2500\u2500[M]\u2500\
                     type: "multiple-choice",
                     question: "What was Einstein\u2019s objection ( jointly with Podolsky and Rosen) to entanglement, and what resolved it?",
                     options: [
-                        { text: "EPR argued entanglement was impossible; resolved by Bell\u2019s theorem in 1964 and loophole-free experiments in 2015", isCorrect: true },
+                        { text: "EPR accepted the perfect correlations but argued quantum mechanics was incomplete \u2014 local hidden variables must exist", isCorrect: true },
                         { text: "EPR argued entanglement was too powerful; resolved by no-cloning", isCorrect: false },
                         { text: "EPR argued Bell states violate unitarity; resolved by the no-signalling theorem", isCorrect: false },
                         { text: "EPR argued entanglement enables FTL signalling; resolved by Aspect\u2019s 2015 experiment", isCorrect: false }
@@ -880,7 +881,7 @@ q1: \u2500\u2500\u2500\u2500\u2500\u2500\u2295\u2500\u2500\u2500[M]\u2500\
         content: '\
             <div class="lesson-section">\
                 <h3>\uD83D\uDD11 What you\u2019ll build in this lesson</h3>\
-                <p>You\u2019ll understand why quantum speedups come from <strong>interference</strong> (not \u201cchecking all answers at once\u201d), trace the Deutsch-Jozsa algorithm end-to-end, and see how Grover\u2019s search amplifies the right answer via the oracle-plus-diffusion pair you\u2019ll implement in Qiskit (L9) and Cirq (L10). This is the bridge from \u201ccircuit literacy\u201d (L6) to \u201cactual algorithm design.\u201d</p>\
+                <p>You\u2019ll understand why quantum speedups come from <strong>interference</strong> (not \u201cchecking all answers at once\u201d), trace the Deutsch-Jozsa algorithm end-to-end, and see how Grover\u2019s search amplifies the right answer via the oracle-plus-diffusion pair you\u2019ll see implemented in Cirq (L10). This is the bridge from \u201ccircuit literacy\u201d (L6) to \u201cactual algorithm design.\u201d</p>\
             </div>\
             \
             <div class="lesson-section">\
@@ -929,7 +930,7 @@ q1: \u2500\u2500\u2500\u2500\u2500\u2500\u2295\u2500\u2500\u2500[M]\u2500\
             <div class="lesson-section">\
                 <h3>\uD83D\uDD03 The diffusion operator, demystified</h3>\
                 <p>The diffusion operator D = 2|s\u27e9\u27e8s| \u2212 I is reflection about |s\u27e9. Concretely, in the computational basis it equals H^{\u2297n} \u00b7 (2|0\u27e9^{\u2297n}\u27e80|^{\u2297n} \u2212 I) \u00b7 H^{\u2297n}, and the middle reflection can be built as X^{\u2297n} \u00b7 (multi-controlled-Z) \u00b7 X^{\u2297n}. For n=2 this is exactly the H-H \u00b7 X-X \u00b7 CZ \u00b7 X-X \u00b7 H-H pattern you\u2019ll see in the Cirq lesson\u2019s Grover example (L10).</p>\
-                <p>Each iteration: oracle marks the target, diffusion \u201cboosts the marked amplitude by reflecting the state back toward the target.\u201d After ~\u03c0/4 \u00b7 \u221aN/4 steps, the rotation overshoots \u2014 more iterations make the success probability <em>oscillate</em>. So Grover is <em>not</em> \u201cmore iterations = better.\u201d You must stop near \u221aN iterations.</p>\
+                <p>Each iteration: oracle marks the target, diffusion \u201cboosts the marked amplitude by reflecting the state back toward the target.\u201d After ~(\u03c0/4) \u00b7 \u221aN steps, the rotation overshoots \u2014 more iterations make the success probability <em>oscillate</em>. So Grover is <em>not</em> \u201cmore iterations = better.\u201d You must stop near \u221aN iterations.</p>\
             </div>\
             \
             <div class="lesson-section">\
