@@ -188,26 +188,35 @@ class QuantumCourse {
                 return;  // not signed in -> local cache is the truth; no merge
             }
             const cloud = await window.quantumAuth.loadProgressFromCloud();
-            if (cloud && cloud.completedLessons) {
-                // Simple merge rule: prefer cloud (it's authoritative across
-                // devices). If the learner's most-recent quiz pass was on
-                // this device, this OVERWRITES local with cloud. For more
-                // elaborate merge-on-conflict logic, add an `updated_at` in
-                // localStorage and union per-lesson scores across both.
-                this.completedLessons = new Set(cloud.completedLessons || []);
-                this.scores = cloud.scores || {};
-                this.weakAreas = cloud.weakAreas || [];
-                this.timeSpent = cloud.timeSpent || 0;
-                this.confidenceLevels = cloud.confidenceLevels || {};
+            if (cloud) {
+                // Dec 2026 review fix: merge instead of overwrite. The signup
+                // trigger auto-creates an EMPTY cloud row; the old code treated
+                // any truthy completedLessons (including []) as authoritative
+                // and wiped real local progress on first sign-in. Merge rule
+                // lives in progress-merge.js (unit-tested).
+                var localBlob = {
+                    completedLessons: Array.from(this.completedLessons),
+                    scores: this.scores,
+                    weakAreas: this.weakAreas,
+                    timeSpent: this.timeSpent,
+                    confidenceLevels: this.confidenceLevels
+                };
+                var merged = (typeof window.mergeProgress === 'function')
+                    ? window.mergeProgress(localBlob, cloud)
+                    : localBlob;
+                this.completedLessons = new Set(merged.completedLessons || []);
+                this.scores = merged.scores || {};
+                this.weakAreas = merged.weakAreas || [];
+                this.timeSpent = merged.timeSpent || 0;
+                this.confidenceLevels = merged.confidenceLevels || {};
 
-                // Write-through so localStorage catches up; next offline
-                // launch picks up where the cloud session left off.
+                // Write-through so localStorage catches up.
                 this._writeLocalStorage();
 
                 // Refresh the visible surfaces (nav check-marks, sidebar counts).
                 this.updateNavigation();
                 this.updateProgress();
-                console.log('Progress merged from cloud:', { completed: cloud.completedLessons.length });
+                console.log('Progress merged from cloud:', { completed: this.completedLessons.size });
             }
         } catch (e) {
             console.warn('Cloud progress load failed; using local cache.', e);
