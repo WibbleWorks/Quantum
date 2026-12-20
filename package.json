@@ -1,0 +1,9 @@
+{
+  "name": "quantum-course",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Quantum Computing Mastery course — test harness (zero dependencies)",
+  "scripts": {
+    "test": "node --test tests/"
+  }
+}
