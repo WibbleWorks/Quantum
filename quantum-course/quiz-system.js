@@ -630,13 +630,12 @@ class QuizSystem {
         // Add buttons
         // Phase 4: include a "Re-quiz weak areas" button WHEN there are weak
         // concepts to retest. Otherwise (perfect score) just Try Again + Continue.
-        var weakConceptsJSON = JSON.stringify(this.weakConcepts.map(w => w.concept));
         var hasWeak = this.weakConcepts && this.weakConcepts.length > 0;
         html += `
             <div style="display: flex; gap: 1rem; margin-top: 1rem; flex-wrap: wrap;">
                 <button class="btn-secondary" onclick="quizSystem.restartQuiz()">Try Again (full)</button>
                 ${hasWeak ? `<button class="btn-primary" onclick="quizSystem.startRequizWeakAreas()">Re-quiz weak areas (${this.weakConcepts.length})</button>` : ''}
-                <button class="btn-primary" onclick="quizSystem.continueLearning(${percentage}, ${weakConceptsJSON})">
+                <button class="btn-primary" data-action="continue-learning">
                     Continue Learning
                 </button>
             </div>
@@ -649,6 +648,17 @@ class QuizSystem {
         }
 
         this.quizContainer.innerHTML = html;
+
+        // Dec 2026 review fix: the old inline onclick embedded JSON with double
+        // quotes inside a double-quoted attribute -> SyntaxError whenever weak
+        // areas existed. data-action + addEventListener instead. (this.lastPercentage
+        // is set in endQuiz; weakConcepts is instance state.)
+        var continueBtn = this.quizContainer.querySelector('[data-action="continue-learning"]');
+        if (continueBtn) {
+            continueBtn.addEventListener('click', () => {
+                this.continueLearning(this.lastPercentage, this.weakConcepts.map(w => w.concept));
+            });
+        }
 
         // Update course stats
         this.updateCourseStats(percentage, this.weakConcepts.map(w => w.concept));
