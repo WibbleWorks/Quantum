@@ -44,6 +44,9 @@ class QuantumAnimations {
             const container = this.canvas.parentElement;
             this.canvas.width = container.clientWidth;
             this.canvas.height = container.clientHeight || 400;
+            // Resizing clears the canvas; redraw so reduced-motion mode
+            // (which has no rAF loop) does not stay blank until the next click.
+            if (this.isAnimating) this.renderFrame();
         }
     }
     
@@ -70,7 +73,11 @@ class QuantumAnimations {
                 this.doubleSlit.start(data);
                 break;
             case 'gate-simulator':
+            case 'quantum-circuit':
                 this.quantumCircuit.start(data);
+                break;
+            case 'comparison-chart':
+                this.renderFrame();
                 break;
             default:
                 this.renderFrame();
@@ -104,7 +111,11 @@ class QuantumAnimations {
                 this.doubleSlit.render(this.time);
                 break;
             case 'gate-simulator':
+            case 'quantum-circuit':
                 this.quantumCircuit.render(this.time);
+                break;
+            case 'comparison-chart':
+                this.drawComparisonChart();
                 break;
             default:
                 this.drawDefault();
@@ -120,6 +131,46 @@ class QuantumAnimations {
         }
     }
     
+    // Minimal static chart for the Cloud Quantum Computing lesson's
+    // "comparison-chart" animation (Dec 2026 review fix: previously unrouted).
+    drawComparisonChart() {
+        var ctx = this.ctx;
+        var w = this.canvas.width, h = this.canvas.height;
+        ctx.fillStyle = '#0d1117';
+        ctx.fillRect(0, 0, w, h);
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = 'bold 15px monospace';
+        ctx.fillText('Cloud quantum comparison', 16, 28);
+        var rows = [
+            ['IBM Quantum', 'gate / superconducting', 'Qiskit ecosystem; logical-qubit roadmap'],
+            ['Google Quantum AI', 'gate / superconducting', 'Willow QEC + research demos'],
+            ['IonQ', 'gate / trapped-ion', 'all-to-all connectivity'],
+            ['Quantinuum', 'gate / trapped-ion', 'Helios logical qubits'],
+            ['Amazon Braket', 'multi-provider', 'one SDK across vendors (SV1 simulator)'],
+            ['D-Wave', 'annealing', 'QUBO / Ising optimization']
+        ];
+        ctx.font = '12px monospace';
+        for (var i = 0; i < rows.length; i++) {
+            var y = 58 + i * 24;
+            var baseline = 112 + i * 54;
+            y = baseline;
+            ctx.fillStyle = '#6366f1';
+            ctx.fillRect(16, y - 14, 6, 16);
+            ctx.fillStyle = '#e2e8f0';
+            ctx.fillText(rows[i][0], 30, y);
+            ctx.fillStyle = '#94a3b8';
+            ctx.fillText(rows[i][1], 150, y);
+            ctx.fillStyle = '#64748b';
+            ctx.font = '11px monospace';
+            ctx.fillText(rows[i][2], 30, y + 14);
+            ctx.font = '12px monospace';
+        }
+        ctx.fillStyle = '#64748b';
+        ctx.font = '11px monospace';
+        ctx.fillText('lineups + qubit counts change \u2014 verify provider docs', 16, h - 12);
+    }
+
     drawDefault() {
         // Default quantum animation
         const centerX = this.canvas.width / 2;
@@ -619,7 +670,7 @@ class QuantumCircuit {
         this._layout = null;
         var self = this;
         this._onClick = function (e) {
-            if (self.parent.animationType !== 'gate-simulator') return;
+            if (self.parent.animationType !== 'gate-simulator' && self.parent.animationType !== 'quantum-circuit') return;
             var rect = self.parent.canvas.getBoundingClientRect();
             var scaleY = self.parent.canvas.height / (rect.height || 1);
             var y = (e.clientY - rect.top) * scaleY;

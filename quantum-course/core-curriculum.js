@@ -218,7 +218,7 @@
                 <h3>\uD83D\uDD11 Controlled-U and the Toffoli gate</h3>\
                 <p>CNOT generalises to <strong>controlled-U</strong>: apply single-qubit unitary U to the target only when the control is |1\u27e9. The matrix is block-diagonal: <em>I \u2297 |0\u27e9\u27e80|  +  U \u2297 |1\u27e9\u27e81|</em>.</p>\
                 <p>There is one more two-qubit gate you will meet constantly: <strong>CZ</strong> (controlled-Z), the diagonal matrix diag(1, 1, 1, \u22121). It is symmetric in control and target, and it is the <em>native</em> entangling gate of superconducting hardware \u2014 CNOT is just H on the target between two CZs: CNOT = (I\u2297H)\u00b7CZ\u00b7(I\u2297H).</p>\
-                <p>A <strong>Toffoli</strong> gate is a doubly-controlled-NOT (CCNOT): flip the target only when both controls are |1\u27e9. It acts on 3 qubits (8\u00d78 matrix). Its action: |110\u27e9 \u2192 |111\u27e9 and |111\u27e9 \u2192 |110\u27e9; every other basis state is unchanged (identity). It is the classical AND/NAND gate made reversible. The Toffoli gate is <strong>universal for classical reversible computation</strong> \u2014 any classical circuit can be built from Toffoli gates alone, which is why it is central to discussions of reversible computing and to quantum error correction. Toffoli (CCX) is the workhorse of fault-tolerant arithmetic \u2014 magic-state injection in error-corrected quantum computers is built on it (see the Fault Tolerance module).</p>\
+                <p>A <strong>Toffoli</strong> gate is a doubly-controlled-NOT (CCNOT): flip the target only when both controls are |1\u27e9. It acts on 3 qubits (8\u00d78 matrix). Its action: |110\u27e9 \u2192 |111\u27e9 and |111\u27e9 \u2192 |110\u27e9; every other basis state is unchanged (identity). It is the classical AND/NAND gate made reversible. The Toffoli gate is <strong>universal for classical reversible computation</strong> \u2014 any classical circuit can be built from Toffoli gates alone, which is why it is central to discussions of reversible computing and to quantum error correction. Toffoli (CCX) is the workhorse of fault-tolerant arithmetic: it is built from non-Clifford (T / magic) states, and magic-state resource costs dominate error-corrected designs (see L11).</p>\
             </div>\
             \
             <div class="lesson-section">\
@@ -417,8 +417,8 @@
                 <h3>\uD83D\uDCDA Circuit diagram notation</h3>\
                 <p>A quantum circuit is read left-to-right as <strong>time</strong> progresses. Each horizontal line is a <strong>wire</strong> = one qubit. Boxes on a wire are single-qubit gates; vertical connectors between wires are multi-qubit gates (e.g. CNOT drawn as a line from a control dot \u201c\u2022\u201d to a target \u201c\u2295\u201d).</p>\
                 <pre style="background: var(--code-bg); padding: 1rem; border-radius: 4px; font-family: monospace; overflow-x: auto;">\
-q0: \u2500\u2500[H]\u2500\u2500\u2500\u2500\u2500\u2500\u2022\u2500\u2500\u2500[M]\u2500\
-               \u2502\
+q0: \u2500\u2500[H]\u2500\u2500\u2500\u2500\u2500\u2500\u2022\u2500\u2500\u2500[M]\u2500\n\
+               \u2502\n\
 q1: \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2295\u2500\u2500\u2500[M]\u2500\
                 </pre>\
                 <p>This is the Bell-state circuit: H on q0, then CNOT(q0\u2192q1), then measure both. Time flows left-to-right; vertical bars show coupling between wires.</p>\

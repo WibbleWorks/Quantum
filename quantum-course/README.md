@@ -194,7 +194,7 @@ confidence = max(0, min(100, confidence))
 
 - **Local Storage**: All progress is saved in browser localStorage
 - **Lesson Completion**: Marks lessons as complete when quizzes are passed
-- **Score History**: Tracks scores for each quiz attempt
+- **Score History**: Tracks the latest per-lesson score locally (and appends quiz attempts to the cloud audit trail when signed in)
 - **Time Tracking**: Records total time spent learning
 - **Activity Log**: Logs all learning activities
 
@@ -415,14 +415,14 @@ Please maintain attribution to the original creators.
 Planned features for future versions:
 
 1. **More interactive visualizations** and practice labs
-3. **Community Features**: Share progress and compete on leaderboards
-4. **Certification**: Earn certificates for completion
-5. **Multi-language Support**: Translations to other languages
-6. **Mobile App**: Native mobile applications
-7. **VR/AR**: Virtual reality quantum visualizations
-8. **Instructor cohort UI**: an auth-gated admin page on top of the existing cohort view/function
+2. **Community Features**: Share progress and compete on leaderboards
+3. **Certification**: Earn certificates for completion
+4. **Multi-language Support**: Translations to other languages
+5. **Mobile App**: Native mobile applications
+6. **VR/AR**: Virtual reality quantum visualizations
+7. **Instructor cohort UI**: an auth-gated admin page on top of the existing cohort view/function
 
-*Already shipped: 26 lessons with 260 quiz questions, ~100 code examples (Qiskit, Cirq, PennyLane, TFQ, Braket), real Bloch/double-slit/circuit simulations, a simulated interactive lab, export/import, optional cloud sync, Lighthouse-100 accessibility pass.*
+*Already shipped: 26 lessons with 260 quiz questions, ~100 code examples (Qiskit, Cirq, PennyLane, TFQ, Braket — several are being rebuilt against current APIs; see lesson banners), real Bloch/double-slit/circuit simulations, a simulated interactive lab, export/import, optional cloud sync, Lighthouse-100 accessibility pass.*
 
 ## 📞 Support
 

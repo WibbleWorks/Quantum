@@ -46,5 +46,100 @@
         };
     }
 
+    // Course progress percent. The denominator is ALL lessons in the course
+    // (not only currently-unlocked ones) so the header bar cannot hit 100%
+    // while most of the course is still locked (Dec 2026 review §2a).
+    function computeProgressPercent(courseData, completedLessons) {
+        var total = 0, done = 0, seen = {};
+        var order = ['beginner', 'intermediate', 'advanced', 'expert', 'phd'];
+        order.forEach(function (key) {
+            var lv = courseData && courseData.levels && courseData.levels[key];
+            if (!lv || !lv.lessons) return;
+            Object.keys(lv.lessons).forEach(function (id) {
+                if (seen[id]) return;
+                seen[id] = true;
+                total++;
+                if (completedLessons && completedLessons.has(id)) done++;
+            });
+        });
+        return { total: total, completed: done, percent: total > 0 ? (done / total) * 100 : 0 };
+    }
+
+    function _cloudReady(auth) {
+        return !!(auth &&
+            typeof auth.isConfigured === 'function' && auth.isConfigured() &&
+            typeof auth.isSignedIn === 'function' && auth.isSignedIn() &&
+            typeof auth.saveProgressToCloud === 'function');
+    }
+
+    // Destructive reset flow. Writes the cleared blob locally immediately,
+    // keeps the previous blob as a backup, and only reloads AFTER the cloud
+    // upsert settles — otherwise page navigation cancels the in-flight save
+    // and the old cloud row resurrects on the next load (Dec 2026 review).
+    function resetProgressFlow(opts) {
+        opts = opts || {};
+        var storage = opts.storage;
+        var reload = typeof opts.reload === 'function' ? opts.reload : function () {};
+        if (typeof opts.confirmFn === 'function' && !opts.confirmFn(
+            'Start over? This clears ALL progress on this device and in your cloud save. ' +
+            'A backup copy is kept in this browser (console: course.restoreBackup()).')) {
+            return Promise.resolve(false);
+        }
+        try {
+            var prev = storage.getItem('quantumCourseProgress');
+            if (prev) storage.setItem('quantumCourseProgress_backup', prev);
+        } catch (e) { /* backup is best-effort */ }
+        var cleared = {
+            completedLessons: [], scores: {}, weakAreas: [], timeSpent: 0, confidenceLevels: {}
+        };
+        try {
+            storage.setItem('quantumCourseProgress', JSON.stringify(cleared));
+        } catch (e) { /* local write best-effort */ }
+        if (typeof opts.onCleared === 'function') opts.onCleared(cleared);
+
+        function done() {
+            try { reload(); } catch (e) { /* ignore */ }
+            return true;
+        }
+        if (_cloudReady(opts.auth)) {
+            return Promise.resolve(opts.auth.saveProgressToCloud(cleared)).then(done, function (e) {
+                console.warn('Cloud reset save failed; local copy cleared.', e);
+                return done();
+            });
+        }
+        return Promise.resolve(done());
+    }
+
+    // Restore the backup blob locally and push it back to the cloud (if signed
+    // in), reloading only after the cloud save settles.
+    function restoreProgressFlow(opts) {
+        opts = opts || {};
+        var storage = opts.storage;
+        var reload = typeof opts.reload === 'function' ? opts.reload : function () {};
+        var backup = null;
+        try { backup = storage.getItem('quantumCourseProgress_backup'); } catch (e) { /* ignore */ }
+        if (!backup) return Promise.resolve(false);
+        try { storage.setItem('quantumCourseProgress', backup); } catch (e) { /* ignore */ }
+
+        function done() {
+            try { reload(); } catch (e) { /* ignore */ }
+            return true;
+        }
+        if (_cloudReady(opts.auth)) {
+            var blob = null;
+            try { blob = JSON.parse(backup); } catch (e) { /* ignore */ }
+            if (blob) {
+                return Promise.resolve(opts.auth.saveProgressToCloud(blob)).then(done, function (e) {
+                    console.warn('Cloud restore save failed; local backup restored.', e);
+                    return done();
+                });
+            }
+        }
+        return Promise.resolve(done());
+    }
+
     global.mergeProgress = mergeProgress;
+    global.computeProgressPercent = computeProgressPercent;
+    global.resetProgressFlow = resetProgressFlow;
+    global.restoreProgressFlow = restoreProgressFlow;
 })(typeof window !== 'undefined' ? window : this);

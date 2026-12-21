@@ -689,32 +689,14 @@ class QuantumCourse {
     updateProgress() {
         if (!this.progressFill || !this.progressText) return;
         
-        // Calculate total progress
-        let totalLessons = 0;
-        let completedLessons = 0;
-        
-        const levelOrder = ['beginner', 'intermediate', 'advanced', 'expert', 'phd'];
-        
-        for (const levelKey of levelOrder) {
-            const level = this.courseData.levels[levelKey];
-            if (!level || !level.lessons) continue;
-            
-            for (const [lessonId, lesson] of Object.entries(level.lessons)) {
-                // Count only unlocked lessons
-                const isUnlocked = lesson.prerequisites.length === 0 || 
-                    lesson.prerequisites.every(prereq => this.completedLessons.has(prereq));
-                
-                if (isUnlocked) {
-                    totalLessons++;
-                }
-                
-                if (this.completedLessons.has(lessonId)) {
-                    completedLessons++;
-                }
-            }
-        }
-        
-        const progress = totalLessons > 0 ? (completedLessons / totalLessons) * 100 : 0;
+        // Calculate total progress over ALL lessons (not only unlocked ones —
+        // the old denominator let the bar hit 100% while most of the course
+        // was still locked; Dec 2026 review §2a).
+        const prog = (typeof window.computeProgressPercent === 'function')
+            ? window.computeProgressPercent(this.courseData, this.completedLessons)
+            : { total: 0, completed: this.completedLessons.size, percent: 0 };
+        const completedLessons = prog.completed;
+        const progress = Math.min(100, prog.percent);
         
         this.progressFill.style.width = `${progress}%`;
         
@@ -940,35 +922,57 @@ class QuantumCourse {
     }
     
     restartCourse() {
-        // Dec 2026 review fix: destructive + cloud-wide. Confirm first, and
-        // keep a recoverable backup of the previous blob.
+        // Dec 2026 review fix: destructive + cloud-wide. Confirm first, keep a
+        // recoverable backup, and wait for the cloud upsert to settle before
+        // reloading (page navigation used to cancel the in-flight save and the
+        // old cloud row came back on the next load).
+        var self = this;
+        if (typeof window.resetProgressFlow === 'function') {
+            return window.resetProgressFlow({
+                storage: localStorage,
+                auth: window.quantumAuth,
+                confirmFn: function (msg) { return window.confirm(msg); },
+                reload: function () { location.reload(); },
+                onCleared: function () {
+                    self.completedLessons = new Set();
+                    self.scores = {};
+                    self.weakAreas = [];
+                    self.timeSpent = 0;
+                    self.confidenceLevels = {};
+                }
+            });
+        }
+        // Fallback (progress-merge.js not loaded): old guarded local reset.
         var ok = window.confirm(
             'Start over? This clears ALL progress on this device and in your cloud save. ' +
             'A backup copy is kept in this browser (console: course.restoreBackup()).'
         );
         if (!ok) return;
-
         try {
             var prev = localStorage.getItem('quantumCourseProgress');
             if (prev) localStorage.setItem('quantumCourseProgress_backup', prev);
         } catch (e) { /* backup is best-effort */ }
-
-        // Reset all progress
         this.completedLessons.clear();
         this.scores = {};
         this.weakAreas = [];
         this.timeSpent = 0;
         this.confidenceLevels = {};
-
-        // Save cleared progress
         this.saveProgress();
-
-        // Reload course
         location.reload();
     }
 
     // Escape hatch for the backup written by restartCourse().
     restoreBackup() {
+        if (typeof window.restoreProgressFlow === 'function') {
+            return window.restoreProgressFlow({
+                storage: localStorage,
+                auth: window.quantumAuth,
+                reload: function () { location.reload(); }
+            }).then(function (ok) {
+                console.log(ok ? 'Backup restored. Reloading...' : 'No backup found.');
+                return ok;
+            });
+        }
         try {
             var backup = localStorage.getItem('quantumCourseProgress_backup');
             if (!backup) { console.log('No backup found.'); return; }

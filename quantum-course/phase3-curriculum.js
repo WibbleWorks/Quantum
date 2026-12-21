@@ -569,7 +569,7 @@
             ),
             '<div class="lesson-section">',
             '<h3>\uD83D\uDD52 2026 status: below threshold on three modalities</h3>',
-            '<p><strong>2026 status (verified 2026-12):</strong> below-threshold operation has been demonstrated on three hardware modalities \u2014 superconducting (Google Willow, Dec 2024), neutral-atom (Harvard/MIT/QuEra, Nov 2025, Nature-confirmed), and again superconducting at another lab (USTC, Dec 2025). Quantinuum\u2019s Helios reached 99.9995% logical fidelity (Oct 2026, distance-7 colour code; ~5 errors per million operations) with error suppression improving ~12\u00d7 per code-distance step. Google demonstrated magic-state cultivation at 99.99% T-state fidelity (Oct 2026). IBM\u2019s roadmap targets the Starling fault-tolerant system (~200 logical qubits) in 2029; Quantinuum targets Sol (2027) and Apollo (2029). The question has shifted from \u201cdoes error correction work?\u201d to \u201chow cheaply can it run?\u201d</p>',
+            '<p><strong>2026 status (verified 2026-12):</strong> below-threshold operation has been demonstrated in three independent experiments across two hardware modalities \u2014 superconducting (Google Willow, Dec 2024), neutral-atom (Harvard/MIT/QuEra, Nov 2025, Nature-confirmed), and superconducting at another lab (USTC, Dec 2025). Quantinuum\u2019s Helios reached 99.9995% logical fidelity (Oct 2026, distance-7 colour code; ~5 errors per million operations) with error suppression improving ~12\u00d7 per code-distance step. Google demonstrated magic-state cultivation at 99.99% T-state fidelity (Oct 2026). IBM\u2019s roadmap targets the Starling fault-tolerant system (~200 logical qubits) in 2029; Quantinuum targets Sol (2027) and Apollo (2029). The question has shifted from \u201cdoes error correction work?\u201d to \u201chow cheaply can it run?\u201d</p>',
             '</div>',
 
             '<div class="lesson-section">',
@@ -674,7 +674,7 @@
                         { text: "The minimum number of shots needed to estimate errors", isCorrect: false },
                         { text: "The maximum logical error rate achievable by the code", isCorrect: false }
                     ],
-                    explanation: "The threshold is the physical error rate that separates \u201cmore qubits help\u201d (p < \u03b8) from \u201cmore qubits hurt\u201d (p > \u03b8). For the surface code, \u03b8 \u2248 1% per two-qubit gate. Below-threshold operation is now demonstrated on three hardware modalities (Google Willow, Dec 2024; Harvard/MIT/QuEra neutral atoms, Nov 2025; USTC, Dec 2025), and Quantinuum\u2019s Helios reached 99.9995% logical fidelity (Oct 2026). The open challenge is scale: making this work for Shor / chemistry / useful algorithms.",
+                    explanation: "The threshold is the physical error rate that separates \u201cmore qubits help\u201d (p < \u03b8) from \u201cmore qubits hurt\u201d (p > \u03b8). For the surface code, \u03b8 \u2248 1% per two-qubit gate. Below-threshold operation has now been demonstrated in three independent experiments across two modalities (Google Willow, Dec 2024; Harvard/MIT/QuEra neutral atoms, Nov 2025; USTC, Dec 2025), and Quantinuum\u2019s Helios reached 99.9995% logical fidelity (Oct 2026). The open challenge is scale: making this work for Shor / chemistry / useful algorithms.",
                     difficulty: 4,
                     concept: "Error Threshold"
                 },
@@ -1227,14 +1227,14 @@
 
             workedExampleBox(
                 'Fibonacci anyons encode a qubit',
-            '<p>Fibonacci anyons (one of the simplest non-Abelian anyon models) have fusion rule \u03c4 \u00d7 \u03c4 = 1 + \u03c4 (a \u03c4 anyon fuses with another \u03c4 to produce either a 1 or another \u03c4). Three \u03c4 anyons with total charge 1 span a 2-dimensional fusion space \u2014 a qubit. Braiding the three anyons implements SU(2) gates on this qubit, but braiding only three \u03c4 anyons is not known to be universal: universality via braiding requires four or more \u03c4 anyons (Freedman et al.; Bravyi). With four or more \u03c4 anyons, braids are dense in SU(2^n) so the model is computationally universal \u2014 unlike the simpler Ising anyons which need a non-topological "magic" gate to be universal.</p>',
+            '<p>Fibonacci anyons (one of the simplest non-Abelian anyon models) have fusion rule \u03c4 \u00d7 \u03c4 = 1 + \u03c4 (a \u03c4 anyon fuses with another \u03c4 to produce either a 1 or another \u03c4). Three \u03c4 anyons with total charge 1 span a 2-dimensional fusion space \u2014 a qubit. Braiding the three anyons implements SU(2) gates on this qubit: for three Fibonacci \u03c4 anyons the braid group is dense in SU(2) (Freedman, Larsen, Wang), giving universal single-qubit gates. Universal multi-qubit computation requires more anyons (the braid image scales to SU(2^n) for larger encoding spaces) \u2014 unlike the simpler Ising anyons which need a non-topological "magic" gate to be universal.</p>',
             ),
 
             '<div class="lesson-section">',
             '<h3>\uD83E\uDDF5 Majorana zero modes: today\u2019s hardware bet</h3>',
             '<p>In 1D topological superconductors, Majorana zero modes (MZMs) sit at wire ends and obey non-Abelian statistics. They are the most experimentally-studied anyon candidate: Microsoft\u2019s topological-qubit program targets MZM-based qubits. Status as of mid-2020s:</p>',
             '<ul>',
-            '<li><strong>Microsoft Majorana 1 (Feb 2025):</strong> Microsoft announced a topological qubit prototype using MZMs in InAs/Al nanowires. NOTE: the announcement was met with open skepticism in the physics community (editorials in Science and Nature questioned whether the data evidences Majorana zero modes; calls for retractions of associated papers followed), and as of late 2026 <strong>no peer-reviewed demonstration of a working topological qubit exists</strong>. Treat the MZM path as promising-but-contested \u2014 the 2017\u20132022 retraction history above is the pattern to watch.</li>',
+            '<li><strong>Microsoft Majorana 1 (Feb 2025):</strong> Microsoft announced a topological qubit prototype using MZMs in InAs/Al nanowires. NOTE: the announcement was met with open skepticism in the physics community (editorials in Science and Nature questioned whether the data evidences Majorana zero modes; calls for retractions of associated papers followed), and as of late 2026 <strong>no peer-reviewed demonstration of a working topological qubit exists</strong>. Treat the MZM path as promising-but-contested \u2014 the 2017\u20132022 retraction history below is the pattern to watch.</li>',
             '<li><strong>Caveats:</strong> the experimental signals are subtle; multiple retractions and contested interpretations over 2017-2022; the field is still at the "convincing-anyon" stage, not yet "useful-anyon."</li>',
             '</ul>',
             '</div>',
@@ -1298,12 +1298,12 @@
                     type: "multiple-choice",
                     question: "In the Fibonacci anyon model, three \u03c4 anyons with total charge 1 span a 2D fusion space. What does that mean computationally?",
                     options: [
-                        { text: "The two-dimensional fusion space IS a qubit; braiding three anyons acts as gates on that one qubit, and with four or more Fibonacci anyons braiding is universal for quantum computation", isCorrect: true },
+                        { text: "The two-dimensional fusion space IS a qubit; braiding three Fibonacci anyons gives universal single-qubit gates (braids dense in SU(2)), and more anyons are needed for multi-qubit universal computation", isCorrect: true },
                         { text: "Fibonacci anyons cannot be used for computation; they are only of mathematical interest", isCorrect: false },
                         { text: "Three \u03c4 anyons span a 0-dimensional (impossible-to-measure) space", isCorrect: false },
                         { text: "The braid always just multiplies by a scalar phase \u2014 not a true unitary", isCorrect: false }
                     ],
-                    explanation: "The Fibonacci fusion rule \u03c4 \u00d7 \u03c4 = 1 + \u03c4 means two \u03c4\u2019s fuse to either \u201cvacuum 1\u201d or \u201canother \u03c4\u201d. With three \u03c4 anyons pinned to total charge 1, the consistent-fusion ways give a 2-dimensional space \u2014 a qubit \u2014 and braiding the three implements topologically protected gates on this one qubit. Braiding only three \u03c4 anyons is not known to be universal; universality requires four or more \u03c4 anyons (Freedman et al.; Bravyi), where braids are dense in SU(2^n).",
+                    explanation: "The Fibonacci fusion rule \u03c4 \u00d7 \u03c4 = 1 + \u03c4 means two \u03c4\u2019s fuse to either \u201cvacuum 1\u201d or \u201canother \u03c4\u201d. With three \u03c4 anyons pinned to total charge 1, the consistent-fusion ways give a 2-dimensional space \u2014 a qubit \u2014 and braiding the three implements topologically protected gates on this one qubit \u2014 for three Fibonacci \u03c4 anyons the braid group is dense in SU(2) (Freedman, Larsen, Wang), giving universal single-qubit gates. Universal multi-qubit computation requires more anyons (the braid image scales to SU(2^n)). Unlike Ising anyons, no non-topological \u201cmagic\u201d gate is needed.",
                     difficulty: 3,
                     concept: "Fusion Rules"
                 },
@@ -1453,7 +1453,7 @@
             '<div class="math-display">',
             '<p>|\u03b3,\u03b2\u27e9 = \u220f_{j=1}^{p} e^{-i\u03b2_j H_M} e^{-i\u03b3_j H_C} |+...+\u27e9</p>',
             '</div>',
-            '<p>with <em>H_C</em> the cost Hamiltonian (encodes the objective), <em>H_M</em> the mixer (transverse-field X\u2297n, ensures ergodicity), and 2p classical parameters (\u03b3_j, \u03b2_j) optimised greedily. For p = 1 on regular graphs, Farhi, Goldstone and Gutmann proved an approximation-ratio guarantee (better than the trivial 1/2 bound for some graph families); the tight \u22650.6924 bound for 3-regular graphs is due to Bittel & Kliesch (2017). No unconditional quantum-classical separation of this kind is known: MaxCut on degree-2 graphs (unions of cycles) is exactly solvable classically in polynomial time, and the classic Goemans\u2013Williamson algorithm already achieves 0.878 for general MaxCut. For p \u2192 \u221e, QAOA recovers the adiabatic path (deep QAOA simulates AQC); for finite p, it is a shallow variational algorithm that fits NISQ budgets.</p>',
+            '<p>with <em>H_C</em> the cost Hamiltonian (encodes the objective), <em>H_M</em> the mixer (transverse-field X\u2297n, ensures ergodicity), and 2p classical parameters (\u03b3_j, \u03b2_j) optimised greedily. For p = 1 on regular graphs, Farhi, Goldstone and Gutmann proved an approximation-ratio guarantee (better than the trivial 1/2 bound for some graph families); the \u22650.6924 guarantee for 3-regular graphs is due to Farhi, Goldstone & Gutmann (2014). No unconditional quantum-classical separation of this kind is known: MaxCut on degree-2 graphs (unions of cycles) is exactly solvable classically in polynomial time, and the classic Goemans\u2013Williamson algorithm already achieves 0.878 for general MaxCut. For p \u2192 \u221e, QAOA recovers the adiabatic path (deep QAOA simulates AQC); for finite p, it is a shallow variational algorithm that fits NISQ budgets.</p>',
             '</div>',
 
             workedExampleBox(
@@ -1543,12 +1543,12 @@
                     type: "multiple-choice",
                     question: "QAOA with depth p=1 on MaxCut has which provable property?",
                     options: [
-                        { text: "It has an approximation-ratio guarantee for regular graphs (Farhi\u2013Goldstone\u2013Gutmann); the \u22650.6924 guarantee for 3-regular graphs is Bittel & Kliesch (2017) \u2014 no classical separation is implied", isCorrect: true },
+                        { text: "It has an approximation-ratio guarantee for regular graphs (Farhi\u2013Goldstone\u2013Gutmann); the \u22650.6924 guarantee for 3-regular graphs is Farhi\u2013Goldstone\u2013Gutmann (2014) \u2014 no classical separation is implied", isCorrect: true },
                         { text: "QAOA at p=1 solves MaxCut exactly on any graph, faster than any classical algorithm", isCorrect: false },
                         { text: "QAOA at p=1 cannot beat random guessing on any graph", isCorrect: false },
                         { text: "It proves a quantum-classical separation because degree-2 MaxCut is hard classically", isCorrect: false }
                     ],
-                    explanation: "Farhi, Goldstone, Gutmann (2014) showed p=1 QAOA gives an approximation-ratio guarantee on regular graphs (better than the trivial 1/2 bound for some families); the tight \u22650.6924 bound for 3-regular graphs is Bittel & Kliesch (2017). MaxCut on degree-2 graphs (unions of cycles) is exactly solvable classically in polynomial time, and Goemans\u2013Williamson achieves 0.878 for general MaxCut \u2014 no unconditional quantum-classical separation of this kind is known.",
+                    explanation: "Farhi, Goldstone, Gutmann (2014) showed p=1 QAOA gives an approximation-ratio guarantee on regular graphs (better than the trivial 1/2 bound for some families); the \u22650.6924 guarantee for 3-regular graphs is Farhi, Goldstone & Gutmann (2014). MaxCut on degree-2 graphs (unions of cycles) is exactly solvable classically in polynomial time, and Goemans\u2013Williamson achieves 0.878 for general MaxCut \u2014 no unconditional quantum-classical separation of this kind is known.",
                     difficulty: 4,
                     concept: "Variational Algorithms"
                 },

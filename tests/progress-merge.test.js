@@ -40,6 +40,18 @@ test('merge: null cloud returns local; null local returns cloud', () => {
     assert.deepStrictEqual(mergeIn(ctx, null, blob(['z'])).completedLessons, ['z']);
 });
 
+test('progress percent: denominator is ALL lessons, not only currently unlocked ones', () => {
+    const ctx = ctxWithMerge();
+    const data = { levels: {
+        beginner: { lessons: { a: { prerequisites: [] } } },
+        advanced: { lessons: { b: { prerequisites: ['not_done'] }, c: { prerequisites: [] } } }
+    } };
+    const r = ctx.window.computeProgressPercent(data, new Set(['a']));
+    assert.strictEqual(r.total, 3);
+    assert.strictEqual(r.completed, 1);
+    assert.ok(Math.abs(r.percent - 33.3333333) < 0.001, 'percent=' + r.percent);
+});
+
 test('merge: timeSpent and confidenceLevels take max', () => {
     const ctx = ctxWithMerge();
     const local = { ...blob(['a']), timeSpent: 100, confidenceLevels: { x: 40 } };

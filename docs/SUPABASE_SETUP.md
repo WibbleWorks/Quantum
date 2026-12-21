@@ -73,13 +73,17 @@ By default, *every* signed-in learner (including you) sees only their own row: t
    (Supabase exposes `raw_app_meta_data` under the `app_metadata` claim — NOT the
    top-level `role` claim, which is the database role).
 2. Sign out + sign back in (so the JWT refreshes with the new claim).
-3. Verify: sign in via the course UI (the request must carry the signed-in user's
-   JWT — the bare anon key is not enough), then in a client or SQL editor with that
-   session:
+3. Verify: sign in via the course UI and call the view/function **from that client
+   session** (the request must carry the signed-in user's JWT — the bare anon key
+   is not enough, and the Supabase SQL editor does not carry a user JWT, so
+   `auth.jwt()` there is `{}` and the admin view correctly returns zero rows):
    ```sql
-   select * from public.progress_admin_view;   -- now visible to the admin user
+   select * from public.progress_admin_view;   -- visible only to the admin user; rows filtered by app_metadata.role.course_admin
    select * from public.cohort_pass_rate('quantum_mechanics_intro'); -- aggregates for admins, zero rows for non-admins
    ```
+   To test the SQL directly without the browser, set request.jwt.claims in psql:
+   `select set_config('request.jwt.claims', '{"sub":"<uuid>","role":"authenticated","app_metadata":{"role":{"course_admin":true}}}', true);`
+   (with a matching `auth.jwt()` stub read by your Supabase project).
 
 The claim persists across sessions. To revoke, set `course_admin` back to `'false'::jsonb` for that row.
 

@@ -200,6 +200,11 @@ $$;
 -- and CREATE OR REPLACE VIEW cannot remove columns on an existing view.
 drop view if exists public.progress_admin_view;
 
+-- Dec 2026 review fix (2nd pass): PostgreSQL row-level policies cannot be
+-- created on a VIEW ("... is not a table") — doing so aborted this script
+-- before cohort_pass_rate was defined. Filter the rows inside the view using
+-- the caller's JWT claim instead, and make grants explicit so anon has no
+-- access at all.
 create view public.progress_admin_view as
 select
     encode(digest(user_id::text, 'sha256'), 'hex') as learner_pseudonym,
@@ -209,20 +214,19 @@ select
     cardinality(weak_areas)       as weak_count,
     time_spent_seconds,
     jsonb_object_keys_count(scores) as scored_lessons_count
-from public.progress;
+from public.progress
+where coalesce((select auth.jwt() -> 'app_metadata' -> 'role' ->> 'course_admin')::boolean, false) = true;
 -- Dec 2026 review fix: `blob` removed from the view. It carried the verbatim
 -- per-learner scores/confidence JSON, undercutting the pseudonymization.
+--
+-- Supabase surfaces raw_app_meta_data under the JWT's `app_metadata` claim;
+-- the top-level `role` claim is the DB role ("authenticated"). The view runs
+-- with the owner's rights, so the WHERE clause (not a table policy) is what
+-- restricts which rows a caller can see.
 
--- Restrict reads of the admin view to users with a course_admin claim.
--- Dec 2026 review fix: Supabase surfaces raw_app_meta_data under the JWT's
--- `app_metadata` claim; the top-level `role` claim is the DB role
--- ("authenticated"), so the old path never matched.
 alter view public.progress_admin_view owner to postgres;
-drop policy if exists "progress_admin_view_select_admin" on public.progress_admin_view;
-create policy "progress_admin_view_select_admin"
-    on public.progress_admin_view for select
-    to authenticated
-    using ( coalesce((select auth.jwt() -> 'app_metadata' -> 'role' ->> 'course_admin')::boolean, false) = true );
+revoke all on public.progress_admin_view from anon, authenticated;
+grant select on public.progress_admin_view to authenticated;
 
 -- -----------------------------------------------------------------------------
 -- 6. Optional: stored function for cohort pass-rate.

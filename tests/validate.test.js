@@ -126,6 +126,39 @@ test('curriculum: prerequisites resolve, no self-refs, no cycles', () => {
     for (const l of lessons) visit(l.id, []);
 });
 
+test('L6 circuit diagram renders on three aligned lines', () => {
+    const ctx = loadCourse();
+    const html = evalJSON(ctx, 'COURSE_DATA.levels.intermediate.lessons.quantum_circuits.content');
+    const m = html.match(/<pre[^>]*>([\s\S]*?)<\/pre>/);
+    assert.ok(m, 'quantum_circuits content has no <pre> block');
+    const lines = m[1].split('\n');
+    assert.strictEqual(lines.length, 3, 'diagram must render on 3 lines, got: ' + JSON.stringify(m[1]));
+    const ctrl = lines[0].indexOf('\u2022');
+    const bar = lines[1].indexOf('\u2502');
+    const tgt = lines[2].indexOf('\u2295');
+    assert.ok(ctrl > 0 && ctrl === bar && bar === tgt,
+        `control/bar/target columns misaligned: ${ctrl}/${bar}/${tgt}`);
+});
+
+test('every animation.type in COURSE_DATA is routed in quantum-animations.js', () => {
+    const ctx = loadCourse();
+    const src = fs.readFileSync(path.join(COURSE_DIR, 'quantum-animations.js'), 'utf8');
+    const types = evalJSON(ctx, `(function () {
+        var m = {};
+        ['beginner', 'intermediate', 'advanced', 'expert', 'phd'].forEach(function (k) {
+            var lv = COURSE_DATA.levels[k];
+            if (!lv || !lv.lessons) return;
+            Object.keys(lv.lessons).forEach(function (id) {
+                var a = lv.lessons[id].animation;
+                if (a && a.type) m[a.type] = true;
+            });
+        });
+        return Object.keys(m);
+    })()`);
+    const missing = types.filter(t => !src.includes("case '" + t + "':"));
+    assert.deepStrictEqual(missing, [], 'unrouted animation types: ' + missing.join(', '));
+});
+
 // ---- Validator self-tests on synthetic broken data ----
 // Loading course-data.js + core-curriculum.js registers validateCurriculum;
 // we then call it against a synthetic COURSE_DATA-shaped object (__d).
