@@ -51,8 +51,8 @@ const COURSE_DATA = {
                                 options: [
                                     { text: "Qubits can only be 0 or 1, just like classical bits", isCorrect: false },
                                     { text: "Qubits can exist in a superposition of 0 and 1 simultaneously", isCorrect: true },
-                                    { text: "Classical bits are faster than qubits", isCorrect: false },
-                                    { text: "Qubits are larger than classical bits", isCorrect: false }
+                                    { text: "Qubits are just smaller bits that store more information", isCorrect: false },
+                                    { text: "A qubit is in state 0 or 1 — we just don't know which, like a hidden card", isCorrect: false }
                                 ],
                                 explanation: "Qubits leverage the principle of superposition, allowing them to be in a combination of |0⟩ and |1⟩ states until measured. This is what gives quantum computers their power.",
                                 difficulty: 1,
@@ -103,14 +103,14 @@ const COURSE_DATA = {
                             {
                                 id: "q5",
                                 type: "multiple-choice",
-                                question: "Which principle allows two particles to be instantaneously connected regardless of distance?",
+                                question: "Entangled particles show correlations regardless of distance. Why can't this be used to send messages faster than light?",
                                 options: [
-                                    { text: "Superposition", isCorrect: false },
-                                    { text: "Entanglement", isCorrect: true },
+                                    { text: "Because measurement outcomes are random — the correlations only become visible when the two parties compare results over a classical channel (no-communication theorem)", isCorrect: true },
+                                    { text: "Because entanglement is only a theoretical construct", isCorrect: false },
                                     { text: "Interference", isCorrect: false },
                                     { text: "Tunneling", isCorrect: false }
                                 ],
-                                explanation: "Quantum entanglement is the phenomenon where two or more particles become correlated in such a way that the state of one particle instantaneously affects the state of the other, no matter how far apart they are.",
+                                explanation: "Entanglement gives perfect correlations, not signalling: each individual measurement outcome is random, and the correlation only appears when both parties compare results over a classical channel. The no-communication theorem forbids faster-than-light messaging (see L7).",
                                 difficulty: 1,
                                 concept: "Quantum Entanglement"
                             },
@@ -256,8 +256,8 @@ const COURSE_DATA = {
                                 options: [
                                     { text: "Destructive interference", isCorrect: false },
                                     { text: "Constructive interference", isCorrect: true },
-                                    { text: "Quantum interference", isCorrect: false },
-                                    { text: "Wave interference", isCorrect: false }
+                                    { text: "Thermal noise", isCorrect: false },
+                                    { text: "Particle collisions", isCorrect: false }
                                 ],
                                 explanation: "Constructive interference occurs when wave crests align, causing the amplitudes to add together and creating brighter regions.",
                                 difficulty: 1,
@@ -269,11 +269,11 @@ const COURSE_DATA = {
                                 question: "Why does the interference pattern disappear when you observe which slit the particle goes through?",
                                 options: [
                                     { text: "The particles stop moving", isCorrect: false },
-                                    { text: "The observation forces the particle to 'choose' a specific path", isCorrect: true },
+                                    { text: "Which-path information — from the detector entangling with the particle — destroys the coherence between the two paths", isCorrect: true },
                                     { text: "The slits close when observed", isCorrect: false },
                                     { text: "The measurement device blocks the particles", isCorrect: false }
                                 ],
-                                explanation: "This is known as the 'observer effect' or 'measurement problem'. The act of measurement collapses the wave function, forcing the particle to take a definite path and lose its wave-like properties.",
+                                explanation: "Measurement entangles the particle's path with the detector, destroying the coherence between paths — the which-path information (however obtained, even without a human 'looking') removes the interference. This is decoherence via entanglement, not a mysterious 'observer effect'. Note L2 q9 tests the same idea correctly.",
                                 difficulty: 3,
                                 concept: "Observation Effects"
                             },
@@ -480,7 +480,7 @@ const COURSE_DATA = {
                                     { text: "8", isCorrect: true },
                                     { text: "16", isCorrect: false }
                                 ],
-                                explanation: "With n qubits, a quantum computer can represent 2^n states simultaneously through superposition. For 3 qubits, that's 2^3 = 8 states.",
+                                explanation: "With n qubits, a quantum computer can represent 2^n states simultaneously through superposition. For 3 qubits, that's 2^3 = 8 states — a true statement about the Hilbert space, but not a computational advantage by itself (L8).",
                                 difficulty: 2,
                                 concept: "Quantum Parallelism"
                             }
@@ -669,7 +669,7 @@ const COURSE_DATA = {
                                     { text: "Because it's easier to implement", isCorrect: false },
                                     { text: "Because the Hadamard gate requires it", isCorrect: false }
                                 ],
-                                explanation: "Quantum mechanics requires that the evolution of quantum states be reversible. This is a fundamental principle that distinguishes quantum from classical computation.",
+                                explanation: "Quantum mechanics requires that the evolution of quantum states be reversible. Reversibility (unitarity) is a defining structural feature of quantum gates — every quantum gate is invertible, which is what makes interference and algorithm design possible.",
                                 difficulty: 3,
                                 concept: "Reversibility"
                             }

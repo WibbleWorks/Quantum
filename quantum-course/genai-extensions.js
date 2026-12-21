@@ -283,7 +283,7 @@ if (typeof COURSE_DATA === 'undefined') {
                         { text: "PyTorch alone", isCorrect: false },
                         { text: "None exist; hybrid QML is impossible", isCorrect: false }
                     ],
-                    explanation: "TensorFlow Quantum (TFQ, Google + University of Waterloo, 2020) integrates Cirq circuits as differentiated layers inside Keras models, exposing backprop through quantum layers. PennyLane also supports hybrid models via its ML interfaces (PyTorch/TensorFlow/JAX); Qiskit ML offers similar but less Keras-native.",
+                    explanation: "TensorFlow Quantum (TFQ, Google + University of Waterloo, 2020) integrates Cirq circuits as differentiated layers inside Keras models, but is now community-maintained legacy (Keras-2-locked, not an officially supported Google product). PennyLane supports hybrid models via PyTorch/JAX/autograd interfaces (TensorFlow interface deprecated v0.43, dropped v0.44 in Jan 2026); Qiskit ML offers similar but less Keras-native.",
                     difficulty: 2,
                     concept: "TensorFlow Quantum"
                 },
@@ -398,21 +398,21 @@ if (typeof COURSE_DATA === 'undefined') {
                         { text: "A lossless data-compression scheme proposed by NIST", isCorrect: false },
                         { text: "A method for sharing symmetric keys over an open channel", isCorrect: false }
                     ],
-                    explanation: "HNDL is a real, current threat: state-level adversaries are reportedly storing TLS/IPSec sessions now, betting that a cryptographically-relevant quantum computer (CRQC) will eventually break RSA/ECC and expose the stored content. It's the main reason NIST's Post-Quantum Cryptography standardisation (CRYSTALS-Kyber, CRYSTALS-Dilithium, SPHINCS+) is being deployed *now* even though no CRQC exists yet.",
+                    explanation: "HNDL is a real, current threat: state-level adversaries are reportedly storing TLS/IPSec sessions now, betting that a cryptographically-relevant quantum computer (CRQC) will eventually break RSA/ECC and expose the stored content. It's the main reason NIST's Post-Quantum Cryptography standards (ML-KEM / FIPS 203, ML-DSA / FIPS 204, SLH-DSA / FIPS 205 — standardized Aug 2024; HQC selected 2025 as backup KEM) are being deployed *now* even though no CRQC exists yet.",
                     difficulty: 3,
                     concept: "Cryptography Impact"
                 },
                 {
                     id: "q3",
                     type: "multiple-choice",
-                    question: "Which post-quantum cryptographic primitives were NIST standardising as of the lesson's writing to defend against Shor-enabled attackers?",
+                    question: "Which post-quantum cryptographic primitives are NIST standards to defend against Shor-enabled attackers?",
                     options: [
-                        { text: "CRYSTALS-Kyber (KEM), CRYSTALS-Dilithium (signatures), SPHINCS+ (stateless hash-based signatures)", isCorrect: true },
+                        { text: "ML-KEM / FIPS 203 (formerly CRYSTALS-Kyber, KEM), ML-DSA / FIPS 204 (formerly CRYSTALS-Dilithium, signatures), SLH-DSA / FIPS 205 (formerly SPHINCS+, stateless hash-based signatures)", isCorrect: true },
                         { text: "RSA-4096 (just make RSA bigger)", isCorrect: false },
                         { text: "AES-256 alone (sufficient against all quantum attacks)", isCorrect: false },
                         { text: "Triple-DES with quantum random number generation", isCorrect: false }
                     ],
-                    explanation: "NIST's Post-Quantum Cryptography standardisation selected lattice-based CRYSTALS-Kyber (key encapsulation) and CRYSTALS-Dilithium (signatures) as primary standards, with SPHINCS+ (stateless hash-based signatures) as a conservative fallback. RSA/ECC cannot be 'made bigger' to resist Shor \u2014 Shor is polynomial in key size. AES-256 is fine for symmetric bulk but does not solve key exchange or signatures.",
+                    explanation: "NIST's Post-Quantum Cryptography standardisation selected lattice-based CRYSTALS-Kyber and CRYSTALS-Dilithium as primary standards, with SPHINCS+ as a conservative fallback. These became final standards in August 2024 as FIPS 203 (ML-KEM), FIPS 204 (ML-DSA) and FIPS 205 (SLH-DSA); HQC was selected in 2025 as a backup KEM. RSA/ECC cannot be 'made bigger' to resist Shor \u2014 Shor is polynomial in key size. AES-256 is fine for symmetric bulk but does not solve key exchange or signatures.",
                     difficulty: 3,
                     concept: "Cryptography Impact"
                 },

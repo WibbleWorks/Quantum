@@ -87,9 +87,9 @@
             '<p>The discrete Fourier transform (DFT) of a vector (a_0, ..., a_{N-1}) is a new vector (A_0, ..., A_{N-1}) where A_k = (1/\u221aN) \u03a3_j a_j \u00b7 e^{2\u03c0i\u00b7jk/N}. The fast Fourier transform (FFT) computes it in O(N log N) classical operations, where N = 2^n for n-bit inputs.</p>',
             '<p>The <strong>Quantum Fourier Transform</strong> is the same map, but applied to the amplitudes of a quantum state |x\u27e9 = \u03a3_j a_j |j\u27e9:</p>',
             '<div class="math-display">',
-            '<p>QFT |x\u27e9 = (1/\u221a(2^n)) \u03a3_{k=0}^{2^n-1} e^{2\u03c0i\u00b7jk/2^n} |k\u27e9</p>',
+            '<p>QFT |x\u27e9 = (1/\u221a(2^n)) \u03a3_{k=0}^{2^n-1} e^{2\u03c0i\u00b7xk/2^n} |k\u27e9</p>',
             '</div>',
-            '<p>The crucial observation: on a quantum computer the QFT needs only <strong>O(n^2)</strong> gates (and even O(n log n) with approximations), whereas the classical FFT needs O(N log N) = O(2^n \u00b7 n) operations just to <em>write down</em> the input. The catch: you cannot read all 2^n output amplitudes (measurement collapses to one), so the speedup is only useful when the QFT is part of a larger algorithm (Shor, QPE) where the next step extracts one relevant amplitude.</p>',
+            '<p>The crucial observation: on a quantum computer the QFT needs only <strong>O(n^2)</strong> gates (and even O(n log n) with approximations), whereas reading a full classical description of the input takes O(N) \u2014 but <em>computing</em> a classical FFT of N amplitudes takes O(N log N) = O(2^n \u00b7 n). The catch: you cannot read all 2^n output amplitudes (measurement collapses to one), so the speedup is only useful when the QFT is part of a larger algorithm (Shor, QPE) where the next step extracts one relevant amplitude.</p>',
             '</div>',
 
             misconceptionBox(
@@ -161,7 +161,7 @@
                         { text: "A single basis state picked at random", isCorrect: false },
                         { text: "|11...1\u27e9 (the bit-reversed input)", isCorrect: false }
                     ],
-                    explanation: "QFT of the impulse |0...0\u27e9 is (1/\u221aN) \u03a3_k |k\u27e9 \u2014 the uniform superposition \u2014 because the DFT of a Kronecker delta is the all-ones vector (each A_k = (1/N) \u00b7 1 \u00b7 e^0 = 1/\u221aN). Equivalently, H^{\u2297n}|0...0\u27e9 = |+...+\u27e9 \u2014 the n Hadamards at the start of the QFT circuit give this directly.",
+                    explanation: "QFT of the impulse |0...0\u27e9 is (1/\u221aN) \u03a3_k |k\u27e9 \u2014 the uniform superposition \u2014 because the DFT of a Kronecker delta is the all-ones vector (each A_k = (1/\u221aN) \u00b7 1 \u00b7 e^0 = 1/\u221aN). Equivalently, H^{\u2297n}|0...0\u27e9 = |+...+\u27e9 \u2014 the n Hadamards at the start of the QFT circuit give this directly.",
                     difficulty: 2,
                     concept: "Quantum Fourier Transform"
                 },
@@ -251,30 +251,30 @@
                 {
                     id: "q9",
                     type: "multiple-choice",
-                    question: "What is the Approximate QFT and why is it used?",
+                    question: "Why does the approximate QFT suffice for Shor\u2019s algorithm?",
                     options: [
-                        { text: "Drop controlled-R_k with k beyond ~log n; error exponentially small, depth much lower for NISQ/fault-tolerant budgets", isCorrect: true },
-                        { text: "Replace QFT with classical FFT for accuracy", isCorrect: false },
-                        { text: "Remove all Hadamards to save gates", isCorrect: false },
-                        { text: "Skip bit reversal because it is free", isCorrect: false }
+                        { text: "Shor needs only an n-bit phase estimate accurate enough to recover the period; dropping tiny R_k rotations beyond a cutoff m adds bounded error \u03b5 that shrinks exponentially with m, keeping success probability high while reducing depth to O(n log n)", isCorrect: true },
+                        { text: "Shor never uses the QFT, so approximation only affects unrelated algorithms", isCorrect: false },
+                        { text: "Approximate QFT removes the need for error correction in Shor", isCorrect: false },
+                        { text: "Approximate QFT is exact for every input; only the name suggests approximation", isCorrect: false }
                     ],
-                    explanation: "Small-angle rotations contribute little; dropping them yields O(n log n) depth with bounded error — standard in Shor/QPE implementations.",
+                    explanation: "Dropping controlled rotations R_k with large k (angle \u2248 2\u03c0/2^k) incurs cumulative error ~n/2^m. Choosing m = O(log(1/\u03b5) + log n) gives an O(n log n)-gate circuit within \u03b5 of exact. Shor\u2019s period extraction via continued fractions tolerates this bounded error, so the approximation is essential in practice because every rotation gate adds hardware error.",
                     difficulty: 4,
                     concept: "Approximate QFT"
                 },
                 {
                     id: "q10",
                     type: "multiple-choice",
-                    question: "Why does the QFT end with bit-reversal swaps?",
+                    question: "Which part of the QFT gives its exponential gate-count advantage over computing the classical DFT?",
                     options: [
-                        { text: "The rotation ladder outputs qubits in reverse order; swaps restore standard MSB-to-LSB convention", isCorrect: true },
-                        { text: "Swaps create entanglement needed for speedup", isCorrect: false },
-                        { text: "Reversal corrects decoherence", isCorrect: false },
-                        { text: "Bit reversal is optional decoration", isCorrect: false }
+                        { text: "n qubits encode 2^n amplitudes, and the circuit\u2019s O(n\u00b2) gates beat the classical FFT\u2019s O(2^n \u00b7 n) operations on that 2^n-dimensional vector", isCorrect: true },
+                        { text: "The final SWAP network implements the FFT butterfly stages exponentially faster", isCorrect: false },
+                        { text: "QFT has O(log n) gates because it computes all DFT outputs at once", isCorrect: false },
+                        { text: "QFT avoids the readout bottleneck, so all 2^n amplitudes can be read in O(n) time", isCorrect: false }
                     ],
-                    explanation: "Convention fix, not physics. Omitting it silently permutes phase estimates in QPE/Shor.",
+                    explanation: "The advantage is structural: n qubits carry 2^n amplitudes, and the recursive QFT uses O(n\u00b2) gates, whereas classically computing the DFT of 2^n amplitudes costs O(n\u00b7 2^n). The SWAP network is only an O(n) qubit-order convention fix; measurement still cannot expose all 2^n amplitudes.",
                     difficulty: 3,
-                    concept: "Bit Reversal"
+                    concept: "QFT Circuit Construction"
                 }
             ]
         },
@@ -310,7 +310,7 @@
             '<div class="lesson-section">',
             '<h3>\uD83D\uDCCB The controlled-power trick</h3>',
             '<p>QPE uses two registers: an n-qubit <em>phase</em> register and a target register holding |u\u27e9. The key primitive is the <strong>controlled-U^{2^k}</strong> gate: apply U^{2^k} to |u\u27e9 only when the k-th phase qubit is |1\u27e9. Powers of U are exponentially faster to apply than naive repetition for problems where U has structure (e.g. modular exponentiation or a Hamiltonian simulation).</p>',
-            '<p>Step the phase register through H \u2192 controlled-U^{2^{n-1}} \u2192 \u2192 controlled-U^{2^{0}} \u2192 inverse-QFT. Measuring the phase register yields an n-bit estimate of \u03b8.</p>',
+            '<p>Step the phase register through H \u2192 controlled-U^{2^{n-1}} \u2192 controlled-U^{2^{0}} \u2192 inverse-QFT. Measuring the phase register yields an n-bit estimate of \u03b8.</p>',
             '</div>',
 
             workedExampleBox(
@@ -334,12 +334,12 @@
 
             misconceptionBox(
                 'QPE does NOT require you to know \u03b8 in advance',
-                '<p>QPE recovers an <em>unknown</em> \u03b8 from U and |u\u27e9. You need (a) the ability to prepare |u\u27e9, (b) the ability to implement powers U^{2^k} efficiently, and (c) \u03b8 to be a rational multiple of 1/2^n (else measurement gives the nearest n-bit approximation, with bounded probability of success). If you cannot prepare |u\u27e9 you use a superposition of eigenstates and read one eigenvalue per shot \u2014 this is how quantum chemistry QPE on a molecular ground state works.</p>'
+                '<p>QPE recovers an <em>unknown</em> \u03b8 from U and |u\u27e9. You need (a) the ability to prepare |u\u27e9, (b) the ability to implement powers U^{2^k} efficiently, and (c) nothing \u2014 QPE works for ANY phase \u03b8; for \u03b8 not an exact multiple of 1/2^n it returns the best n-bit approximation with probability \u2265 4/\u03c0\u00b2 (boostable by repetition). If you cannot prepare |u\u27e9 you use a superposition of eigenstates and read one eigenvalue per shot \u2014 this is how quantum chemistry QPE on a molecular ground state works.</p>'
             ),
 
             '<div class="lesson-section">',
             '<h3>\uD83D\uDE80 Why this matters</h3>',
-            '<p>QPE is the single most-used subroutine in quantum algorithms. Shor (L12) runs QPE on U = modular multiplication to extract the multiplicative order r. Quantum chemistry runs QPE on a Trotterised Hamiltonian e^{-iHt} to extract molecular energies. HHL (L13) uses QPE to invert eigenvalues. Phase estimationalgorithms solve a class of problems beyond the reach of variational methods, at the cost of needing deep circuits \u2014 hence the practical race toward fault-tolerant hardware.</p>',
+            '<p>QPE is the single most-used subroutine in quantum algorithms. Shor (L12) runs QPE on U = modular multiplication to extract the multiplicative order r. Quantum chemistry runs QPE on a Trotterised Hamiltonian e^{-iHt} to extract molecular energies. HHL (L13) uses QPE to invert eigenvalues. Phase estimation algorithms solve a class of problems beyond the reach of variational methods, at the cost of needing deep circuits \u2014 hence the practical race toward fault-tolerant hardware.</p>',
             '</div>'
         ].join(''),
 
@@ -558,19 +558,23 @@
             '<p>Modern fault-tolerance experiments use codes that are far more efficient than Shor:</p>',
             '<ul>',
             '<li><strong>Steane [[7,1,3]] code:</strong> CSS code from the classical Hamming [7,4,3] code; corrects any single-qubit X or Z error with 7 physical qubits per logical.</li>',
-            '<li><strong>Surface code (topological):</strong> arrange qubits on a 2D lattice; logical qubits are defined by lattice surgery / lattice defects. Distance d scales with linear lattice size ~ sqrt(N). Threshold ~1% per gate \u2014 the highest known, which is why it is today\u2019s dominant hardware target.</li>',
+            '<li><strong>Surface code (topological):</strong> arrange qubits on a 2D lattice; logical qubits are defined by lattice surgery / lattice defects. Distance d scales with linear lattice size ~ sqrt(N). Threshold ~1% per gate \u2014 high and 2D-local, which is why it is the hardware favorite (thresholds are noise-model-dependent; some codes/decoders claim higher effective thresholds under different noise models).</li>',
             '<li><strong>Quantum low-density-parity-check (qLDPC) codes:</strong> asymptotically better than surface codes (constant overhead per logical qubit); active research frontier.</li>',
             '</ul>',
             '</div>',
 
             misconceptionBox(
                 'QEC does not "reraise the noise floor"',
-                '<p>QEC <em>suppresses</em> errors below the logical error rate needed for algorithms, provided the <em>physical</em> error rate is below a <em>threshold</em> (the "Code Capacity Threshold"). Above the threshold, more physical qubits make the logical error <em>worse</em>; below it, more qubits make it <em>better</em>. For the surface code this threshold is ~1% per two-qubit gate. The entire industry race is to get physical error rates below ~10^{-3} so surface-code QEC becomes viable at scale.</p>'
+                '<p>QEC <em>suppresses</em> errors below the logical error rate needed for algorithms, provided the <em>physical</em> error rate is below a <em>threshold</em> (the fault-tolerance threshold). Above the threshold, more physical qubits make the logical error <em>worse</em>; below it, more qubits make it <em>better</em>. For the surface code this threshold is ~1% per two-qubit gate. The entire industry race is to get physical error rates below ~10^{-3} so surface-code QEC becomes viable at scale.</p>'
             ),
+            '<div class="lesson-section">',
+            '<h3>\uD83D\uDD52 2026 status: below threshold on three modalities</h3>',
+            '<p><strong>2026 status (verified 2026-12):</strong> below-threshold operation has been demonstrated in three independent experiments across two hardware modalities \u2014 superconducting (Google Willow, Dec 2024), neutral-atom (Harvard/MIT/QuEra, Nov 2025, Nature-confirmed), and superconducting at another lab (USTC, Dec 2025). Quantinuum\u2019s Helios reached 99.9995% logical fidelity (Oct 2026, distance-7 colour code; ~5 errors per million operations) with error suppression improving ~12\u00d7 per code-distance step. Google demonstrated magic-state cultivation at 99.99% T-state fidelity (Oct 2026). IBM\u2019s roadmap targets the Starling fault-tolerant system (~200 logical qubits) in 2029; Quantinuum targets Sol (2027) and Apollo (2029). The question has shifted from \u201cdoes error correction work?\u201d to \u201chow cheaply can it run?\u201d</p>',
+            '</div>',
 
             '<div class="lesson-section">',
             '<h3>\uD83D\uDE80 Why this matters</h3>',
-            '<p>Without QEC, every algorithm in this course (Shor, Grover, QPE, VQE) caps out at a few hundred qubits before noise swamps the result. With QEC, you trade ~1000 physical qubits per logical qubit \u2014 a multi-billion-physical-qubit machine to factor 2048-bit RSA \u2014 but then any algorithm in this course runs essentially forever. QEC is what separates "demo algorithms on 100 qubits" from "useful algorithms on logical qubits".</p>',
+            '<p>Without QEC, every algorithm in this course (Shor, Grover, QPE, VQE) caps out at a few hundred qubits before noise swamps the result. With QEC, you trade ~1000 physical qubits per logical qubit; resource estimates for 2048-bit RSA dropped to <strong>fewer than one million noisy qubits and under a week</strong> in Gidney 2025 (see L12), but then any algorithm in this course runs essentially forever. QEC is what separates "demo algorithms on 100 qubits" from "useful algorithms on logical qubits".</p>',
             '</div>'
         ].join(''),
 
@@ -670,7 +674,7 @@
                         { text: "The minimum number of shots needed to estimate errors", isCorrect: false },
                         { text: "The maximum logical error rate achievable by the code", isCorrect: false }
                     ],
-                    explanation: "The threshold is the physical error rate that separates \u201cmore qubits help\u201d (p < \u03b8) from \u201cmore qubits hurt\u201d (p > \u03b8). For the surface code, \u03b8 \u2248 1% per two-qubit gate. The industry race is to get hardware below ~10^{-3} physical error rate so that surface-code QEC becomes viable at the scale needed for Shor / chemistry / useful algorithms.",
+                    explanation: "The threshold is the physical error rate that separates \u201cmore qubits help\u201d (p < \u03b8) from \u201cmore qubits hurt\u201d (p > \u03b8). For the surface code, \u03b8 \u2248 1% per two-qubit gate. Below-threshold operation has now been demonstrated in three independent experiments across two modalities (Google Willow, Dec 2024; Harvard/MIT/QuEra neutral atoms, Nov 2025; USTC, Dec 2025), and Quantinuum\u2019s Helios reached 99.9995% logical fidelity (Oct 2026). The open challenge is scale: making this work for Shor / chemistry / useful algorithms.",
                     difficulty: 4,
                     concept: "Error Threshold"
                 },
@@ -763,7 +767,7 @@
             '<div class="lesson-section">',
             '<h3>\uD83D\uDCD0 Step 1: reduce factoring to order finding</h3>',
             '<p>Given N = p\u00b7q (or any composite), pick a random a coprime to N (if gcd(a,N) \u2260 1 you\u2019ve found a factor directly). The <strong>multiplicative order</strong> r of a mod N is the smallest r > 0 with a^r \u2261 1 (mod N). Compute r; if r is even, compute gcd(a^{r/2} \u00b1 1, N). Each non-trivial gcd returns a factor of N.</p>',
-            '<p>The reduction works because if a^{r/2} \u2261 \u00b11 (mod N) for an even r, then a^{r/2} \u2212 1 and a^{r/2} + 1 are multiples of p and q (in some order). Random a yields an even, non-degenerate r at least half the time, so a constant number of retries suffices.</p>',
+            '<p>The reduction works when, for even r, a^{r/2} \u226d \u00b11 (mod N): then gcd(a^{r/2} \u2212 1, N) and gcd(a^{r/2} + 1, N) are non-trivial factors of N. If a^{r/2} \u2261 \u00b11 (mod N) the gcds come out trivial (1 or N) and you must retry with a different base a. Random a yields a valid even, non-degenerate r at least half the time, so a constant number of retries suffices.</p>',
             '</div>',
 
             misconceptionBox(
@@ -789,7 +793,7 @@
 
             '<div class="lesson-section">',
             '<h3>\uD83D\uDE80 Why this matters \u2014 and why the threat is not yet realised</h3>',
-            '<p>Shor\u2019s asymptotic polynomial-time factoring algorithm breaks RSA-2048 in principle. The catch: it needs ~20 million noisy physical qubits (~4000 logical, with surface code) and ~8 hours of coherent runtime (Beverland et al. 2022 estimate). Today\u2019s largest quantum processors top out around 1000 noisy physical qubits with error rates \u2273 10^{-3}. So PQC migration is happening NOW (L18) \u2014 not because a CRQC exists, but because Harvest-Now-Decrypt-Later is a current threat and a CRQC on a 10-30 year horizon is plausible enough to act on.</p>',
+            '<p>Shor\u2019s asymptotic polynomial-time factoring algorithm breaks RSA-2048 in principle. State of the art (Gidney, May 2025, arXiv:2505.15917): RSA-2048 can be factored in <strong>under a week on fewer than one million noisy qubits</strong> (assuming 0.1% physical gate error), down from the 2019 estimate of 20 million qubits / 8 hours. The reduction comes from approximate residue arithmetic, yoked surface codes for idle qubits, and magic-state cultivation replacing most of distillation. This is the number that matters for post-quantum-cryptography planning. Today\u2019s headline machines are 100\u2013500 physical qubits demonstrating logical qubits \u2014 raw qubit count is no longer the interesting metric (see L11 and the 2026 status there). PQC migration is happening NOW (L18) \u2014 not because a CRQC exists, but because Harvest-Now-Decrypt-Later is a current threat and a CRQC on a 10-30 year horizon is plausible enough to act on.</p>',
             '</div>'
         ].join(''),
 
@@ -984,7 +988,7 @@
             '<div class="math-display">',
             '<p>P \u2286 BPP \u2286 BQP \u2286 PSPACE</p>',
             '<p>P \u2286 NP \u2286 PP \u2286 PSPACE</p>',
-            '<p>BQP \u2286 PP (so BQP \u2288 NP unless NP \u2286 BQP, unlikely)</p>',
+            '<p>BQP \u2286 PP (the relation of BQP to NP is open and widely believed to be one of incomparability \u2014 neither BQP \u2286 NP nor NP \u2286 BQP is known or expected)</p>',
             '</div>',
             '<p>BQP is the natural class for "what quantum computers do well": factoring (Shor), unstructured search with quadratic speedup (Grover), and quantum simulation. The big open question: is BQP \u2286 NP? Equivalently, can every efficiently verifiable problem be solved efficiently by a quantum computer? Most complexity theorists believe not, but it is open.</p>',
             '</div>',
@@ -1005,7 +1009,7 @@
             '<ol>',
             '<li><strong>Complexity-theoretic advantage</strong>: a proven separation in complexity classes \u2014 e.g. Shor gives a super-polynomial advantage over the best known classical factoring algorithm in the asymptotic model. Note: this is asymptotic and not necessarily realised at the input sizes classical hardware can handle today.</li>',
             '<li><strong>Computational advantage (a.k.a. "quantum supremacy")</strong>: solving a well-defined sampling or benchmark problem faster than a classical computer can, on hardware that exists today (Google Sycamore 2019, IBM subsequently disputed the classical baseline; USTC Jiuzhang 2020 photonic). The benchmark problem is typically chosen to be classically hard but not commercially useful.</li>',
-            '<li><strong>Practical / commercial advantage</strong>: end-to-end on a real workload (chemistry, optimisation, ML) where a quantum computer is faster <em>or cheaper</em> <em>or more accurate</em> than the best classical pipeline at the same scale. <strong>No public demonstration exists today</strong>; most credible roadmaps target late 2020s for first commercial-grade advantage.</li>',
+            '<li><strong>Practical / commercial advantage</strong>: end-to-end on a real workload (chemistry, optimisation, ML) where a quantum computer is faster <em>or cheaper</em> <em>or more accurate</em> than the best classical pipeline at the same scale. <strong>No public demonstration of sense (3) exists today</strong>; most credible roadmaps target late 2020s for first commercial-grade advantage.</li>',
             '</ol>',
             '</div>',
 
@@ -1013,6 +1017,10 @@
                 '"Google achieved quantum supremacy in 2019" (without qualification)',
                 '<p>Google\u2019s 2019 Sycamore experiment demonstrated (2): computational advantage on a <em>specific random circuit sampling task</em>, with the best classical algorithm and hardware available then. IBM disputed the baseline (argued a better classical simulation was possible with smarter code); subsequent classical algorithms narrowed the gap further. So the cleanest defensible statement is "demonstrated computational advantage on a chosen benchmark, contested." It is NOT (3) (practical advantage on a useful task) and NOT (1) (a formal complexity separation). Conflating the three senses is one of the most common hype tells in the field.</p>'
             ),
+            '<div class="lesson-section">',
+            '<h3>\uD83C\uDD95 2025 update: verifiable advantage</h3>',
+            '<p>Google\u2019s <strong>Quantum Echoes</strong> algorithm (Oct 2025, Nature) measured out-of-time-order correlators on the Willow chip: about 2 hours on hardware versus an estimated 13,000\u00d7 longer classical tensor-network cost. It is the first <em>verifiable</em> advantage claim (the result is repeatable on any comparable machine). As of late 2026 no published classical reproduction exists \u2014 but \u201cno reproduction found\u201d is not \u201cproved hard\u201d. It remains sense (2): not a complexity separation (1), and not a practical useful-workload advantage (3) \u2014 the companion molecular demo is explicitly not yet beyond classical. Use it as an exercise in the three-senses taxonomy above.</p>',
+            '</div>',
 
             '<div class="lesson-section">',
             '<h3>\uD83D\uDE80 Why this matters</h3>',
@@ -1087,7 +1095,7 @@
                         { text: "Only (1) counts; (2) and (3) are not real categories", isCorrect: false },
                         { text: "Only (3) counts; (1) and (2) are irrelevant", isCorrect: false }
                     ],
-                    explanation: "These three senses are routinely conflated in press releases. (1) justifies long-term investment; (2) is a hardware milestone, often benchmark-driven and contested; (3) is the only one that ultimately justifies commercial deployment \u2014 and none has been demonstrated publicly as of the lesson date. Telling them apart is the most useful skill for reading quantum hype critically.",
+                    explanation: "These three senses are routinely conflated in press releases. (1) justifies long-term investment; (2) is a hardware milestone, often benchmark-driven and contested; (3) is the only one that ultimately justifies commercial deployment \u2014 and the practical/commercial sense (3) still has no public demonstration (Quantum Echoes, Oct 2025, added a verifiable sense-(2) claim \u2014 see above). Telling them apart is the most useful skill for reading quantum hype critically.",
                     difficulty: 3,
                     concept: "Concrete Advantage Types"
                 },
@@ -1219,15 +1227,14 @@
 
             workedExampleBox(
                 'Fibonacci anyons encode a qubit',
-                '<p>Fibonacci anyons (one of the simplest non-Abelian anyon models) have fusion rule \u03c4 \u00d7 \u03c4 = 1 + \u03c4 (a \u03c4 anyon fuses with another \u03c4 to produce either a 1 or another \u03c4). Three \u03c4 anyons with total charge 1 span a 2-dimensional fusion space \u2014 a qubit. Braiding the three anyons implements SU(2) gates on this qubit. Fibonacci anyons are computationally universal (dense in SU(2^n)), unlike the simpler Ising anyons which need a non-topological "magic" gate to be universal.</p>'
+            '<p>Fibonacci anyons (one of the simplest non-Abelian anyon models) have fusion rule \u03c4 \u00d7 \u03c4 = 1 + \u03c4 (a \u03c4 anyon fuses with another \u03c4 to produce either a 1 or another \u03c4). Three \u03c4 anyons with total charge 1 span a 2-dimensional fusion space \u2014 a qubit. Braiding the three anyons implements SU(2) gates on this qubit: for three Fibonacci \u03c4 anyons the braid group is dense in SU(2) (Freedman, Larsen, Wang), giving universal single-qubit gates. Universal multi-qubit computation requires more anyons (the braid image scales to SU(2^n) for larger encoding spaces) \u2014 unlike the simpler Ising anyons which need a non-topological "magic" gate to be universal.</p>',
             ),
 
             '<div class="lesson-section">',
             '<h3>\uD83E\uDDF5 Majorana zero modes: today\u2019s hardware bet</h3>',
             '<p>In 1D topological superconductors, Majorana zero modes (MZMs) sit at wire ends and obey non-Abelian statistics. They are the most experimentally-studied anyon candidate: Microsoft\u2019s topological-qubit program targets MZM-based qubits. Status as of mid-2020s:</p>',
             '<ul>',
-            '<li><strong>Microsoft StationQ:</strong> reported a topological qubit prototype (2023) using MZMs in InAs/Al nanowires \u2014 still pre-commercial.</li>',
-            '<li><strong>Princeton / Copenhagen:</strong> transistor spectroscopy (2020) andSubset-charge spectroscopy (2023) demonstrated Majorana features beyond the noise floor.</li>',
+            '<li><strong>Microsoft Majorana 1 (Feb 2025):</strong> Microsoft announced a topological qubit prototype using MZMs in InAs/Al nanowires. NOTE: the announcement was met with open skepticism in the physics community (editorials in Science and Nature questioned whether the data evidences Majorana zero modes; calls for retractions of associated papers followed), and as of late 2026 <strong>no peer-reviewed demonstration of a working topological qubit exists</strong>. Treat the MZM path as promising-but-contested \u2014 the 2017\u20132022 retraction history below is the pattern to watch.</li>',
             '<li><strong>Caveats:</strong> the experimental signals are subtle; multiple retractions and contested interpretations over 2017-2022; the field is still at the "convincing-anyon" stage, not yet "useful-anyon."</li>',
             '</ul>',
             '</div>',
@@ -1291,12 +1298,12 @@
                     type: "multiple-choice",
                     question: "In the Fibonacci anyon model, three \u03c4 anyons with total charge 1 span a 2D fusion space. What does that mean computationally?",
                     options: [
-                        { text: "The two-dimensional fusion space IS a qubit; braiding the three anyons implements gates on that qubit; Fibonacci anyons are universal for quantum computation", isCorrect: true },
+                        { text: "The two-dimensional fusion space IS a qubit; braiding three Fibonacci anyons gives universal single-qubit gates (braids dense in SU(2)), and more anyons are needed for multi-qubit universal computation", isCorrect: true },
                         { text: "Fibonacci anyons cannot be used for computation; they are only of mathematical interest", isCorrect: false },
                         { text: "Three \u03c4 anyons span a 0-dimensional (impossible-to-measure) space", isCorrect: false },
                         { text: "The braid always just multiplies by a scalar phase \u2014 not a true unitary", isCorrect: false }
                     ],
-                    explanation: "The Fibonacci fusion rule \u03c4 \u00d7 \u03c4 = 1 + \u03c4 means two \u03c4\u2019s fuse to either \u201cvacuum 1\u201d or \u201canother \u03c4\u201d. With three \u03c4 anyons pinned to total charge 1, the consistent-fusion ways give a 2-dimensional space \u2014 a qubit \u2014 and braiding the three implements a (topologically protected) unitary on this qubit. Fibonacci anyons are universal: braids are dense in SU(2^n), so any quantum circuit can be approximated by a braid.",
+                    explanation: "The Fibonacci fusion rule \u03c4 \u00d7 \u03c4 = 1 + \u03c4 means two \u03c4\u2019s fuse to either \u201cvacuum 1\u201d or \u201canother \u03c4\u201d. With three \u03c4 anyons pinned to total charge 1, the consistent-fusion ways give a 2-dimensional space \u2014 a qubit \u2014 and braiding the three implements topologically protected gates on this one qubit \u2014 for three Fibonacci \u03c4 anyons the braid group is dense in SU(2) (Freedman, Larsen, Wang), giving universal single-qubit gates. Universal multi-qubit computation requires more anyons (the braid image scales to SU(2^n)). Unlike Ising anyons, no non-topological \u201cmagic\u201d gate is needed.",
                     difficulty: 3,
                     concept: "Fusion Rules"
                 },
@@ -1310,7 +1317,7 @@
                         { text: "Inside ordinary metals via the Hall effect", isCorrect: false },
                         { text: "In optical fibres only", isCorrect: false }
                     ],
-                    explanation: "MZMs sit at the boundaries of 1D topological superconducting wires (e.g. InAs/Al proximitised wires in a magnetic field). The zero mode is pinned to zero energy by particle-hole symmetry + topology; pair up two MZMs (at two wire ends) and you get a non-Abelian anyon pair spanning a topological qubit. Microsoft\u2019s StationQ program targets this architecture; experiments 2017-2024 have shown increasing but not-yet-definitive evidence of MZMs.",
+                    explanation: "MZMs sit at the boundaries of 1D topological superconducting wires (e.g. InAs/Al proximitised wires in a magnetic field). The zero mode is pinned to zero energy by particle-hole symmetry + topology; pair up two MZMs (at two wire ends) and you get a non-Abelian anyon pair spanning a topological qubit. Microsoft\u2019s Majorana 1 program (announced Feb 2025; evidence contested \u2014 see above) targets this architecture; experiments 2017-2024 showed increasing but not-yet-definitive evidence of MZMs.",
                     difficulty: 3,
                     concept: "Majorana Zero Modes"
                 },
@@ -1324,7 +1331,7 @@
                         { text: "TRUE for Fibonacci anyons, FALSE for Ising anyons", isCorrect: false },
                         { text: "It depends only on the temperature", isCorrect: false }
                     ],
-                    explanation: "Topological protection is asymptotic and probabilistic, not absolute. Real-world topological qubits have finite error rates from: thermal pair creation (suppressed by the topological gap, but finite at T>0), finite-speed braiding errors (non-adiabatic excitations), finite-length wire corrections, and readout errors. So a topological-qubit computer is expected to still use surface-code-style QEC, just with a much better physical-qubit overhead (e.g. ~10-100:1 instead of ~1000:1).",
+                    explanation: "Topological protection is asymptotic and probabilistic, not absolute. Real-world topological qubits have finite error rates from: thermal pair creation (suppressed by the topological gap, but finite at T>0), finite-speed braiding errors (non-adiabatic excitations), finite-length wire corrections, and readout errors. So a topological-qubit computer is expected to still use surface-code-style QEC, just with a much better physical-qubit overhead (a vendor-optimistic range, not consensus: e.g. ~10-100:1 instead of ~1000:1).",
                     difficulty: 4,
                     concept: "Topological Protection"
                 },
@@ -1333,12 +1340,12 @@
                     type: "multiple-choice",
                     question: "If realised at scale, what is the most direct payoff of topological qubits vs. surface-code-protected gate-model qubits?",
                     options: [
-                        { text: "Lower physical-to-logical qubit overhead (e.g. ~10-100:1 vs. ~1000:1) \u2192 smaller machines for Shor-on-RSA-2048, chemistry, and other useful algorithms", isCorrect: true },
+                        { text: "Lower physical-to-logical qubit overhead (vendor-optimistic range ~10-100:1 vs. ~1000:1) \u2192 smaller machines for Shor-on-RSA-2048, chemistry, and other useful algorithms", isCorrect: true },
                         { text: "Faster-clock-rate quantum gates", isCorrect: false },
                         { text: "Eliminates the need for quantum algorithms entirely", isCorrect: false },
                         { text: "Works at room temperature, no cryogenics needed", isCorrect: false }
                     ],
-                    explanation: "The main promise of topological qubits is a dramatically lower QEC overhead: surface codes need ~1000 physical qubits per logical qubit; well-engineered topological qubits might need ~10-100\u00d7 fewer. This shrinks a \u201cShor-on-RSA-2048\u201d machine from ~20M physical qubits to perhaps ~200K-2M \u2014 still huge, but plausibly within a decade of progress rather than beyond reach. Clock rates stay comparable; algorithmic content unchanged.",
+                    explanation: "The main promise of topological qubits is a dramatically lower QEC overhead: surface codes need ~1000 physical qubits per logical qubit; well-engineered topological qubits might need ~10-100\u00d7 fewer (a vendor-optimistic range, not a consensus figure). Hedged accordingly, this could shrink a \u201cShor-on-RSA-2048\u201d machine substantially versus surface-code overheads \u2014 still huge, and Gidney 2025\u2019s improved surface-code estimate (<1M noisy qubits, see L12) already narrowed the gap. Clock rates stay comparable; algorithmic content unchanged.",
                     difficulty: 3,
                     concept: "Topological Protection"
                 },
@@ -1446,7 +1453,7 @@
             '<div class="math-display">',
             '<p>|\u03b3,\u03b2\u27e9 = \u220f_{j=1}^{p} e^{-i\u03b2_j H_M} e^{-i\u03b3_j H_C} |+...+\u27e9</p>',
             '</div>',
-            '<p>with <em>H_C</em> the cost Hamiltonian (encodes the objective), <em>H_M</em> the mixer (transverse-field X\u2297n, ensures ergodicity), and 2p classical parameters (\u03b3_j, \u03b2_j) optimised greedily. For p = 1, QAOA is provably optimal on MaxCut on degree-2 graphs vs. any classical alg. For p \u2192 \u221e, QAOA recovers the adiabatic path (deep QAOA simulates AQC); for finite p, it is a shallow variational algorithm that fits NISQ budgets.</p>',
+            '<p>with <em>H_C</em> the cost Hamiltonian (encodes the objective), <em>H_M</em> the mixer (transverse-field X\u2297n, ensures ergodicity), and 2p classical parameters (\u03b3_j, \u03b2_j) optimised greedily. For p = 1 on regular graphs, Farhi, Goldstone and Gutmann proved an approximation-ratio guarantee (better than the trivial 1/2 bound for some graph families); the \u22650.6924 guarantee for 3-regular graphs is due to Farhi, Goldstone & Gutmann (2014). No unconditional quantum-classical separation of this kind is known: MaxCut on degree-2 graphs (unions of cycles) is exactly solvable classically in polynomial time, and the classic Goemans\u2013Williamson algorithm already achieves 0.878 for general MaxCut. For p \u2192 \u221e, QAOA recovers the adiabatic path (deep QAOA simulates AQC); for finite p, it is a shallow variational algorithm that fits NISQ budgets.</p>',
             '</div>',
 
             workedExampleBox(
@@ -1456,7 +1463,7 @@
 
             '<div class="lesson-section">',
             '<h3>\uD83D\uDE80 Why this matters</h3>',
-            '<p>AQC/QAOA is the principal gate-model approach to NP-hard combinatorial optimisation \u2014finance portfolio optimisation, logistics routing, scheduling, machine-learning hyperparameter tuning. On near-term NISQ hardware it is the route most likely to deliver practical advantage first (below the bar for fault-tolerant Shor/chemistry but deep enough to test the field\u2019s optimisation claims). The pairing: AQC = the asymptotic benchmark; QAOA = the deployable variational approximation.</p>',
+            '<p>AQC/QAOA is a leading gate-model approach to NP-hard combinatorial optimisation \u2014 finance portfolio optimisation, logistics routing, scheduling, machine-learning hyperparameter tuning. But as of late 2026 no QAOA speedup on any optimization problem has survived scrutiny (several published claims were refuted by classical baselines), while verifiable advantage has been demonstrated elsewhere (Google\u2019s Quantum Echoes, Oct 2025 \u2014 see L23). The pairing: AQC = the asymptotic benchmark; QAOA = the deployable variational approximation.</p>',
             '</div>'
         ].join(''),
 
@@ -1499,7 +1506,7 @@
                         { text: "AQC is provably weaker than Grover on all problems", isCorrect: false },
                         { text: "AQC and gate-model are entirely different complexity classes with no known relation", isCorrect: false }
                     ],
-                    explanation: "AQC and the gate model both characterise BQP. Aharonov, van Dam, Kempe, Landau, Matveev, Kitaev (2007) constructed a poly-size local-Hamiltonian adiabatic path for any circuit and a poly-size circuit for any adiabatic path. So they are not different paradigms in the complexity-theoretic sense \u2014 just different circuit constructions.",
+                    explanation: "AQC and the gate model both characterise BQP. Aharonov, van Dam, Kempe, Landau, Lloyd, Regev (FOCS 2004; SIAM J. Comput. 2007) constructed a poly-size local-Hamiltonian adiabatic path for any circuit and a poly-size circuit for any adiabatic path. So they are not different paradigms in the complexity-theoretic sense \u2014 just different circuit constructions.",
                     difficulty: 3,
                     concept: "Adiabatic Quantum Computation"
                 },
@@ -1536,12 +1543,12 @@
                     type: "multiple-choice",
                     question: "QAOA with depth p=1 on MaxCut has which provable property?",
                     options: [
-                        { text: "At p=1, QAOA is provably optimal for MaxCut on degree-2 graphs (vs all classical algorithms) \u2014 the first provable quantum-classical separation on a natural approximation problem", isCorrect: true },
+                        { text: "It has an approximation-ratio guarantee for regular graphs (Farhi\u2013Goldstone\u2013Gutmann); the \u22650.6924 guarantee for 3-regular graphs is Farhi\u2013Goldstone\u2013Gutmann (2014) \u2014 no classical separation is implied", isCorrect: true },
                         { text: "QAOA at p=1 solves MaxCut exactly on any graph, faster than any classical algorithm", isCorrect: false },
                         { text: "QAOA at p=1 cannot beat random guessing on any graph", isCorrect: false },
-                        { text: "QAOA at p=1 only works if the graph is planar", isCorrect: false }
+                        { text: "It proves a quantum-classical separation because degree-2 MaxCut is hard classically", isCorrect: false }
                     ],
-                    explanation: "Farhi, Goldstone, Gutmann (2014) proved p=1 QAOA provably optimally cuts every edge of a degree-2 graph \u2014 matching or beating all known approximation algorithms (which achieve at best 1/2 = a fair coin) on that restricted family. This was the first provable separation on a natural approximation problem. Subsequent work extended to p=2 for higher-degree graphs but the asymptotic guarantee decreases, and noise often erodes the practical advantage.",
+                    explanation: "Farhi, Goldstone, Gutmann (2014) showed p=1 QAOA gives an approximation-ratio guarantee on regular graphs (better than the trivial 1/2 bound for some families); the \u22650.6924 guarantee for 3-regular graphs is Farhi, Goldstone & Gutmann (2014). MaxCut on degree-2 graphs (unions of cycles) is exactly solvable classically in polynomial time, and Goemans\u2013Williamson achieves 0.878 for general MaxCut \u2014 no unconditional quantum-classical separation of this kind is known.",
                     difficulty: 4,
                     concept: "Variational Algorithms"
                 },
@@ -1642,24 +1649,24 @@
         content: [
             '<div class="lesson-section">',
             '<h3>\uD83D\uDD11 What you\u2019ll build in this lesson</h3>',
-            '<p>You\u2019ll go beyond the L14 overview into the rigorous results that define the modern QML research frontier: the quantum-kernel separation theorem (Havlicek et al., Liu et al.), explicit (and broken) exponential separations for specific learning problems, the barren-plateau phenomenon and its mitigations, and the question of <em>whether</em> QML can deliver a realisable advantage on real data.</p>',
+            '<p>You\u2019ll go beyond the L14 overview into the rigorous results that define the modern QML research frontier: quantum-kernel results (Havlicek et al.\u2019s kernel concentration; Liu et al.\u2019s separation theorem), explicit (and broken) exponential separations for specific learning problems, the barren-plateau phenomenon and its mitigations, and the question of <em>whether</em> QML can deliver a realisable advantage on real data.</p>',
             '</div>',
 
             '<div class="lesson-section">',
             '<h3>\uD83D\uDCCB Quantum kernels: the rigorous advantage case</h3>',
             '<p>A classical kernel SVM computes k(x,x\u2019) = \u03d5(x) \u00b7 \u03d5(x\u2019) for a feature map \u03d5. A <strong>quantum kernel</strong> is k(x,x\u2019) = |\u27e8\u03d0(x)|\u03d0(x\u2019)\u27e9|\u00b2 computed by running a circuit that encodes x and x\u2019 and measuring the overlap (Havlicek et al. 2018, Schuld 2021).</p>',
             '<p><strong>Rigorous separations</strong> exist (Liu et al. 2021): there are distributions for which a quantum-kernel SVM achieves a learning advantage over any efficient classical learner \u2014 a provable (with complexity assumptions) QML separation. Caveat: these are constructed adversarial distributions; whether they exist on real-world data is open. So the kernel route is presently the most defensible QML-advantage path (vs. variational circuit training, where proofs are harder).</p>',
+            '<p><strong>Context:</strong> many early QML \u201cspeedups\u201d collapsed under classical dequantization (Ewin Tang, 2018\u201319) \u2014 the reason the field\u2019s current skepticism is warranted.</p>',
             '</div>',
 
             '<div class="lesson-section">',
             '<h3>\uD83C\uDF21\uFE0F Barren plateaus: the empirical barrier</h3>',
-            '<p>For parameterised circuits sampled from a Haar-random ensemble, the cost gradient variance decays as Var(\u2202C/\u2202\u03b8) \u2248 O(1/2^n) with qubit count n (McClean, Boixo, Smelyanskiy, Neven 2018). At n=20, gradients are smaller than any reasonable shot-noise \u2014 training is impossible without mitigation.</p>',
+            '<p>For parameterised circuits sampled from a Haar-random ensemble, the cost gradient variance decays as Var(\u2202C/\u2202\u03b8) \u2248 O(1/2^n) with qubit count n (McClean, Boixo, Smelyanskiy, Babbush, Neven 2018). At n=20, gradients are smaller than any reasonable shot-noise \u2014 training is impossible without mitigation.</p>',
             '<p>Mitigations include:</p>',
             '<ul>',
             '<li><strong>Problem-inspired ansatz</strong> (Hamiltonian Variational Ansatz, QAOA-style) \u2014 structured, not Haar-random, so gradient variance stays polynomial.</li>',
             '<li><strong>Layerwise / local cost functions</strong> \u2014 measure a few qubits, not all; gradient variance improves from O(1/2^n) to O(1/poly(n)).</li>',
             '<li><strong>Initialisation strategies</strong> (e.g. approximate tensor network, ML-inspired, penny-lane layerwise) \u2014 start in a tractable regime.</li>',
-            '<li><strong>Parameter-shift + classical momentum</strong> \u2014 combine analytic gradients with adaptive optimisation.</li>',
             '</ul>',
             '</div>',
 
@@ -1681,7 +1688,6 @@
 
         concepts: [
             "Quantum Kernel Methods",
-            "Havlicek Kernel Separation",
             "Barren Plateaus",
             "Haar-Random Circuits",
             "Problem-Inspired Ansatz",
@@ -1718,9 +1724,9 @@
                         { text: "HHL alone applied to LLM training (caveats aside \u2014 not a learning separation per se)", isCorrect: false },
                         { text: "No rigorous separations exist", isCorrect: false }
                     ],
-                    explanation: "Liu, Coyle, Draper, Huggins, (2021) \u201cThe rigorous quantum speed-up for quantum kernel machines\u201d proved polynomial-sample separations on adversarial distributions vs. efficient classical learners (under standard complexity assumptions). The Havlicek-style kernel route is the most rigorously-supported QML-advantage case. Variational circuit training has no comparable separation proof on real data; constructions on adversarial distributions remain the benchmark.",
+                    explanation: "Y. Liu, S. Arunachalam, K. Temme, \u201cA rigorous and robust quantum speed-up in supervised machine learning,\u201d Nature Physics 17, 1013\u20131017 (2021) proved polynomial-sample separations on adversarial distributions vs. efficient classical learners (under standard complexity assumptions). The Havlicek-style kernel route is the most rigorously-supported QML-advantage case. Variational circuit training has no comparable separation proof on real data; constructions on adversarial distributions remain the benchmark.",
                     difficulty: 4,
-                    concept: "Havlicek Kernel Separation"
+                    concept: "Quantum Kernel Methods"
                 },
                 {
                     id: "q3",
@@ -1732,7 +1738,7 @@
                         { text: "A \u201cbarren\u201d region in the lab where the quantum computer cannot be plugged in", isCorrect: false },
                         { text: "A classical GPU VRAM shortage in QML training", isCorrect: false }
                     ],
-                    explanation: "McClean-Boixo-Smelyanskiy-Neven 2018: cost-gradient variance for Haar-random parameterised circuits decays as 1/2^n, exponentially in qubit count. At n=20, gradient ~10^{-6} \u2192 below shot-noise \u2192 training impossible without mitigation. This is the principal theoretical barrier to scaling variational QML.",
+                    explanation: "McClean-Boixo-Smelyanskiy-Babbush-Neven 2018: cost-gradient variance for Haar-random parameterised circuits decays as 1/2^n, exponentially in qubit count. At n=20, gradient ~10^{-6} \u2192 below shot-noise \u2192 training impossible without mitigation. This is the principal theoretical barrier to scaling variational QML.",
                     difficulty: 3,
                     concept: "Barren Plateaus"
                 },
@@ -1760,9 +1766,9 @@
                         { text: "All QML claims have been proven false", isCorrect: false },
                         { text: "QML is faster on every machine-learning task on every dataset", isCorrect: false }
                     ],
-                    explanation: "Status as of 2026: end-to-end QML advantage on real data has not been publicly demonstrated. The strongest rigorous results (Havlicek, Liu) are on constructed adversarial distributions; circumstantial benchmarks on small-to-medium real datasets show QML roughly on par with classical ML. Whether any real-data workload admits a realisable quantum advantage is open \u2014 the central research question.",
+                    explanation: "Status as of 2026: end-to-end QML advantage on real data has not been publicly demonstrated. The strongest rigorous separation (Liu et al. 2021) is on constructed adversarial distributions, while Havlicek et al. showed that quantum kernel values can concentrate exponentially (a trainability limitation); circumstantial benchmarks on small-to-medium real datasets show QML roughly on par with classical ML. Whether any real-data workload admits a realisable quantum advantage is open \u2014 the central research question.",
                     difficulty: 3,
-                    concept: "Havlicek Kernel Separation"
+                    concept: "Quantum Kernel Methods"
                 },
                 {
                     id: "q6",
@@ -1808,16 +1814,16 @@
                 {
                     id: "q9",
                     type: "multiple-choice",
-                    question: "What was the Havlicek et al. kernel separation?",
+                    question: "What did Havlicek et al. (2018/2019) actually show about quantum kernels?",
                     options: [
-                        { text: "Constructed distribution where quantum kernel wins under plausible hardness; not end-to-end commercial advantage", isCorrect: true },
-                        { text: "Proof QML beats classical ML on all datasets", isCorrect: false },
-                        { text: "Demonstration that kernels need QRAM", isCorrect: false },
-                        { text: "Proof barren plateaus do not exist", isCorrect: false }
+                        { text: "Quantum kernels can concentrate exponentially: as qubit count grows their kernel values concentrate around a constant with high probability, which hurts trainability \u2014 a limitation, not a separation", isCorrect: true },
+                        { text: "They proved an end-to-end quantum advantage on real datasets", isCorrect: false },
+                        { text: "They showed quantum kernels never concentrate", isCorrect: false },
+                        { text: "They proved classical kernels cannot be computed", isCorrect: false }
                     ],
-                    explanation: "Separation on adversarial data with complexity assumptions. Real-data advantage remains open.",
+                    explanation: "Havlicek et al. (2018/2019) showed that for many encoding circuits quantum kernel values concentrate exponentially toward a constant as the number of qubits grows. This is a trainability limitation for quantum-kernel methods; the rigorous separation is Liu, Arunachalam and Temme (2021) on constructed adversarial distributions.",
                     difficulty: 5,
-                    concept: "Havlicek Kernel Separation"
+                    concept: "Quantum Kernel Methods"
                 },
                 {
                     id: "q10",
@@ -1843,28 +1849,6 @@
             controls: ["chooseAnsatz", "runEpoch", "monitorGradient", "evaluate"]
         }
     };
-
-    // =========================================================================
-    // Repoint L18/L19/L20 prerequisites to enforce the roadmap's PhD ordering:
-    // the new Tier 2 PhD core is a prerequisite for the impact/cloud lessons.
-    // Without this, the "PhD" name is just a bucket; with it, the title is earned.
-    // (The L18/L19/L20 lessons are defined in genai-extensions.js and
-    //  practical-examples.js, so we patch them here AFTER those files load.
-    //  But core-curriculum.js loads BEFORE those files... so we cannot patch
-    //  genai/practical lessons at core-curriculum.js load time.
-    //  Instead we re-fetch them here: they are already in COURSE_DATA because
-    //  genai+practical were already loaded... wait, no \u2014 this file
-    //  (phase3-curriculum.js) loads BEFORE genai-extensions.js per the index.html
-    //  load order shown at the top of this file.
-    //
-    //  So the L18/L19/L20 legacy prereq updates still belong in main.js's init
-    //  OR in a post-load hook. Easiest: don\u2019t patch here, leave the legacy
-    //  prereqs alone; the new PhD core (L23-L26) all require L12 (Shor),
-    //  which requires L22 (QPE) which requires L21 (QFT) which requires L8
-    //  (Algorithms I); the L18/L19/L20 lessons still chain through the inter-
-    //  mediate genai/practical lessons \u2014 a learner reaching PhD level
-    //  via either path will complete a complete-natural sequence.
-    // =========================================================================
 
     console.log('\u2705 Phase 3 curriculum registered: L11 QEC, L12 Shor, L21 QFT, L22 QPE (Expert); L23 Complexity, L24 Topological, L25 Adiabatic/QAOA, L26 Adv QML (PhD).');
 
