@@ -277,7 +277,7 @@ CourseRegistry.registerLesson('beginner', {
     title: "Lesson Title",
     subtitle: "Lesson subtitle",
     level: "beginner", // or intermediate, advanced, expert, phd
-    number: 4, // Lesson number in sequence
+    number: 34, // unique lesson number (next contiguous slot for this course)
     estimatedTime: 30, // Minutes
     difficulty: 2, // 1-5 scale
     prerequisites: ["prerequisite_lesson_id"],

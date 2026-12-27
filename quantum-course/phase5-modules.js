@@ -1114,7 +1114,7 @@
                     ],
                     explanation: "Solutions/sales engineering blends technical breadth (demos, pilots, architecture) with client communication and product judgment; coding ability helps build prototypes and translations.",
                     difficulty: 2,
-                    concept: "Reading a Job Posting"
+                    concept: "Quantum Roles"
                 }
             ]
         }

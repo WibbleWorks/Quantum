@@ -130,7 +130,7 @@
                             if (optionList.length < 2) {
                                 errors.push('Lesson "' + lessonId + '" question ' + idx + ' needs at least 2 options');
                             }
-                            var seenOptionTexts = {};
+                            var seenOptionTexts = Object.create(null);
                             optionList.forEach(function (opt, oi) {
                                 var text = (opt && typeof opt.text === 'string') ? opt.text.trim() : '';
                                 if (!text) {
@@ -205,6 +205,8 @@
                             }
                         }
                     });
+                } else {
+                    errors.push('Lesson "' + lessonId + '" has no quiz object');
                 }
             });
         });

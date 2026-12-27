@@ -326,3 +326,19 @@ test('validator §7.5: question hygiene — duplicate IDs, duplicate/empty optio
     res = validateSynthetic(synth({ a: ms }));
     assert.ok(res.errors.some(e => /degenerate/.test(e)), JSON.stringify(res.errors));
 });
+
+
+test('validator §7.5: missing quiz object errors; prototype-key option texts are not false duplicates', () => {
+    const noQuiz = validLesson('a', 1);
+    delete noQuiz.quiz;
+    let res = validateSynthetic(synth({ a: noQuiz }));
+    assert.ok(res.errors.some(e => /has no quiz object/.test(e)), JSON.stringify(res.errors));
+
+    const proto = validLesson('a', 1);
+    proto.quiz.questions[0].options = [
+        { text: 'constructor', isCorrect: true },
+        { text: 'toString', isCorrect: false }
+    ];
+    res = validateSynthetic(synth({ a: proto }));
+    assert.deepStrictEqual(res.errors, [], 'prototype-key option texts must not be flagged: ' + JSON.stringify(res.errors));
+});
