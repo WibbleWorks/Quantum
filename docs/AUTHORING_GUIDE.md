@@ -30,7 +30,7 @@ course-data.js -> core-curriculum.js -> phase3-curriculum.js
 A lesson body can be stored in one of two ways:
 
 - **Inline `content: \`<HTML>\``** — the body lives in the data file as a JS template literal. Use for lessons that need template interpolations (`${LIBRARY_GUIDES.x.example}`, `${createCodeBlock(...)}`, `${quantumLab.createInteractiveLab()}`), since those need JS evaluation at load time. **The practical-examples lessons (L9, L10, L15-L17, L20) MUST stay inline** because their bodies interpolate `LIBRARY_GUIDES`, `CLOUD_GUIDES`, `createCodeBlock`, and `createInteractiveLab`.
-- **External `contentUrl: 'lessons/<lesson_id>.html'`** — the body lives in a separate HTML partial under `lessons/`. Loaded by `fetch()` at view time, cached on the `course.lessonContentCache` map. Use for lessons whose body is pure static HTML — currently L1-L4, L13, L14, L18, L19. The core-curriculum, phase3 and quantum-modules lessons (L5-L8, L11, L12, L21-L29) use `\` line-continuations and/or `[...].join('')` arrays-of-strings for historical nested-quote-avoidance reasons; they COULD be split but the syntactic indirection makes extraction more invasive, so they remain inline for now.
+- **External `contentUrl: 'lessons/<lesson_id>.html'`** — the body lives in a separate HTML partial under `lessons/`. Loaded by `fetch()` at view time, cached on the `course.lessonContentCache` map. Use for lessons whose body is pure static HTML — currently L1-L4, L13, L14, L18, L19. The core-curriculum and phase3 lessons (L5-L8, L11, L12, L21-L26) use `\` line-continuations and/or `[...].join('')` arrays-of-strings for historical nested-quote-avoidance reasons; they COULD be split but the syntactic indirection makes extraction more invasive, so they remain inline for now. The Phase 3 modules (L27-L29 in `quantum-modules.js`) use direct inline template literals.
 
 Rules:
 - **Inline `content` wins** — if both are present, `content` is used and `contentUrl` is ignored.
@@ -132,7 +132,7 @@ Every hands-on / framework lesson (the ones in `practical-examples.js`) MUST inc
 ### 5.1 Question count
 - **Minimum: 4 questions per quiz** (validator warns if fewer).
 - **Target: 6 for conceptual lessons, 5-6 for practical/framework lessons.**
-- **Pool for re-take variety: 10+ questions.** The Phase 4 renderer samples `subsetSize=6` per attempt from the pool, so 10+ questions means re-takes test different facets. With <10 the renderer uses everything (no subsetting) — fine for the current 26 lessons, but if you want re-takes to defeat memorization, grow the pool.
+- **Pool for re-take variety: 10+ questions.** The Phase 4 renderer samples `subsetSize=6` per attempt from the pool, so 10+ questions means re-takes test different facets. With <10 the renderer uses everything (no subsetting). All 29 current lessons ship with 10+ questions (290 total), so every quiz gets re-take variety.
 
 ### 5.2 Passing score by level
 | Level | Passing score |

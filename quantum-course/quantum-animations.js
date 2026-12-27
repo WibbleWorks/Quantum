@@ -236,14 +236,22 @@ class QuantumAnimations {
             slider.type = 'range';
             slider.min = min;
             slider.max = max;
+            // Range inputs default to step=1, which snaps a 0..0.2 slider to 0
+            // on every change. Use a fine step for fractional ranges.
+            slider.step = (max - min) < 10 ? '0.01' : '1';
             slider.value = value;
             slider.style.flex = '1';
-            slider.addEventListener('input', (e) => callback(parseFloat(e.target.value)));
-            
             const valueDisplay = document.createElement('span');
             valueDisplay.textContent = value.toFixed(2);
             valueDisplay.style.color = '#f8fafc';
             valueDisplay.style.fontWeight = '600';
+            slider._valueDisplay = valueDisplay;
+
+            slider.addEventListener('input', (e) => {
+                const v = parseFloat(e.target.value);
+                valueDisplay.textContent = v.toFixed(2);
+                callback(v);
+            });
             
             container.appendChild(labelEl);
             container.appendChild(slider);
@@ -724,7 +732,10 @@ class QuantumCircuit {
         this.sv = QS.zeros(this.nQubits);
         this.probsOut = null;
         this.noiseP = 0;
-        if (this.noiseSlider) this.noiseSlider.value = 0;
+        if (this.noiseSlider) {
+            this.noiseSlider.value = 0;
+            if (this.noiseSlider._valueDisplay) this.noiseSlider._valueDisplay.textContent = (0).toFixed(2);
+        }
         this.updateReadout();
         this.parent.renderFrame();
     }

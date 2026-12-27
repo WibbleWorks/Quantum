@@ -8,15 +8,24 @@
     }
 
     // ---- M1 interactive calculator: pure math + DOM handler ----
+    function clampYieldPct(yieldPct) {
+        var y = Number(yieldPct);
+        if (!isFinite(y) || y <= 0) return 0.01;
+        if (y > 100) return 100;
+        return y;
+    }
+
     function computeMagicBudget(logicalQubits, tPerLogical, yieldPct) {
         var lq = Math.max(0, Number(logicalQubits) || 0);
         var tPer = Math.max(0, Number(tPerLogical) || 0);
-        var y = Math.max(0.01, Number(yieldPct) || 0.01) / 100;
+        var yPct = clampYieldPct(yieldPct);
+        var y = yPct / 100;
         var totalT = lq * tPer;
         var attempts = Math.ceil(totalT / y);
         return {
             totalT: totalT,
             attempts: attempts,
+            yieldPct: yPct,
             factorySecondsAt1PerMicrosecond: attempts * 1e-6
         };
     }
@@ -27,13 +36,15 @@
         var yEl = document.getElementById('magicYield');
         var out = document.getElementById('magicBudgetResult');
         if (!lqEl || !tEl || !yEl || !out) return;
-        var y = Number(yEl.value);
-        var r = computeMagicBudget(Number(lqEl.value), Number(tEl.value), y);
-        out.textContent = '≈ ' + r.totalT.toLocaleString() + ' T states needed; at ' + y +
-            '% cultivation retention that is ≈ ' + r.attempts.toLocaleString() +
-            ' attempts (~' + r.factorySecondsAt1PerMicrosecond.toFixed(1) +
-            ' factory-seconds if one factory makes one attempt per µs). ' +
-            'This is a simplified toy model, not a full resource estimate.';
+        var rawY = Number(yEl.value);
+        var r = computeMagicBudget(Number(lqEl.value), Number(tEl.value), rawY);
+        var clamped = rawY !== r.yieldPct;
+        out.textContent = '≈ ' + r.totalT.toLocaleString() + ' T states needed; at ' +
+            r.yieldPct + '% cultivation retention that is ≈ ' + r.attempts.toLocaleString() +
+            ' attempts (~' + r.factorySecondsAt1PerMicrosecond.toFixed(2) +
+            ' factory-seconds if one factory makes one attempt per µs).' +
+            (clamped ? ' (Yield clamped to the valid 0.01–100% range; input was ' + String(yEl.value) + '.)' : '') +
+            ' This is a simplified toy model, not a full resource estimate.';
     }
 
     if (typeof window !== 'undefined') {
@@ -60,7 +71,7 @@
             "Google Quantum AI, magic-state cultivation result (Oct 2026)",
             "Quantinuum, Helios logical fidelity result (Oct 2026)",
             "IBM Quantum roadmap update (Mar 2026)",
-            "Freedman et al.; Bravyi — topological / magic-state background"
+            "Below-threshold QEC results across superconducting, trapped-ion and neutral-atom platforms (2024-2026); Freedman et al.; Bravyi — topological / magic-state background"
         ],
 
         content: `
@@ -72,7 +83,7 @@
             <div class="lesson-section">
                 <h3>🧱 Logical qubits in practice: what is actually being scaled</h3>
                 <p>A <strong>physical qubit</strong> is the noisy hardware qubit; a <strong>logical qubit</strong> is the error-protected qubit encoded across many physical qubits by a code of distance d. Counting logical qubits is only meaningful alongside three things: the code distance d, the logical error rate per QEC cycle, and which logical operations have actually been performed (memory is easier than gates).</p>
-                <p>Below threshold, each increase in distance suppresses the logical error rate by a factor Λ &gt; 1. Quantinuum's October 2026 Helios result reported 99.9995% logical fidelity on a distance-7 colour code (≈5 errors per million QEC cycles) with Λ ≈ 12 per distance step. Vendors define logical-qubit counts differently — compare error rates, code distances, cycle times, and demonstrated operations rather than headline counts.</p>
+                <p>Below threshold, each increase in distance suppresses the logical error rate by a factor Λ &gt; 1. Below-threshold error correction has now been demonstrated across three platforms spanning superconducting, trapped-ion and neutral-atom modalities — so the threshold is no longer the question; scaling the overhead is. Quantinuum's October 2026 Helios result reported 99.9995% logical fidelity on a distance-7 colour code (about five uncorrectable logical errors per million QEC operations, i.e. syndrome-extraction cycles) with Λ ≈ 12 per distance step. Vendors define logical-qubit counts differently — compare error rates, code distances, cycle times, and demonstrated operations rather than headline counts.</p>
             </div>
 
             <div class="lesson-section">
@@ -122,7 +133,7 @@
 
             <div class="lesson-section">
                 <h3>⛔ Common misconception: "fault tolerance means error-free"</h3>
-                <p>Fault tolerance does not eliminate errors or make qubits "perfect." It <em>suppresses</em> logical errors exponentially below threshold, at large physical overhead, and requires continuous syndrome extraction, real-time decoding, and magic-state supply. Likewise a "logical qubit" is not a slightly better physical qubit — it is an encoded object whose quality depends on code distance, gate operations performed, and the decoder. Always ask: which operations are demonstrated, at what distance, and at what logical error rate?</p>
+                <p>Fault tolerance does not eliminate errors or make qubits "perfect." It <em>suppresses</em> logical errors exponentially below threshold, at large physical overhead, and requires continuous syndrome extraction, real-time decoding, and magic-state supply. Cultivation does not remove the need for magic-state overhead either: it lowers the cost per T state compared with distillation, but every non-Clifford gate still consumes a state and factory time, and the ~8% post-selection retention is itself overhead. Likewise a "logical qubit" is not a slightly better physical qubit — it is an encoded object whose quality depends on code distance, gate operations performed, and the decoder. Always ask: which operations are demonstrated, at what distance, and at what logical error rate?</p>
             </div>
 
             <div class="lesson-section">
@@ -281,12 +292,12 @@
                     type: "multiple-choice",
                     question: "Quantinuum reported 99.9995% logical fidelity on a distance-7 colour code (Oct 2026). What is the right interpretation?",
                     options: [
-                        { text: "About five logical errors per million QEC cycles — strong error suppression — but below-threshold magic-state preparation scaling is still an open engineering milestone", isCorrect: true },
+                        { text: "About five uncorrectable logical errors per million QEC operations (cycles) — strong error suppression — but below-threshold magic-state preparation scaling is still an open engineering milestone", isCorrect: true },
                         { text: "It proves quantum computers are now error-free and need no further engineering", isCorrect: false },
                         { text: "It means 99.9995% of physical qubits never fail at any task", isCorrect: false },
                         { text: "It applies only to classical simulations, not real hardware", isCorrect: false }
                     ],
-                    explanation: "99.9995% per syndrome-extraction cycle means roughly 5 uncorrectable logical errors per million cycles, with ~12× suppression per distance step. It is a logical-memory record on real hardware; magic-state production, gates and scaling remain active challenges.",
+                    explanation: "99.9995% per syndrome-extraction cycle means roughly five uncorrectable logical errors per million QEC operations, with ~12× suppression per distance step. It is a logical-memory record on real hardware; magic-state production, gates and scaling remain active challenges.",
                     difficulty: 4,
                     concept: "Logical Qubits"
                 }
@@ -312,7 +323,7 @@
             "NIST FIPS 203 (ML-KEM), FIPS 204 (ML-DSA), FIPS 205 (SLH-DSA) (Aug 2024)",
             "NIST IR 8547, Transition to Post-Quantum Cryptography Standards (Oct 2026)",
             "Executive Order 14412 + OMB Memorandum M-26-15 (June 2026)",
-            "NSA CNSA 2.0 requirements",
+            "NSA, Commercial National Security Algorithm Suite 2.0 (CNSA 2.0) requirements + FAQ",
             "Anthropic theoretical cryptanalysis papers + NIST / NSA / CISA / ONCD December 2026 statements"
         ],
 
@@ -349,8 +360,9 @@
                 <p>A hospital stores encrypted patient records for <strong>X = 15 years</strong>. Its records and imaging systems will take <strong>Y = 4 years</strong> to migrate to PQC. Current assessments put a CRQC at roughly <strong>Z = 10 years</strong> from today (around 2036).</p>
                 <ul>
                     <li>X + Y = 15 + 4 = <strong>19 years</strong>, versus Z = <strong>10 years</strong> → 19 &gt; 10, so the condition is already violated.</li>
-                    <li>Latest safe start for <em>new</em> data if migration took 4 years: Z − Y = 10 − 4 = <strong>6 years from now (2032)</strong> — but anything encrypted before migration finishes remains harvestable.</li>
-                    <li>With Z = 10, records encrypted today remain sensitive until 2041, but a CRQC may arrive around 2036 — roughly <strong>5 years of exposure</strong> if nothing changes.</li>
+                    <li>Latest start that Mosca's inequality can tolerate: Z − X − Y = 10 − 15 − 4 = <strong>−9 years</strong> — by this arithmetic the organization is already about nine years late.</li>
+                    <li>Starting only by 2032 (the Z − Y = 10 − 4 = 6 date that merely lets a 4-year migration <em>finish</em> near the CRQC horizon) is too late for this data: every record encrypted before migration completes remains harvestable and decryptable.</li>
+                    <li>With Z = 10, records encrypted today remain sensitive until 2041, but a CRQC may arrive around 2036 — roughly <strong>5 years of exposure</strong> even if migration starts right away.</li>
                     <li>Therefore the right action is not to schedule migration for 2032; it is to begin <strong>now</strong>, prioritize the long-lived record systems, and deploy hybrid PQC for new sessions immediately so freshly collected data is protected as early as possible.</li>
                 </ul>
             </div>
@@ -527,11 +539,11 @@
                         { text: "Build a cryptographic inventory (CBOM)", order: 0 },
                         { text: "Prioritize long-lived data and high-value signing systems", order: 1 },
                         { text: "Design for cryptographic agility", order: 2 },
-                        { text: "Deploy hybrid PQC modes in pilots", order: 3 },
+                        { text: "Deploy hybrid PQC modes first (e.g. ML-KEM + X25519)", order: 3 },
                         { text: "Migrate certificates, PKI, firmware and roots of trust", order: 4 },
                         { text: "Monitor standards and re-run inventory", order: 5 }
                     ],
-                    explanation: "Inventory → prioritize by lifetime/risk → design agility → pilot hybrid deployment → migrate PKI/certificates/firmware and roots of trust → monitor and refresh. Starting with certificates without an inventory often breaks systems or misses the highest-risk data.",
+                    explanation: "Inventory → prioritize by lifetime/risk → design agility → deploy hybrid PQC modes → migrate PKI/certificates/firmware and roots of trust (testing interoperability and pilots along the way) → monitor and refresh. Starting with certificates without an inventory often breaks systems or misses the highest-risk data.",
                     difficulty: 3,
                     concept: "PQC Migration Playbook"
                 },
@@ -579,7 +591,7 @@
         content: `
             <div class="lesson-section">
                 <h3>🔑 What you'll build in this lesson</h3>
-                <p>You will build two durable tools: an <strong>advantage claims ledger</strong> — a dated, evidence-tagged list of the field's headline quantum-advantage claims — and a repeatable <strong>press-release autopsy</strong> that turns any breathless announcement into a defensible verdict. This is media literacy for quantum: the skill employers, journalists, investors and policymakers need when they read a headline that says \"quantum computer beats supercomputer.\" It builds directly on the three senses of advantage in L23 and the QAOA caution in L25.</p>
+                <p>You will build two durable tools: an <strong>advantage claims ledger</strong> — a dated, evidence-tagged list of the field's headline quantum-advantage claims — and a repeatable <strong>press-release autopsy</strong> that turns any breathless announcement into a defensible verdict. This is media literacy for quantum: the skill employers, journalists, investors and policymakers need when they read a headline that says \"quantum computer beats supercomputer.\" It connects to the three senses of advantage (see L23 for the full taxonomy) and the QAOA caution (see L25).</p>
             </div>
 
             <div class="lesson-section">
