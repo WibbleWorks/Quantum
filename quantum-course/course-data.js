@@ -106,9 +106,9 @@ const COURSE_DATA = {
                                 question: "Entangled particles show correlations regardless of distance. Why can't this be used to send messages faster than light?",
                                 options: [
                                     { text: "Because measurement outcomes are random — the correlations only become visible when the two parties compare results over a classical channel (no-communication theorem)", isCorrect: true },
-                                    { text: "Because entanglement is only a theoretical construct", isCorrect: false },
-                                    { text: "Interference", isCorrect: false },
-                                    { text: "Tunneling", isCorrect: false }
+                                    { text: "Because entanglement is only a mathematical coincidence with no observed effect", isCorrect: false },
+                                    { text: "Because interference between the two paths cancels any signal before it leaves the source", isCorrect: false },
+                                    { text: "Because any signal would have to pass through the barrier by tunnelling, which is too slow", isCorrect: false }
                                 ],
                                 explanation: "Entanglement gives perfect correlations, not signalling: each individual measurement outcome is random, and the correlation only appears when both parties compare results over a classical channel. The no-communication theorem forbids faster-than-light messaging (see L7).",
                                 difficulty: 1,
@@ -175,9 +175,9 @@ const COURSE_DATA = {
                                 question: "Which workload justifies a quantum accelerator over classical?",
                                 options: [
                                     { text: "Bottleneck subroutines with quantum algorithms (factoring, search, simulation)", isCorrect: true },
-                                    { text: "All office software uniformly", isCorrect: false },
-                                    { text: "Video playback", isCorrect: false },
-                                    { text: "Web browsing", isCorrect: false }
+                                    { text: "Any classical program run unchanged on a quantum accelerator", isCorrect: false },
+                                    { text: "Rendering film VFX made mostly of simple matrix multiplication", isCorrect: false },
+                                    { text: "Database lookups where a classical algorithm is already fast enough", isCorrect: false }
                                 ],
                                 explanation: "Specialized speedups, not general-purpose replacement — the course thesis from L1 to L26.",
                                 difficulty: 1,
@@ -256,8 +256,8 @@ const COURSE_DATA = {
                                 options: [
                                     { text: "Destructive interference", isCorrect: false },
                                     { text: "Constructive interference", isCorrect: true },
-                                    { text: "Thermal noise", isCorrect: false },
-                                    { text: "Particle collisions", isCorrect: false }
+                                    { text: "Diffraction from the edges of the slits alone", isCorrect: false },
+                                    { text: "Collisions between particles in the beam", isCorrect: false }
                                 ],
                                 explanation: "Constructive interference occurs when wave crests align, causing the amplitudes to add together and creating brighter regions.",
                                 difficulty: 1,
@@ -283,9 +283,9 @@ const COURSE_DATA = {
                                 question: "How is quantum interference used in quantum computing?",
                                 options: [
                                     { text: "To amplify correct answers and cancel wrong ones", isCorrect: true },
-                                    { text: "To make qubits faster", isCorrect: false },
-                                    { text: "To connect quantum computers to the internet", isCorrect: false },
-                                    { text: "To cool down quantum processors", isCorrect: false }
+                                    { text: "To increase qubit coherence time by stabilising the device", isCorrect: false },
+                                    { text: "To transmit classical data between quantum chips", isCorrect: false },
+                                    { text: "To cool the dilution refrigerator below its operating temperature", isCorrect: false }
                                 ],
                                 explanation: "Quantum algorithms like Grover's search and Shor's factoring use quantum interference to amplify the amplitude of correct solutions while destructively interfering with incorrect ones.",
                                 difficulty: 2,
@@ -339,9 +339,9 @@ const COURSE_DATA = {
                                 question: "What kills double-slit interference?",
                                 options: [
                                     { text: "Reliable which-path information (measurement entangling path to detector)", isCorrect: true },
-                                    { text: "Firing particles slowly", isCorrect: false },
+                                    { text: "Firing particles slowly, one at a time", isCorrect: false },
                                     { text: "Using electrons instead of photons", isCorrect: false },
-                                    { text: "Widening fringes", isCorrect: false }
+                                    { text: "Detecting the particles on the screen after they arrive", isCorrect: false }
                                 ],
                                 explanation: "Observation effects: path info decoheres superposition.",
                                 difficulty: 2,
@@ -353,9 +353,9 @@ const COURSE_DATA = {
                                 question: "How does double-slit connect to Grover (L8)?",
                                 options: [
                                     { text: "Both amplify right answers / cancel wrong ones via interference", isCorrect: true },
-                                    { text: "Both use slits", isCorrect: false },
-                                    { text: "No connection", isCorrect: false },
-                                    { text: "Grover avoids interference", isCorrect: false }
+                                    { text: "Both rely on entangling pairs of qubits rather than single-qubit phases", isCorrect: false },
+                                    { text: "They are unrelated: interference is a physics demo, not used in algorithms", isCorrect: false },
+                                    { text: "Grover amplifies answers by measurement collapse alone, without interference", isCorrect: false }
                                 ],
                                 explanation: "Physics preview: algorithm design is engineered interference.",
                                 difficulty: 3,
@@ -518,9 +518,9 @@ const COURSE_DATA = {
                                 question: "H|0> gives?",
                                 options: [
                                     { text: "|+> with 50/50 Z statistics and +1 X eigenvalue", isCorrect: true },
-                                    { text: "|0> unchanged", isCorrect: false },
-                                    { text: "|1> flipped", isCorrect: false },
-                                    { text: "A 2-bit string", isCorrect: false }
+                                    { text: "|0>, because H only acts on |1>", isCorrect: false },
+                                    { text: "|1>, because H is equivalent to a bit flip", isCorrect: false },
+                                    { text: "A classical mixture of |0> and |1> with equal probabilities", isCorrect: false }
                                 ],
                                 explanation: "Core gate-state link into L4/L6 Bell circuits.",
                                 difficulty: 2,
@@ -533,8 +533,8 @@ const COURSE_DATA = {
                                 options: [
                                     { text: "State is |0>; repeat gives 0 until further gates", isCorrect: true },
                                     { text: "State returns to |psi>", isCorrect: false },
-                                    { text: "State becomes |+>", isCorrect: false },
-                                    { text: "Amplitudes are unchanged", isCorrect: false }
+                                    { text: "State becomes |+> with equal 50/50 amplitudes", isCorrect: false },
+                                    { text: "Amplitudes remain unchanged; only our classical knowledge is updated", isCorrect: false }
                                 ],
                                 explanation: "Collapse is irreversible without new unitaries.",
                                 difficulty: 2,
@@ -665,9 +665,9 @@ const COURSE_DATA = {
                                 question: "Why must quantum gates be reversible?",
                                 options: [
                                     { text: "Because quantum mechanics requires it", isCorrect: true },
-                                    { text: "Because classical computers are reversible", isCorrect: false },
-                                    { text: "Because it's easier to implement", isCorrect: false },
-                                    { text: "Because the Hadamard gate requires it", isCorrect: false }
+                                    { text: "Because otherwise copying a qubit would violate the no-cloning theorem", isCorrect: false },
+                                    { text: "Because classical computers are reversible too, so quantum gates must follow", isCorrect: false },
+                                    { text: "Because non-reversible gates would need too many physical qubits to implement", isCorrect: false }
                                 ],
                                 explanation: "Quantum mechanics requires that the evolution of quantum states be reversible. Reversibility (unitarity) is a defining structural feature of quantum gates — every quantum gate is invertible, which is what makes interference and algorithm design possible.",
                                 difficulty: 3,
@@ -707,9 +707,9 @@ const COURSE_DATA = {
                                 question: "S and T gates do what?",
                                 options: [
                                     { text: "Phase shifts diag(1,i) and diag(1,e^{ipi/4}); T^2=S, S^2=Z", isCorrect: true },
-                                    { text: "Bit flips like X", isCorrect: false },
-                                    { text: "Create entanglement alone", isCorrect: false },
-                                    { text: "Measure qubits", isCorrect: false }
+                                    { text: "They rotate the Bloch vector about the X axis, changing bit probabilities", isCorrect: false },
+                                    { text: "They create superposition from |0> in a single step like H", isCorrect: false },
+                                    { text: "They apply a global phase to both |0> and |1>, which is unobservable", isCorrect: false }
                                 ],
                                 explanation: "Phase ladder Z-S-T underpins universality with H + CNOT.",
                                 difficulty: 3,
@@ -721,9 +721,9 @@ const COURSE_DATA = {
                                 question: "Why must gates be unitary?",
                                 options: [
                                     { text: "Preserve |alpha|^2+|beta|^2=1 and reversibility; non-unitary would leak/lose probability", isCorrect: true },
-                                    { text: "To run faster", isCorrect: false },
-                                    { text: "To use less power", isCorrect: false },
-                                    { text: "Classical gates are unitary so quantum copies them", isCorrect: false }
+                                    { text: "To keep gate counts low so circuits fit inside coherence time", isCorrect: false },
+                                    { text: "To make all amplitudes real-valued and easier to simulate", isCorrect: false },
+                                    { text: "Because classical gates are unitary too, so quantum gates must match them", isCorrect: false }
                                 ],
                                 explanation: "Norm + reversibility are quantum postulates. Measurement is the non-unitary exception.",
                                 difficulty: 3,

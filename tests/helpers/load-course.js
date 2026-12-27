@@ -8,9 +8,11 @@ const COURSE_DIR = path.join(__dirname, '..', '..', 'quantum-course');
 // Data files in browser load order (must match index.html).
 const DATA_FILES = [
     'course-data.js',
+    'course-registry.js',
     'core-curriculum.js',
     'phase3-curriculum.js',
     'quantum-modules.js',
+    'phase5-modules.js',
     'genai-extensions.js',
     'practical-examples.js'
 ];

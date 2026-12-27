@@ -56,7 +56,7 @@
     // =====================================================================
     // LESSON 27 — M1: Fault Tolerance & Magic States (Expert)
     // =====================================================================
-    COURSE_DATA.levels.expert.lessons.fault_tolerance_magic_states = {
+    CourseRegistry.registerLesson('expert', {
         id: "fault_tolerance_magic_states",
         title: "Fault Tolerance & Magic States",
         subtitle: "Logical qubits, magic-state cultivation, real-time decoding, and reading resource estimates",
@@ -304,12 +304,12 @@
                 }
             ]
         }
-    };
+    });
 
     // =====================================================================
     // LESSON 28 — M2: PQC & Migration Playbook (Expert)
     // =====================================================================
-    COURSE_DATA.levels.expert.lessons.pqc_migration = {
+    CourseRegistry.registerLesson('expert', {
         id: "pqc_migration",
         title: "Post-Quantum Cryptography & the Migration Playbook",
         subtitle: "HNDL, Mosca's theorem, FIPS 203/204/205, deadlines, and a concrete migration plan",
@@ -565,12 +565,12 @@
                 }
             ]
         }
-    };
+    });
 
     // =====================================================================
     // LESSON 29 — M3: Reading Quantum Claims Critically (Expert)
     // =====================================================================
-    COURSE_DATA.levels.expert.lessons.reading_quantum_claims = {
+    CourseRegistry.registerLesson('expert', {
         id: "reading_quantum_claims",
         title: "Reading Quantum Claims Critically",
         subtitle: "A claims ledger, terminology discipline, and the press-release autopsy method",
@@ -812,6 +812,6 @@
                 }
             ]
         }
-    };
+    });
 
 })();

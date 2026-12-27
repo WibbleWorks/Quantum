@@ -32,9 +32,16 @@
     function validateCurriculum(data) {
         var errors = [];
         var warnings = [];
-        var seenNumbers = {};      // number -> lessonId
-        var seenIds = {};
+        var seenNumbers = Object.create(null);      // number -> lessonId
+        var seenIds = Object.create(null);
+        var prereqsById = Object.create(null);
         var levelOrder = ['beginner', 'intermediate', 'advanced', 'expert', 'phd'];
+        // Surface registration errors (duplicate ids/numbers rejected by the
+        // loader) so the browser console and CI report them as fatal.
+        if (typeof CourseRegistry !== 'undefined' && typeof CourseRegistry.getErrors === 'function') {
+            var regErrors = CourseRegistry.getErrors() || [];
+            for (var re = 0; re < regErrors.length; re++) errors.push(regErrors[re]);
+        }
 
         levelOrder.forEach(function (levelKey) {
             var level = data.levels[levelKey];
@@ -58,9 +65,24 @@
                     seenNumbers[lesson.number] = lessonId;
                 }
 
-                // prerequisites reference real lessons
+                // lesson.level must match its level bucket
+                if (lesson.level !== levelKey) {
+                    errors.push('Lesson "' + lessonId + '" declares level "' + lesson.level + '" but is in bucket "' + levelKey + '"');
+                }
+
+                // content presence: inline content or contentUrl must exist
+                var hasInline = typeof lesson.content === 'string' && lesson.content.trim().length > 0;
+                var hasUrl = typeof lesson.contentUrl === 'string' && lesson.contentUrl.trim().length > 0;
+                if (!hasInline && !hasUrl) {
+                    errors.push('Lesson "' + lessonId + '" has neither non-empty `content` nor `contentUrl`');
+                }
+
+                // prerequisites reference real lessons; collect graph for cycle check
+                prereqsById[lessonId] = (lesson.prerequisites || []).slice();
                 (lesson.prerequisites || []).forEach(function (prereq) {
-                    if (!seenIds[prereq] && !(anyLessonHasId(data, prereq))) {
+                    if (prereq === lessonId) {
+                        errors.push('Lesson "' + lessonId + '" lists itself as a prerequisite');
+                    } else if (!seenIds[prereq] && !(anyLessonHasId(data, prereq))) {
                         errors.push('Lesson "' + lessonId + '" prerequisite "' + prereq + '" does not match any lesson id');
                     }
                 });
@@ -79,11 +101,48 @@
                     if (!q.questions || q.questions.length < 4) {
                         warnings.push('Lesson "' + lessonId + '" quiz has only ' + (q.questions ? q.questions.length : 0) + ' questions (minimum 4 recommended)');
                     }
+                    var seenQuestionIds = Object.create(null);
                     (q.questions || []).forEach(function (question, idx) {
                         var qType = question.type || 'multiple-choice';
                         var knownTypes = ['multiple-choice', 'multi-select', 'ordering', 'code-reading', 'circuit-construction'];
                         if (knownTypes.indexOf(qType) === -1) {
                             errors.push('Lesson "' + lessonId + '" question ' + idx + ' has unknown type "' + qType + '"');
+                        }
+                        // question-level hygiene
+                        if (typeof question.question !== 'string' || !question.question.trim()) {
+                            errors.push('Lesson "' + lessonId + '" question ' + idx + ' has no question text');
+                        }
+                        if (typeof question.explanation !== 'string' || !question.explanation.trim()) {
+                            errors.push('Lesson "' + lessonId + '" question ' + idx + ' has no explanation');
+                        }
+                        if (typeof question.concept !== 'string' || !question.concept.trim()) {
+                            errors.push('Lesson "' + lessonId + '" question ' + idx + ' has no concept tag');
+                        }
+                        if (question.id !== undefined) {
+                            if (seenQuestionIds[question.id]) {
+                                errors.push('Lesson "' + lessonId + '" has duplicate question id "' + question.id + '"');
+                            } else {
+                                seenQuestionIds[question.id] = true;
+                            }
+                        }
+                        var optionList = question.options || [];
+                        if (qType !== 'circuit-construction') {
+                            if (optionList.length < 2) {
+                                errors.push('Lesson "' + lessonId + '" question ' + idx + ' needs at least 2 options');
+                            }
+                            var seenOptionTexts = Object.create(null);
+                            optionList.forEach(function (opt, oi) {
+                                var text = (opt && typeof opt.text === 'string') ? opt.text.trim() : '';
+                                if (!text) {
+                                    errors.push('Lesson "' + lessonId + '" question ' + idx + ' option ' + oi + ' has empty text');
+                                } else {
+                                    var norm = text.toLowerCase().replace(/\s+/g, ' ');
+                                    if (seenOptionTexts[norm]) {
+                                        errors.push('Lesson "' + lessonId + '" question ' + idx + ' has duplicate option text "' + text + '"');
+                                    }
+                                    seenOptionTexts[norm] = true;
+                                }
+                            });
                         }
                         var correctCount = (question.options || []).filter(function (o) { return o.isCorrect; }).length;
                         if (qType === 'multi-select') {
@@ -92,6 +151,8 @@
                             // schema requires at least 1 correct option.
                             if (correctCount < 1) {
                                 errors.push('Lesson "' + lessonId + '" question ' + idx + ' (multi-select) has ' + correctCount + ' correct options (need >= 1)');
+                            } else if (correctCount >= optionList.length) {
+                                errors.push('Lesson "' + lessonId + '" question ' + idx + ' (multi-select) is degenerate: every option is marked correct');
                             }
                         } else if (qType === 'ordering') {
                             // Ordering questions use a per-option `order` field
@@ -102,7 +163,7 @@
                             var ordersSorted = orders.slice().sort(function (a, b) { return a - b; });
                             var expected = [];
                             for (var k = 0; k < orders.length; k++) expected.push(k);
-                            var ok = orders.length === expected.length
+                            var ok = orders.length >= 2 && orders.length === expected.length
                                 && ordersSorted.every(function (v, k2) { return v === expected[k2]; });
                             if (!ok) {
                                 errors.push('Lesson "' + lessonId + '" question ' + idx + ' (ordering) has invalid/missing/duplicate `order` fields on options [' + orders.join(',') + '] (expected a permutation of 0..n-1)');
@@ -144,9 +205,44 @@
                             }
                         }
                     });
+                } else {
+                    errors.push('Lesson "' + lessonId + '" has no quiz object');
                 }
             });
         });
+
+        // prerequisite cycle detection (DFS; self-refs already reported above)
+        var visitState = Object.create(null); // id -> 1 visiting, 2 done
+        function visit(id, stack) {
+            if (visitState[id] === 2) return;
+            if (visitState[id] === 1) {
+                var at = stack.indexOf(id);
+                var cycle = stack.slice(at >= 0 ? at : 0).concat(id);
+                errors.push('Prerequisite cycle: ' + cycle.join(' -> '));
+                return;
+            }
+            visitState[id] = 1;
+            stack.push(id);
+            (prereqsById[id] || []).forEach(function (p) {
+                // self-references are already reported above; skip in DFS
+                if (p !== id && prereqsById[p] !== undefined) visit(p, stack);
+            });
+            stack.pop();
+            visitState[id] = 2;
+        }
+        Object.keys(prereqsById).forEach(function (id) { visit(id, []); });
+
+        // lesson numbers must be contiguous 1..N
+        var allLessonCount = Object.keys(seenIds).length;
+        if (allLessonCount > 0) {
+            var missingNumbers = [];
+            for (var gn = 1; gn <= allLessonCount; gn++) {
+                if (seenNumbers[gn] === undefined) missingNumbers.push(gn);
+            }
+            if (missingNumbers.length > 0) {
+                errors.push('Lesson numbers are not contiguous 1..' + allLessonCount + ' (missing: ' + missingNumbers.join(', ') + ')');
+            }
+        }
 
         if (errors.length) {
             console.group('Curriculum validation: ' + errors.length + ' ERROR(S)');
@@ -179,7 +275,7 @@
     // =========================================================================
     // LESSON 5: MULTI-QUBIT GATES (Intermediate / Level 2)
     // =========================================================================
-    COURSE_DATA.levels.intermediate.lessons.multi_qubit_gates = {
+    CourseRegistry.registerLesson('intermediate', {
         id: "multi_qubit_gates",
         title: "Multi-Qubit Gates",
         subtitle: "CNOT, SWAP, Controlled-U, and Toffoli \u2014 the gates that entangle",
@@ -394,9 +490,9 @@
                     question: "What does a controlled-U gate do?",
                     options: [
                         { text: "Applies U to the target iff the control is |1⟩, otherwise identity", isCorrect: true },
-                        { text: "Always applies U to both qubits", isCorrect: false },
-                        { text: "Measures the control then applies U", isCorrect: false },
-                        { text: "Swaps control and target", isCorrect: false }
+                        { text: "Always applies U to both qubits regardless of the control", isCorrect: false },
+                        { text: "Measures the control qubit and applies U only when the measurement is 0", isCorrect: false },
+                        { text: "Applies U to the control qubit when the target is |1>", isCorrect: false }
                     ],
                     explanation: "Controlled-U is |0⟩⟨0|⊗I + |1⟩⟨1|⊗U. CZ/CH/CRx are instances. It never measures or swaps.",
                     difficulty: 2,
@@ -425,12 +521,12 @@
             description: "Apply CNOT, SWAP, and Toffoli to multi-qubit states and see the result.",
             controls: ["selectGate", "applyGate", "showMatrix", "animate"]
         }
-    };
+    });
 
     // =========================================================================
     // LESSON 6: QUANTUM CIRCUITS (Intermediate / Level 2)
     // =========================================================================
-    COURSE_DATA.levels.intermediate.lessons.quantum_circuits = {
+    CourseRegistry.registerLesson('intermediate', {
         id: "quantum_circuits",
         title: "Quantum Circuits",
         subtitle: "Wires, gates, time, and how to read a circuit diagram",
@@ -669,12 +765,12 @@ q1: \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2295\u25
             description: "Build and trace circuits composed of H, X, Z, and CNOT gates.",
             controls: ["selectGate", "applyGate", "showMatrix", "animate"]
         }
-    };
+    });
 
     // =========================================================================
     // LESSON 7: ENTANGLEMENT & BELL STATES (Advanced / Level 3)
     // =========================================================================
-    COURSE_DATA.levels.advanced.lessons.entanglement_bell = {
+    CourseRegistry.registerLesson('advanced', {
         id: "entanglement_bell",
         title: "Entanglement & Bell States",
         subtitle: "EPR, Bell inequalities, and why quantum correlations have no classical twin",
@@ -907,12 +1003,12 @@ q1: \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2295\u25
             description: "Build each of the four Bell states and measure correlations in Z and X bases.",
             controls: ["selectState", "applyGates", "measure", "showCorrelations"]
         }
-    };
+    });
 
     // =========================================================================
     // LESSON 8: QUANTUM ALGORITHMS I (Advanced / Level 3)
     // =========================================================================
-    COURSE_DATA.levels.advanced.lessons.quantum_algorithms_1 = {
+    CourseRegistry.registerLesson('advanced', {
         id: "quantum_algorithms_1",
         title: "Quantum Algorithms I",
         subtitle: "Deutsch-Jozsa and Grover \u2014 oracles, interference, and the first provable speedups",
@@ -1153,7 +1249,7 @@ q1: \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2295\u25
             description: "Watch each Oracle + Diffusion iteration rotate the state vector toward the marked item.",
             controls: ["initUniform", "applyOracle", "applyDiffusion", "measure"]
         }
-    };
+    });
 
     // =========================================================================
     // L9 (practical_qiskit) prerequisite is updated in practical-examples.js

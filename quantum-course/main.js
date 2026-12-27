@@ -903,6 +903,7 @@ class QuantumCourse {
                     <p class="lesson-subtitle">${lesson.subtitle}</p>
                 </div>
                 <div class="level-badge ${levelKey}">${levelKey.toUpperCase()}</div>
+                ${lesson.lastReviewed ? `<span class="freshness-badge" title="Content last reviewed ${lesson.lastReviewed}">Last reviewed: ${lesson.lastReviewed}</span>` : ''}
             </div>
 
             <div class="lesson-content" id="lessonContentBody">

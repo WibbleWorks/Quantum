@@ -65,7 +65,7 @@
     // LESSON 21: QUANTUM FOURIER TRANSFORM (Expert / Level 4)
     // Placed here so it can be a prerequisite of L22 QPE -> L12 Shor.
     // =========================================================================
-    COURSE_DATA.levels.expert.lessons.quantum_fourier_transform = {
+    CourseRegistry.registerLesson('expert', {
         id: "quantum_fourier_transform",
         title: "Quantum Fourier Transform",
         subtitle: "The engine behind Shor, QPE, and most exponential speedups",
@@ -287,12 +287,12 @@
             description: "Run QFT on periodic superpositions and watch amplitude concentrate at the period\u2019s harmonic.",
             controls: ["initPeriodic", "applyQFT", "showSpectrum", "measure"]
         }
-    };
+    });
 
     // =========================================================================
     // LESSON 22: QUANTUM PHASE ESTIMATION (Expert / Level 4)
     // =========================================================================
-    COURSE_DATA.levels.expert.lessons.quantum_phase_estimation = {
+    CourseRegistry.registerLesson('expert', {
         id: "quantum_phase_estimation",
         title: "Quantum Phase Estimation",
         subtitle: "Recover the eigenphase of any unitary \u2014 the engine of Shor and quantum chemistry",
@@ -509,12 +509,12 @@
             description: "Watch phase accumulate on each phase qubit via controlled-U^{2^k}, then inverse-QFT to read \u03b8.",
             controls: ["initEigenstate", "applyControlledU", "applyIQFT", "measure"]
         }
-    };
+    });
 
     // =========================================================================
     // LESSON 11: QUANTUM ERROR CORRECTION (Advanced / Level 3)
     // =========================================================================
-    COURSE_DATA.levels.advanced.lessons.quantum_error_correction = {
+    CourseRegistry.registerLesson('advanced', {
         id: "quantum_error_correction",
         title: "Quantum Error Correction",
         subtitle: "From error threshold to fault tolerance: codes, logical qubits, magic states, decoding, and the 2026 status",
@@ -771,12 +771,12 @@
             description: "Inject a single-qubit error and watch the syndrome identify it for correction.",
             controls: ["injectError", "measureSyndrome", "applyCorrection", "decode"]
         }
-    };
+    });
 
     // =========================================================================
     // LESSON 12: SHOR'S ALGORITHM (Expert / Level 4)
     // =========================================================================
-    COURSE_DATA.levels.expert.lessons.shors_algorithm = {
+    CourseRegistry.registerLesson('expert', {
         id: "shors_algorithm",
         title: "Shor\u2019s Algorithm",
         subtitle: "Factoring integers in polynomial time \u2014 the algorithm that put quantum computing on the map",
@@ -991,12 +991,12 @@
             description: "Watch modular exponentiation create a periodic superposition, then QPE+IQFT extract the period r.",
             controls: ["initSup", "applyModExp", "applyIQFT", "extractPeriod"]
         }
-    };
+    });
 
     // =========================================================================
     // LESSON 23: QUANTUM COMPLEXITY (PhD / Level 5)
     // =========================================================================
-    COURSE_DATA.levels.phd.lessons.quantum_complexity = {
+    CourseRegistry.registerLesson('phd', {
         id: "quantum_complexity",
         title: "Quantum Complexity Theory",
         subtitle: "BQP, QMA, and what \u201cquantum advantage\u201d actually means",
@@ -1224,12 +1224,12 @@
             description: "Interactive diagram of P, NP, BQP, QMA, PP, PSPACE with examples from the lessons.",
             controls: ["toggleClass", "showInclusions", "clickProblem"]
         }
-    };
+    });
 
     // =========================================================================
     // LESSON 24: TOPOLOGICAL QUANTUM COMPUTING (PhD / Level 5)
     // =========================================================================
-    COURSE_DATA.levels.phd.lessons.topological_qc = {
+    CourseRegistry.registerLesson('phd', {
         id: "topological_qc",
         title: "Topological Quantum Computing",
         subtitle: "Anyons, braiding, and encoding qubits in spatial topology",
@@ -1448,12 +1448,12 @@
             description: "Drag anyon world-lines to form braids; see the corresponding unitary on the encoded qubit.",
             controls: ["dragAnyon", "formBraid", "showUnitary", "applyGate"]
         }
-    };
+    });
 
     // =========================================================================
     // LESSON 25: ADIABATIC QUANTUM COMPUTING & QAOA (PhD / Level 5)
     // =========================================================================
-    COURSE_DATA.levels.phd.lessons.adiabatic_qc_qaoa = {
+    CourseRegistry.registerLesson('phd', {
         id: "adiabatic_qc_qaoa",
         title: "Adiabatic Quantum Computing & QAOA",
         subtitle: "Quantum annealing, the adiabatic theorem, and the variational QAOA bridge to gate-model",
@@ -1667,12 +1667,12 @@
             description: "Slide p, \u03b3, \u03b2 sliders and watch the cost landscape react.",
             controls: ["setP", "scanGamma", "scanBeta", "showLandscape"]
         }
-    };
+    });
 
     // =========================================================================
     // LESSON 26: ADVANCED QML (PhD / Level 5)
     // =========================================================================
-    COURSE_DATA.levels.phd.lessons.advanced_qml = {
+    CourseRegistry.registerLesson('phd', {
         id: "advanced_qml",
         title: "Advanced Quantum Machine Learning",
         subtitle: "Variational circuits, quantum kernels, and the barren-plateau frontier",
@@ -1887,7 +1887,7 @@
             description: "Run VQC on a synthetic dataset; visualise gradient variance vs barren plateau.",
             controls: ["chooseAnsatz", "runEpoch", "monitorGradient", "evaluate"]
         }
-    };
+    });
 
     console.log('\u2705 Phase 3 curriculum registered: L11 QEC, L12 Shor, L21 QFT, L22 QPE (Expert); L23 Complexity, L24 Topological, L25 Adiabatic/QAOA, L26 Adv QML (PhD).');
 

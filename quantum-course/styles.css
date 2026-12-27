@@ -339,6 +339,7 @@ body {
     gap: 1rem;
     padding-bottom: 1rem;
     border-bottom: 2px solid var(--border-color);
+    flex-wrap: wrap;
 }
 
 .lesson-number {
@@ -1548,4 +1549,17 @@ body.hide-math .math-display {
         transition-duration: 0.001ms !important;
         scroll-behavior: auto !important;
     }
+}
+
+/* Phase 5: visible content-freshness badge in the lesson header. */
+.freshness-badge {
+    align-self: flex-start;
+    background: var(--surface-light);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    white-space: nowrap;
 }

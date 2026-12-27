@@ -19,20 +19,22 @@ quantum-course/
 ├── supabase-config.js      # Phase A — your Supabase project URL + anon key (blank by default)
 ├── supabase.js             # Phase A — auth + cloud sync layer (window.quantumAuth)
 ├── course-data.js          # L1-L4 lesson metadata + quizzes (source of truth for COURSE_DATA)
-├── core-curriculum.js      # L5-L8 + validateCurriculum() (mutates COURSE_DATA)
-├── phase3-curriculum.js    # L11, L12, L21-L26 (mutates COURSE_DATA)
-├── quantum-modules.js      # L27-L29 (Fault Tolerance, PQC Migration, Reading Quantum Claims) + magic-state calculator (mutates COURSE_DATA)
+├── course-registry.js      # Phase 5 single registration loader (CourseRegistry.registerLesson / setLevelDescription)
+├── core-curriculum.js      # L5-L8 + validateCurriculum() (registers via CourseRegistry)
+├── phase3-curriculum.js    # L11, L12, L21-L26 (via CourseRegistry)
+├── quantum-modules.js      # L27-L29 (Fault Tolerance, PQC Migration, Reading Quantum Claims) + magic-state calculator (via CourseRegistry)
+├── phase5-modules.js       # L30-L33 (AI × Quantum, Software Stack Lab, Quantum Networking, Careers) + memory-wall/career widgets (via CourseRegistry)
 ├── study-tools.js          # Phase 4 pure helpers: spaced repetition, placement, tracks, certificates, partial credit, shuffling, circuit grading
 ├── capstone.html           # Capstone Project Track — Tier 1 assessment (not a numbered lesson)
 ├── certificate.html        # Certificates page: earned level/course certificates + verification links (printable)
-├── genai-extensions.js     # L13, L14, L18, L19 GenAI + Impact (mutates COURSE_DATA)
-├── practical-examples.js   # L9, L10, L15-L17, L20 hands-on + QuantumLab (mutates COURSE_DATA)
+├── genai-extensions.js     # L13, L14, L18, L19 GenAI + Impact (via CourseRegistry)
+├── practical-examples.js   # L9, L10, L15-L17, L20 hands-on + QuantumLab (via CourseRegistry)
 ├── progress-merge.js       # Pure merge logic for cloud+local progress (unit-tested)
 ├── quantum-sim.js          # Pure quantum simulation core (statevector/gates/Bloch/noise), no DOM
 ├── quantum-animations.js   # Interactive quantum visualizations
 ├── quiz-system.js          # Adaptive quiz + multi-select/ordering/re-quiz renderer
 ├── main.js                 # Main course controller (async lesson body loader + auth sync)
-├── lessons/                # Phase 5.6 — external lesson HTML partials (L1-L4, L13-L14, L18-L19)
+├── lessons/                # External lesson HTML partials (L1-L4, L13-L14, L18-L19)
 │   ├── quantum_mechanics_intro.html
 │   ├── wave_particle_duality.html
 │   ├── superposition_qubits.html
@@ -42,6 +44,13 @@ quantum-course/
 │   ├── quantum_societal_impact.html
 │   └── quantum_economic_impact.html
 └── README.md               # This file
+
+Repo root (outside quantum-course/):
+├── scripts/validate-curriculum.js  # CI validator (same load order as index.html)
+├── scripts/generate-readme.js      # Regenerates the course overview block above (`npm run gen:readme`)
+├── scripts/browser-smoke.mjs          # Playwright browser smoke suite (`npm run test:smoke`)
+├── .github/workflows/ci.yml        # CI: tests + validator + README check + Playwright smoke
+└── docs/FRESHNESS.md               # Quarterly content-refresh ritual + lastReviewed rule
 ```
 
 ## 🚀 Quick Start
@@ -100,9 +109,12 @@ If `supabase-config.js` is left as-shipped (blank URL / blank key), the bar show
 small "Cloud sync off" grey pill and everything else keeps working — the offline
 path is fully preserved.
 
+<!-- COURSE_OVERVIEW:START -->
+<!-- Generated from COURSE_DATA by `node scripts/generate-readme.js` — do not edit by hand; run `npm run gen:readme` after changing lessons. -->
+
 ## 🎓 Course Structure
 
-The course is organized into **5 progressive levels**:
+The course is organized into **5 progressive levels** (lesson numbers are non-linear across data files by design; lessons below are sorted by number within each level):
 
 ### 🎓 Level 1: Quantum Computing 101 (Beginner)
 **Prerequisites**: None
@@ -110,45 +122,53 @@ The course is organized into **5 progressive levels**:
 2. Wave-Particle Duality
 3. Quantum Superposition and Qubits
 
-### 🔧 Level 2: Quantum Foundations (Intermediate)
+### 🔧 Level 2: Quantum Gates and Circuits (Intermediate)
 **Prerequisites**: Level 1 completion
-4. Single Qubit Gates (X, Y, Z, H, S, T)
-5. Multi-Qubit Gates (CNOT, SWAP, controlled-U, Toffoli, CZ)
+4. Single Qubit Gates
+5. Multi-Qubit Gates
 6. Quantum Circuits
 
 ### 🔬 Level 3: Advanced Quantum Concepts (Advanced)
 **Prerequisites**: Level 2 completion
 7. Entanglement & Bell States
-8. Quantum Algorithms I (Deutsch-Jozsa, Grover)
-9. Hands-on Qiskit *(Lab Track)*
-10. Hands-on Cirq *(Lab Track)*
-11. Quantum Error Correction
+8. Quantum Algorithms I
+9. Hands-on Qiskit *(Lab Track)* *(last reviewed 2026-12)*
+10. Hands-on Cirq *(Lab Track)* *(last reviewed 2026-12)*
+11. Quantum Error Correction *(last reviewed 2026-12)*
+33. Careers in Quantum *(last reviewed 2026-12)*
 
-### 🚀 Level 4: Quantum Algorithms & Frameworks (Expert)
+### 🚀 Level 4: Quantum Algorithms and Protocols (Expert)
 **Prerequisites**: Level 3 completion
-12. Shor's Algorithm
-13. Quantum Meets GenAI
-14. Advanced Quantum GenAI
-15. Hands-on PennyLane *(Lab Track)*
-16. Hands-on TensorFlow Quantum *(Lab Track — legacy notice; TFQ is community-maintained)*
-17. Hands-on Amazon Braket *(Lab Track)*
-21. Quantum Fourier Transform
-22. Quantum Phase Estimation
-27. Fault Tolerance & Magic States *(new, Dec 2026)*
-28. Post-Quantum Cryptography & the Migration Playbook *(new, Dec 2026)*
-29. Reading Quantum Claims Critically *(new, Dec 2026)*
+12. Shor’s Algorithm *(last reviewed 2026-12)*
+13. Quantum Meets GenAI *(last reviewed 2026-12)*
+14. Advanced Quantum GenAI *(last reviewed 2026-12)*
+15. Hands-on PennyLane *(Lab Track)* *(last reviewed 2026-12)*
+16. Hands-on TensorFlow Quantum *(Lab Track)* *(last reviewed 2026-12)*
+17. Hands-on Amazon Braket *(Lab Track)* *(last reviewed 2026-12)*
+21. Quantum Fourier Transform *(last reviewed 2026-12)*
+22. Quantum Phase Estimation *(last reviewed 2026-12)*
+27. Fault Tolerance & Magic States *(last reviewed 2026-12)*
+28. Post-Quantum Cryptography & the Migration Playbook *(last reviewed 2026-12)*
+29. Reading Quantum Claims Critically *(last reviewed 2026-12)*
+30. AI × Quantum: Both Directions *(last reviewed 2026-12)*
+31. The Quantum Software Stack Lab *(Lab Track)* *(last reviewed 2026-12)*
 
 ### 🎓 Level 5: Research Frontiers (PhD)
 **Prerequisites**: Level 4 completion
-18. Societal Impact of Quantum Computing
-19. Economic Impact of Quantum Technologies
-20. Cloud Quantum Computing
-23. Quantum Complexity Theory
-24. Topological Quantum Computing
-25. Adiabatic Quantum Computing & QAOA
-26. Advanced Quantum Machine Learning
+18. Societal Impact of Quantum Computing *(last reviewed 2026-12)*
+19. Economic Impact of Quantum Technologies *(last reviewed 2026-12)*
+20. Cloud Quantum Computing *(Lab Track)* *(last reviewed 2026-12)*
+23. Quantum Complexity Theory *(last reviewed 2026-12)*
+24. Topological Quantum Computing *(last reviewed 2026-12)*
+25. Adiabatic Quantum Computing & QAOA *(last reviewed 2026-12)*
+26. Advanced Quantum Machine Learning *(last reviewed 2026-12)*
+32. Quantum Networking & Distributed Quantum Computing *(last reviewed 2026-12)*
 
-**29 lessons, 293 quiz questions** (multiple-choice, multi-select, ordering, code-reading and circuit-construction), 5 levels + the hands-on Lab Track. Lesson numbers are non-linear across levels by design (Lab Track and GenAI lessons are interleaved in the data files); run `npm test` at the repo root to verify the curriculum invariants.
+**33 lessons, 333 quiz questions** (multiple-choice: 262, multi-select: 34, ordering: 33, code-reading: 3, circuit-construction: 1), 5 levels + the hands-on Lab Track. Run `npm run validate` / `npm test` at the repo root to verify the curriculum invariants.
+
+Assessment & credentials: **Capstone Tier 1** ([capstone.html](capstone.html)) · **Certificates** ([certificate.html](certificate.html)). Lessons carrying a `lastReviewed` date show a visible **Last reviewed: YYYY-MM** badge in the lesson header — see [docs/FRESHNESS.md](../docs/FRESHNESS.md) for the quarterly refresh ritual.
+
+<!-- COURSE_OVERVIEW:END -->
 
 ### 🧭 Study Tools, Spaced Repetition & Certificates
 - **Spaced repetition**: quiz results schedule weak concepts for 1/3/7-day reviews (SM-2-lite). Due concepts appear in the sidebar under "Due for Review"; clicking one starts a concept re-quiz. The schedule is stored in your progress blob and merged across devices.
@@ -249,64 +269,56 @@ confidence = max(0, min(100, confidence))
 ### Adding New Lessons
 To add a new lesson to the course:
 
-1. **Edit course-data.js** (for Level 1/2 content), **quantum-modules.js** (for the Phase 3 expert modules L27-L29), **genai-extensions.js** (for GenAI/Impact content), or **practical-examples.js** (for hands-on library lessons):
+1. **Edit course-data.js** (for Level 1/2 content), **quantum-modules.js** (L27-L29), **phase5-modules.js** (L30-L33), **genai-extensions.js** (GenAI/Impact), or **practical-examples.js** (hands-on library lessons), and register new lessons through the single loader `CourseRegistry.registerLesson('<level>', lesson)` (do not mutate `COURSE_DATA.levels.*.lessons` directly):
 
 ```javascript
-// Add to the appropriate level
-level.lessons: {
-    "new_lesson_id": {
-        id: "new_lesson_id",
-        title: "Lesson Title",
-        subtitle: "Lesson subtitle",
-        level: "beginner", // or intermediate, advanced, expert, phd
-        number: 4, // Lesson number in sequence
-        estimatedTime: 30, // Minutes
-        difficulty: 2, // 1-5 scale
-        prerequisites: ["prerequisite_lesson_id"],
-        unlocked: false, // Start as locked
-        
-        content: `
-            <div class="lesson-section">
-                <h3>Section Title</h3>
-                <p>Lesson content here...</p>
-            </div>
-        `,
-        
-        concepts: ["Concept 1", "Concept 2"],
-        
-        quiz: {
-            id: "quiz_id",
-            title: "Quiz Title",
-            passingScore: 70,
-            timeLimit: 300, // seconds
-            
-            questions: [
-                {
-                    id: "q1",
-                    type: "multiple-choice",
-                    question: "Question text?",
-                    options: [
-                        { text: "Option 1", isCorrect: true, feedback: "Correct explanation" },
-                        { text: "Option 2", isCorrect: false, feedback: "Why this is wrong" }
-                    ],
-                    explanation: "Detailed explanation of the answer",
-                    difficulty: 2,
-                    concept: "Related Concept"
-                }
-            ]
-        },
-        
-        animation: {
-            type: "bloch-sphere", // or double-slit, gate-simulator
-            title: "Animation Title",
-            description: "Animation description",
-            controls: ["control1", "control2"]
-        }
+CourseRegistry.registerLesson('beginner', {
+    id: "new_lesson_id",
+    title: "Lesson Title",
+    subtitle: "Lesson subtitle",
+    level: "beginner", // or intermediate, advanced, expert, phd
+    number: 34, // unique lesson number (next contiguous slot for this course)
+    estimatedTime: 30, // Minutes
+    difficulty: 2, // 1-5 scale
+    prerequisites: ["prerequisite_lesson_id"],
+    unlocked: false, // Start as locked
+    lastReviewed: "2026-12", // include for time-sensitive lessons
+    sources: ["Source 1", "Source 2"],
+
+    content: `
+        <div class="lesson-section">
+            <h3>Section Title</h3>
+            <p>Lesson content here...</p>
+        </div>
+    `,
+
+    concepts: ["Concept 1", "Concept 2"],
+
+    quiz: {
+        id: "quiz_id",
+        title: "Quiz Title",
+        passingScore: 70,
+        timeLimit: 300, // seconds
+
+        questions: [
+            {
+                id: "q1",
+                type: "multiple-choice",
+                question: "Question text?",
+                options: [
+                    { text: "Option 1", isCorrect: true, feedback: "Correct explanation" },
+                    { text: "Option 2", isCorrect: false, feedback: "Why this is wrong" }
+                ],
+                explanation: "Detailed explanation of the answer",
+                difficulty: 2,
+                concept: "Related Concept"
+            }
+        ]
     }
-}
+});
 ```
 
-2. **Run the course** - The new lesson will appear in the navigation
+2. **Validate and run** - run `npm test`, `npm run validate`, and `npm run gen:readme` (regenerates the course overview above), then open the course; the new lesson appears in the navigation.
 
 ### Customizing Styling
 Edit `styles.css` to customize:
@@ -446,7 +458,7 @@ Planned features for future versions:
 6. **VR/AR**: Virtual reality quantum visualizations
 7. **Instructor cohort UI**: an auth-gated admin page on top of the existing cohort view/function
 
-*Already shipped: 29 lessons with 293 quiz questions, the Capstone Tier 1 assessment track, spaced repetition, placement diagnostic, audience tracks, certificates, mobile tabs, ~100 code examples (Qiskit, Cirq, PennyLane, TFQ, Braket — refreshed against Dec-2026 releases: Qiskit 2.6, Cirq 1.8, PennyLane 0.45, Braket SDK 1.129; TFQ kept as a legacy notice), real Bloch/double-slit/circuit simulations, a simulated interactive lab, export/import, optional cloud sync, Lighthouse-100 accessibility pass.*
+*Already shipped: 33 lessons with 333 quiz questions (including M4 AI × Quantum, M5 Software Stack Lab, M6 Quantum Networking, M8 Careers), the Capstone Tier 1 assessment track, spaced repetition, placement diagnostic, audience tracks, certificates, mobile tabs, CourseRegistry loader + CI validator + Playwright smoke suite, visible freshness badges, ~100 code examples (Qiskit, Cirq, PennyLane, TFQ, Braket — refreshed against Dec-2026 releases: Qiskit 2.6, Cirq 1.8, PennyLane 0.45, Braket SDK 1.129; TFQ kept as a legacy notice), real Bloch/double-slit/circuit simulations, a simulated interactive lab, export/import, optional cloud sync, Lighthouse-100 accessibility pass.*
 
 ## 📞 Support
 

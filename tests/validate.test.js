@@ -53,14 +53,14 @@ test('curriculum: validator reports 0 errors and 0 warnings', () => {
     assert.deepStrictEqual(result.warnings, [], 'validator warnings:\n' + result.warnings.join('\n'));
 });
 
-test('curriculum: 29 lessons numbered 1..29 contiguously, unique ids', () => {
+test('curriculum: 33 lessons numbered 1..33 contiguously, unique ids', () => {
     const ctx = loadCourse();
     const lessons = dumpLessons(ctx);
-    assert.strictEqual(lessons.length, 29);
+    assert.strictEqual(lessons.length, 33);
     const numbers = lessons.map(l => l.number).sort((a, b) => a - b);
-    assert.deepStrictEqual(numbers, Array.from({ length: 29 }, (_, i) => i + 1));
+    assert.deepStrictEqual(numbers, Array.from({ length: 33 }, (_, i) => i + 1));
     const ids = new Set(lessons.map(l => l.id));
-    assert.strictEqual(ids.size, 29, 'duplicate lesson ids');
+    assert.strictEqual(ids.size, 33, 'duplicate lesson ids');
 });
 
 test('curriculum: every lesson has content and a level matching its bucket', () => {
@@ -202,7 +202,7 @@ test('passing scores follow the AUTHORING_GUIDE per-level map', () => {
 // we then call it against a synthetic COURSE_DATA-shaped object (__d).
 
 function validateSynthetic(data) {
-    const ctx = loadScripts(['course-data.js', 'core-curriculum.js']);
+    const ctx = loadScripts(['course-data.js', 'course-registry.js', 'core-curriculum.js']);
     ctx.__d = data;
     return evalJSON(ctx, 'validateCurriculum(__d)');
 }
@@ -213,7 +213,8 @@ function synth(lessonsMap) {
 
 function validLesson(id, number) {
     return {
-        id, number, prerequisites: [], concepts: ['C1'],
+        id, number, level: 'beginner', prerequisites: [], concepts: ['C1'],
+        content: '<p>body</p>',
         quiz: {
             passingScore: 70,
             questions: [{
@@ -249,4 +250,95 @@ test('validator: warns on thin quiz and empty concepts', () => {
     const res = validateSynthetic(synth({ a: bad }));
     assert.ok(res.warnings.some(w => /minimum 4/.test(w)), JSON.stringify(res.warnings));
     assert.ok(res.warnings.some(w => /concepts/.test(w)), JSON.stringify(res.warnings));
+});
+
+
+test('validator §7.5: ordering with empty options, prereq cycle/self-ref, contiguity, level/content checks', () => {
+    // ordering with empty options must error (previously passed vacuously)
+    const emptyOrd = validLesson('a', 1);
+    emptyOrd.quiz.questions[0] = { id: 'q1', type: 'ordering', question: 'Q?', explanation: 'E', concept: 'C1', options: [] };
+    let res = validateSynthetic(synth({ a: emptyOrd }));
+    assert.ok(res.errors.some(e => /ordering/.test(e)), 'empty ordering options must error: ' + JSON.stringify(res.errors));
+
+    // self-reference
+    const selfRef = validLesson('a', 1);
+    selfRef.prerequisites = ['a'];
+    res = validateSynthetic(synth({ a: selfRef }));
+    assert.ok(res.errors.some(e => /itself as a prerequisite/.test(e)), JSON.stringify(res.errors));
+
+    // two-lesson cycle
+    const c1 = validLesson('a', 1); c1.prerequisites = ['b'];
+    const c2 = validLesson('b', 2); c2.prerequisites = ['a'];
+    res = validateSynthetic(synth({ a: c1, b: c2 }));
+    assert.ok(res.errors.some(e => /Prerequisite cycle/.test(e)), JSON.stringify(res.errors));
+
+    // non-contiguous numbers
+    res = validateSynthetic(synth({ a: validLesson('a', 1), b: validLesson('b', 3) }));
+    assert.ok(res.errors.some(e => /not contiguous/.test(e)), JSON.stringify(res.errors));
+
+    // level mismatch
+    const lvl = validLesson('a', 1); lvl.level = 'advanced';
+    res = validateSynthetic(synth({ a: lvl }));
+    assert.ok(res.errors.some(e => /declares level/.test(e)), JSON.stringify(res.errors));
+
+    // missing content and contentUrl
+    const noBody = validLesson('a', 1); delete noBody.content;
+    res = validateSynthetic(synth({ a: noBody }));
+    assert.ok(res.errors.some(e => /neither non-empty `content` nor `contentUrl`/.test(e)), JSON.stringify(res.errors));
+});
+
+test('validator §7.5: question hygiene — duplicate IDs, duplicate/empty option text, missing fields, degenerate MS', () => {
+    // duplicate question id
+    const dupId = validLesson('a', 1);
+    dupId.quiz.questions.push({ id: 'a_q1', question: 'Q2?', explanation: 'E', concept: 'C1', options: [{ text: 'c', isCorrect: true }, { text: 'd', isCorrect: false }] });
+    let res = validateSynthetic(synth({ a: dupId }));
+    assert.ok(res.errors.some(e => /duplicate question id/.test(e)), JSON.stringify(res.errors));
+
+    // duplicate option text
+    const dupOpt = validLesson('a', 1);
+    dupOpt.quiz.questions[0].options = [{ text: 'same', isCorrect: true }, { text: ' same ', isCorrect: false }];
+    res = validateSynthetic(synth({ a: dupOpt }));
+    assert.ok(res.errors.some(e => /duplicate option text/.test(e)), JSON.stringify(res.errors));
+
+    // empty option text
+    const emptyOpt = validLesson('a', 1);
+    emptyOpt.quiz.questions[0].options = [{ text: '', isCorrect: true }, { text: 'b', isCorrect: false }];
+    res = validateSynthetic(synth({ a: emptyOpt }));
+    assert.ok(res.errors.some(e => /empty text/.test(e)), JSON.stringify(res.errors));
+
+    // missing question text / explanation / concept
+    const noText = validLesson('a', 1); noText.quiz.questions[0].question = '';
+    res = validateSynthetic(synth({ a: noText }));
+    assert.ok(res.errors.some(e => /no question text/.test(e)), JSON.stringify(res.errors));
+    const noExp = validLesson('a', 1); noExp.quiz.questions[0].explanation = '';
+    res = validateSynthetic(synth({ a: noExp }));
+    assert.ok(res.errors.some(e => /no explanation/.test(e)), JSON.stringify(res.errors));
+    const noConc = validLesson('a', 1); delete noConc.quiz.questions[0].concept;
+    res = validateSynthetic(synth({ a: noConc }));
+    assert.ok(res.errors.some(e => /no concept tag/.test(e)), JSON.stringify(res.errors));
+
+    // degenerate multi-select: every option correct
+    const ms = validLesson('a', 1);
+    ms.quiz.questions[0] = {
+        id: 'q1', type: 'multi-select', question: 'Q?', explanation: 'E', concept: 'C1',
+        options: [{ text: 'a', isCorrect: true }, { text: 'b', isCorrect: true }]
+    };
+    res = validateSynthetic(synth({ a: ms }));
+    assert.ok(res.errors.some(e => /degenerate/.test(e)), JSON.stringify(res.errors));
+});
+
+
+test('validator §7.5: missing quiz object errors; prototype-key option texts are not false duplicates', () => {
+    const noQuiz = validLesson('a', 1);
+    delete noQuiz.quiz;
+    let res = validateSynthetic(synth({ a: noQuiz }));
+    assert.ok(res.errors.some(e => /has no quiz object/.test(e)), JSON.stringify(res.errors));
+
+    const proto = validLesson('a', 1);
+    proto.quiz.questions[0].options = [
+        { text: 'constructor', isCorrect: true },
+        { text: 'toString', isCorrect: false }
+    ];
+    res = validateSynthetic(synth({ a: proto }));
+    assert.deepStrictEqual(res.errors, [], 'prototype-key option texts must not be flagged: ' + JSON.stringify(res.errors));
 });

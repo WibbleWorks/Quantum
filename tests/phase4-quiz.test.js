@@ -172,7 +172,8 @@ function validateOne(question) {
             beginner: {
                 lessons: {
                     l1: {
-                        id: 'l1', number: 1, prerequisites: [], concepts: ['C'],
+                        id: 'l1', number: 1, level: 'beginner', prerequisites: [], concepts: ['C'],
+                        content: '<p>x</p>',
                         quiz: { passingScore: 70, questions: [question] }
                     }
                 }
@@ -435,7 +436,7 @@ test('content: L9 and L10 each include a code-reading question with accurate sni
     assert.ok(cirq.questions.find(q => q.type === 'code-reading').code.includes('cirq.Simulator'));
 });
 
-test('content: total quiz question count is 293 after adding the Phase 4 items', () => {
+test('content: total quiz question count is tracked as lessons are added', () => {
     const ctx = loadCourse();
     const total = evalJSON(ctx, `(function(){
         var n = 0;
@@ -444,7 +445,7 @@ test('content: total quiz question count is 293 after adding the Phase 4 items',
         });
         return n;
     })()`);
-    assert.strictEqual(total, 293);
+    assert.strictEqual(total, 333);
 });
 
 
