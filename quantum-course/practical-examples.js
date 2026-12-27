@@ -87,24 +87,28 @@ print("Expectation value:", result)
         },
         tfq: {
             name: 'TensorFlow Quantum',
-            description: 'Google quantum machine learning library',
-            installation: 'pip install tensorflow-quantum',
+            description: 'Google quantum ML library — community-maintained legacy (not officially supported)',
+            installation: 'pip install "tensorflow==2.18.1" "tensorflow-quantum==0.7.6" "cirq-core==1.5.0" sympy # then: export TF_USE_LEGACY_KERAS=1',
             helloWorld: createCodeBlock(`
+import os
+os.environ.setdefault("TF_USE_LEGACY_KERAS", "1")
+import sympy
+import cirq
 import tensorflow as tf
 import tensorflow_quantum as tfq
-import cirq
 
-# Create quantum layer
-qubit = cirq.GridQubit(0, 0)
-circuit = cirq.Circuit(cirq.H.on(qubit), cirq.measure(qubit, key="result"))
-quantum_layer = tfq.layers.PQC(circuit, readout_operators=[cirq.Z(qubit)])
+qubit = cirq.GridQubit(0, 1)
+theta = sympy.Symbol("theta")
+model_circuit = cirq.Circuit(cirq.ry(theta).on(qubit))
+observable = cirq.Z(qubit)
 
-# Build model
-model = tf.keras.Sequential([
-    tf.keras.layers.Input(shape=(), dtype=tf.dtypes.string),
-    tfq.layers.State(),
-    quantum_layer
-])
+# PQC(model_circuit, operators, ...) — second argument is 'operators'
+layer = tfq.layers.PQC(model_circuit, [observable])
+
+# Circuit-string inputs; PQC outputs the expectation value
+input_circuits = tfq.convert_to_tensor([cirq.Circuit()])
+outputs = layer(input_circuits)
+print("Expectation value:", outputs.numpy())
             `, 'python', 'TFQ: Quantum Layer in Keras')
         },
         braket: {
@@ -1125,25 +1129,26 @@ print("Circuit expectation values:", result)
         estimatedTime: 60,
         difficulty: 4,
         prerequisites: ["practical_pennylane"],
-        lastReviewed: "2026-09",
-        sources: ["TensorFlow Quantum docs", "TFQ tutorials"],
+        lastReviewed: "2026-12",
+        sources: ["TensorFlow Quantum 0.7.6 API docs", "TFQ GitHub README (legacy status)", "PyPI tensorflow-quantum 0.7.6 pins"],
         unlocked: false,
         
         content: `
-            <div class="lesson-section" style="border-left: 4px solid #f97316; padding: 0.75rem 1rem; background: rgba(249,115,22,0.08);">
-                <strong>⚠️ Being rebuilt (Dec 2026 review):</strong> code samples in this lesson may reference outdated APIs or provider lineups and are being rewritten against current releases (Qiskit 2.x, Cirq 1.x, PennyLane 0.45, current Braket fleet). The concepts, troubleshooting intent, and quiz logic remain valid; verify any code against the framework's current docs before running it.
+            <div class="lesson-section" style="border-left: 4px solid #f97316; padding: 0.75rem 1rem; background: rgba(249,115,22,0.09);">
+                <strong>⚠️ Legacy library notice (verified Dec 2026):</strong> TensorFlow Quantum is <strong>community-maintained</strong> and “not an officially supported Google product”. The current release (0.7.6, Feb 2026) pins TensorFlow 2.18.1, legacy Keras 2 (<code>TF_USE_LEGACY_KERAS=1</code>) and Cirq 1.5.0. For new projects prefer <strong>PennyLane</strong>, <strong>Qiskit Machine Learning</strong>, or <strong>CUDA-Q</strong>; use TFQ only to reproduce legacy TF/Keras research.
             </div>
             <div class="lesson-section">
                 <h3>🤖 TensorFlow Quantum Overview</h3>
-                <p><strong>TFQ</strong> integrates quantum circuits into TensorFlow models.</p>
+                <p><strong>TFQ</strong> integrates quantum circuits into TensorFlow models. It pioneered quantum layers in Keras, but it is now a <strong>legacy</strong> stack: community-maintained, pinned to TensorFlow 2.18.1 + legacy Keras 2, and not an officially supported Google product.</p>
                 <ul>
-                    <li>Quantum layers in Keras models</li>
+                    <li>Quantum layers in Keras models (<code>tfq.layers.PQC</code>, <code>Expectation</code>)</li>
                     <li>Differentiable quantum circuits</li>
-                    <li>Quantum data encoding</li>
-                    <li>Cirq integration</li>
+                    <li>Quantum data encoded as serialised circuit tensors</li>
+                    <li>Cirq 1.5.0 integration (pinned)</li>
                 </ul>
-                <p><strong>Installation:</strong></p>
-                <pre style="background: var(--code-bg); padding: 1rem; border-radius: 4px;">pip install tensorflow-quantum</pre>
+                <p><strong>Installation (reproducible pins):</strong></p>
+                <pre style="background: var(--code-bg); padding: 1rem; border-radius: 4px;">pip install "tensorflow==2.18.1" "tensorflow-quantum==0.7.6" "cirq-core==1.5.0" sympy
+export TF_USE_LEGACY_KERAS=1   # TFQ requires Keras 2, not Keras 3</pre>
             </div>
             
             <div class="lesson-section">
@@ -1153,49 +1158,52 @@ print("Circuit expectation values:", result)
             
             <div class="lesson-section">
                 <h3>🚀 Practical Exercise: Hybrid Quantum-Classical Model</h3>
-                <p>Combine classical and quantum layers:</p>
+                <p>Circuit-string inputs → trainable PQC layer → classical Keras head. (Classical layers cannot feed floats directly into <code>State()</code>/<code>PQC</code>: the quantum segment consumes serialised circuits — encode data into circuits first, e.g. data re-uploading.)</p>
                 ${createCodeBlock(`
+import os
+os.environ.setdefault("TF_USE_LEGACY_KERAS", "1")
+import sympy
+import cirq
 import tensorflow as tf
 import tensorflow_quantum as tfq
-import cirq
 
-# Define quantum circuit
-qubits = cirq.GridQubit.rect(1, 4)
-circuit = cirq.Circuit(
-    cirq.ry(sympy.Symbol('theta0')).on(qubits[0]),
-    cirq.ry(sympy.Symbol('theta1')).on(qubits[1]),
-    cirq.CNOT(qubits[0], qubits[2]),
-    cirq.measure(*qubits[:2], key='result')
+qubits = cirq.GridQubit.rect(1, 2)
+theta = sympy.Symbol("theta")
+
+# Model circuit: trainable rotation + entangler; operators define the readout
+model_circuit = cirq.Circuit(
+    cirq.ry(theta).on(qubits[0]),
+    cirq.CNOT(qubits[0], qubits[1]),
 )
+operators = [cirq.Z(qubits[0])]
 
-# Create quantum layer
-quantum_layer = tfq.layers.PQC(
-    circuit,
-    readout_operators=[cirq.Z(qubits[0])]
-)
-
-# Build hybrid model
+# Input: serialized circuits (tf.string). PQC: expectation value per operator.
 model = tf.keras.Sequential([
-    tf.keras.layers.Input(shape=(2,)),
-    tf.keras.layers.Dense(4, activation='relu'),
-    tfq.layers.State(),
-    quantum_layer
+    tf.keras.layers.Input(shape=(), dtype=tf.string),
+    tfq.layers.PQC(model_circuit, operators=operators),
+    tf.keras.layers.Dense(1, activation="sigmoid"),
 ])
 
-print("Hybrid model created successfully!")
+# Example batch: circuits without free parameters = "quantum data"
+x = tfq.convert_to_tensor([cirq.Circuit(), cirq.Circuit(cirq.X(qubits[0]))])
+print("Forward pass:", model(x).numpy())
             `, 'python', 'Hybrid Quantum-Classical Model')}
             </div>
             
             <div class="lesson-section">
-                <h3>\u2601\uFE0F Google Quantum AI Integration</h3>
-                ${CLOUD_GUIDES.google.setup}
-                ${CLOUD_GUIDES.google.example}
+                <h3>\uD83D\uDD04 Migration paths for new QML projects</h3>
+                <ul>
+                    <li><strong>PennyLane</strong> \u2014 actively developed; PyTorch/JAX/autograd interfaces (see L15).</li>
+                    <li><strong>Qiskit Machine Learning</strong> \u2014 VQC/QSVM building blocks on Qiskit 2.x (see L9/L20).</li>
+                    <li><strong>CUDA-Q</strong> \u2014 GPU-first hybrid kernels on cuQuantum for larger simulations.</li>
+                </ul>
+                <p><em>TFQ hardware access is not needed for this lesson: run everything above with <code>backend="noiseless"</code> locally.</em></p>
             </div>
 
             <div class="lesson-section">
                 <h3>\u26A0\uFE0F Errors you\u2019ll hit</h3>
                 <ul>
-                    <li><strong>Import error <code>undefined symbol: _ZT...</code>:</strong> TF/TFQ version mismatch \u2014 the TFQ wheel is built against a specific TensorFlow ABI. Pin TF to the version listed in the TFQ release matrix.</li>
+                    <li><strong>Import error <code>undefined symbol: _ZT...</code>:</strong> TF/TFQ version mismatch \u2014 the TFQ wheel is built against a specific TensorFlow ABI. Pin TF 2.18.1 + TFQ 0.7.6 + cirq-core 1.5.0 per the release pins above.</li>
                     <li><strong><code>Input(shape=(), dtype=tf.dtypes.string)</code> surprised you:</strong> TFQ represents Cirq circuits as serialised <code>tf.string</code> tensors, not floats. The data point entering the quantum layer is the circuit itself.</li>
                     <li><strong><code>tfq.layers.State()</code> vs <code>PQC()</code> confusion:</strong> State returns the output state vectors (no measurement); PQC returns expectation values of given operators after parameterised gates.</li>
                     <li><strong>Slow training at scale:</strong> circuit simulation is the bottleneck. Drop to fewer qubits / smaller depth during development; use analytic gradients (<code>differentiator=tfq.differentiators.ParameterShift())</code>) for shot-noise-aware training.</li>
@@ -1277,7 +1285,7 @@ print("Hybrid model created successfully!")
                         { text: "Switch to Cirq only and drop TFQ \u2014 TFQ cannot run on Linux", isCorrect: false },
                         { text: "Build TFQ from source; there is no release wheel matrix", isCorrect: false }
                     ],
-                    explanation: "TFQ is compiled against a specific TensorFlow ABI, so an undefined-symbol import error almost always means a TF-version mismatch. The TFQ release notes list the compatible TF version per TFQ release (e.g. TFQ 0.7 may require TF 2.11). Pin both via the TFQ release matrix. From-source builds are needed only for unsupported combinations.",
+                    explanation: "TFQ is compiled against a specific TensorFlow ABI, so an undefined-symbol import error almost always means a TF-version mismatch. TFQ 0.7.6 (Feb 2026) pins TensorFlow 2.18.1, legacy Keras 2 (TF_USE_LEGACY_KERAS=1) and cirq-core 1.5.0. Pin the whole stack from the release metadata; from-source builds are needed only for unsupported combinations.",
                     difficulty: 2,
                     concept: "TensorFlow Quantum"
                 },
