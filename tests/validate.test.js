@@ -159,6 +159,33 @@ test('every animation.type in COURSE_DATA is routed in quantum-animations.js', (
     assert.deepStrictEqual(missing, [], 'unrouted animation types: ' + missing.join(', '));
 });
 
+test('no exact duplicate question stems within a lesson', () => {
+    const ctx = loadCourse();
+    for (const l of dumpLessons(ctx)) {
+        const stems = evalJSON(ctx, `(function(){ var l = null; ['beginner','intermediate','advanced','expert','phd'].forEach(function(k){ var lv = COURSE_DATA.levels[k]; if (lv && lv.lessons['${l.id}']) l = lv.lessons['${l.id}']; }); return l.quiz.questions.map(function(q){ return q.question.replace(/\\s+/g,' ').trim().toLowerCase(); }); })()`);
+        const dup = stems.filter((q, i) => stems.indexOf(q) !== i);
+        assert.deepStrictEqual(dup, [], l.id + ' duplicate question stems: ' + dup.join(' | '));
+    }
+});
+
+test('L23 BQP-vs-NP prose is consistent with the quiz (no "equivalently BQP subset NP")', () => {
+    const ctx = loadCourse();
+    const html = evalJSON(ctx, 'COURSE_DATA.levels.phd.lessons.quantum_complexity.content');
+    assert.ok(!/is BQP \\u2286 NP\? Equivalently, can every efficiently verifiable/.test(html), 'wrong equivalence in L23 prose');
+});
+
+test('passing scores follow the AUTHORING_GUIDE per-level map', () => {
+    const ctx = loadCourse();
+    const expected = { beginner: 70, intermediate: 75, advanced: 80, expert: 85, phd: 90 };
+    const mismatches = [];
+    for (const l of dumpLessons(ctx)) {
+        if (l.quiz.passingScore !== expected[l.level]) {
+            mismatches.push(`${l.id} (${l.level}): ${l.quiz.passingScore} != ${expected[l.level]}`);
+        }
+    }
+    assert.deepStrictEqual(mismatches, [], mismatches.join('\n'));
+});
+
 // ---- Validator self-tests on synthetic broken data ----
 // Loading course-data.js + core-curriculum.js registers validateCurriculum;
 // we then call it against a synthetic COURSE_DATA-shaped object (__d).

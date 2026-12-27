@@ -126,7 +126,7 @@ The course is organized into **5 progressive levels**:
 13. Quantum Meets GenAI
 14. Advanced Quantum GenAI
 15. Hands-on PennyLane *(Lab Track)*
-16. Hands-on TensorFlow Quantum *(Lab Track — being rebuilt; TFQ is legacy)*
+16. Hands-on TensorFlow Quantum *(Lab Track — legacy notice; TFQ is community-maintained)*
 17. Hands-on Amazon Braket *(Lab Track)*
 21. Quantum Fourier Transform
 22. Quantum Phase Estimation
@@ -422,7 +422,7 @@ Planned features for future versions:
 6. **VR/AR**: Virtual reality quantum visualizations
 7. **Instructor cohort UI**: an auth-gated admin page on top of the existing cohort view/function
 
-*Already shipped: 26 lessons with 260 quiz questions, ~100 code examples (Qiskit, Cirq, PennyLane, TFQ, Braket — several are being rebuilt against current APIs; see lesson banners), real Bloch/double-slit/circuit simulations, a simulated interactive lab, export/import, optional cloud sync, Lighthouse-100 accessibility pass.*
+*Already shipped: 26 lessons with 260 quiz questions, ~100 code examples (Qiskit, Cirq, PennyLane, TFQ, Braket — refreshed against Dec-2026 releases: Qiskit 2.6, Cirq 1.8, PennyLane 0.45, Braket SDK 1.129; TFQ kept as a legacy notice), real Bloch/double-slit/circuit simulations, a simulated interactive lab, export/import, optional cloud sync, Lighthouse-100 accessibility pass.*
 
 ## 📞 Support
 

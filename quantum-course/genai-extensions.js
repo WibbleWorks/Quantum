@@ -22,7 +22,7 @@ if (typeof COURSE_DATA === 'undefined') {
         estimatedTime: 45,
         difficulty: 3,
         prerequisites: ["single_qubit_gates"],
-        lastReviewed: "2026-09",
+        lastReviewed: "2026-12",
         sources: ["Nielsen & Chuang Ch.1-2 (framework)", "Qiskit Machine Learning docs (hybrid loops)", "HHL original paper caveats (Aaronson reading guide)"],
         unlocked: false,
         
@@ -32,7 +32,7 @@ if (typeof COURSE_DATA === 'undefined') {
         quiz: {
             id: "quantum_genai_intro_quiz",
             title: "Quantum Meets GenAI Quiz",
-            passingScore: 80,
+            passingScore: 85,
             timeLimit: 400,
             
             questions: [
@@ -189,7 +189,7 @@ if (typeof COURSE_DATA === 'undefined') {
         estimatedTime: 60,
         difficulty: 4,
         prerequisites: ["quantum_genai_intro"],
-        lastReviewed: "2026-09",
+        lastReviewed: "2026-12",
         sources: ["Schuld & Petruccione Supervised Learning with Quantum Computers", "PennyLane QML demos (barren plateaus)", "Qiskit Machine Learning 2026 docs"],
         unlocked: false,
         
@@ -360,7 +360,7 @@ if (typeof COURSE_DATA === 'undefined') {
         estimatedTime: 75,
         difficulty: 5,
         prerequisites: ["quantum_genai_advanced"],
-        lastReviewed: "2026-09",
+        lastReviewed: "2026-12",
         sources: ["NIST PQC standards (Kyber/Dilithium/SPHINCS+)", "National quantum strategies (US/EU/UK/CN overviews)"],
         unlocked: false,
         
@@ -527,7 +527,7 @@ if (typeof COURSE_DATA === 'undefined') {
         estimatedTime: 60,
         difficulty: 4,
         prerequisites: ["quantum_societal_impact"],
-        lastReviewed: "2026-09",
+        lastReviewed: "2026-12",
         sources: ["BCG quantum value estimates (projection)", "McKinsey quantum outlook (projection)"],
         unlocked: false,
         

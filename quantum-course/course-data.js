@@ -40,7 +40,7 @@ const COURSE_DATA = {
                     quiz: {
                         id: "quantum_mechanics_intro_quiz",
                         title: "Quantum Mechanics Introduction Quiz",
-                        passingScore: 80,
+                        passingScore: 70,
                         timeLimit: 300,
                         
                         questions: [
@@ -217,7 +217,7 @@ const COURSE_DATA = {
                     quiz: {
                         id: "wave_particle_duality_quiz",
                         title: "Wave-Particle Duality Quiz",
-                        passingScore: 80,
+                        passingScore: 70,
                         timeLimit: 240,
                         
                         questions: [
@@ -396,7 +396,7 @@ const COURSE_DATA = {
                     quiz: {
                         id: "superposition_qubits_quiz",
                         title: "Superposition and Qubits Quiz",
-                        passingScore: 80,
+                        passingScore: 70,
                         timeLimit: 300,
                         
                         questions: [
@@ -585,7 +585,7 @@ const COURSE_DATA = {
                     quiz: {
                         id: "single_qubit_gates_quiz",
                         title: "Single Qubit Gates Quiz",
-                        passingScore: 80,
+                        passingScore: 75,
                         timeLimit: 360,
                         
                         questions: [

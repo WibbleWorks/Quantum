@@ -75,6 +75,8 @@
         difficulty: 4,
         prerequisites: ["quantum_algorithms_1"],
         unlocked: false,
+        lastReviewed: "2026-12",
+        sources: ["Nielsen & Chuang, Ch. 5", "Qiskit 2.x QFT references"],
 
         content: [
             '<div class="lesson-section">',
@@ -300,6 +302,8 @@
         difficulty: 4,
         prerequisites: ["quantum_fourier_transform"],
         unlocked: false,
+        lastReviewed: "2026-12",
+        sources: ["Nielsen & Chuang, Ch. 5", "Kitaev (1995)"],
 
         content: [
             '<div class="lesson-section">',
@@ -513,13 +517,15 @@
     COURSE_DATA.levels.advanced.lessons.quantum_error_correction = {
         id: "quantum_error_correction",
         title: "Quantum Error Correction",
-        subtitle: "Bit-flip code, Shor code, and the surface-code intuition behind fault tolerance",
+        subtitle: "From error threshold to fault tolerance: codes, logical qubits, magic states, decoding, and the 2026 status",
         level: "advanced",
         number: 11,
         estimatedTime: 65,
         difficulty: 4,
         prerequisites: ["entanglement_bell"],
         unlocked: false,
+        lastReviewed: "2026-12",
+        sources: ["Google Willow Nature (Dec 2024)", "Harvard/MIT/QuEra Nature (2025)", "Quantinuum Helios results (Oct 2026)", "Gidney arXiv:2505.15917 (2025)"],
 
         content: [
             '<div class="lesson-section">',
@@ -568,9 +574,29 @@
                 '<p>QEC <em>suppresses</em> errors below the logical error rate needed for algorithms, provided the <em>physical</em> error rate is below a <em>threshold</em> (the fault-tolerance threshold). Above the threshold, more physical qubits make the logical error <em>worse</em>; below it, more qubits make it <em>better</em>. For the surface code this threshold is ~1% per two-qubit gate. The entire industry race is to get physical error rates below ~10^{-3} so surface-code QEC becomes viable at scale.</p>'
             ),
             '<div class="lesson-section">',
-            '<h3>\uD83D\uDD52 2026 status: below threshold on three modalities</h3>',
+            '<h3>\uD83D\uDD52 2026 status: below threshold in three experiments across two modalities</h3>',
             '<p><strong>2026 status (verified 2026-12):</strong> below-threshold operation has been demonstrated in three independent experiments across two hardware modalities \u2014 superconducting (Google Willow, Dec 2024), neutral-atom (Harvard/MIT/QuEra, Nov 2025, Nature-confirmed), and superconducting at another lab (USTC, Dec 2025). Quantinuum\u2019s Helios reached 99.9995% logical fidelity (Oct 2026, distance-7 colour code; ~5 errors per million operations) with error suppression improving ~12\u00d7 per code-distance step. Google demonstrated magic-state cultivation at 99.99% T-state fidelity (Oct 2026). IBM\u2019s roadmap targets the Starling fault-tolerant system (~200 logical qubits) in 2029; Quantinuum targets Sol (2027) and Apollo (2029). The question has shifted from \u201cdoes error correction work?\u201d to \u201chow cheaply can it run?\u201d</p>',
             '</div>',
+            '<div class="lesson-section">',
+            '<h3>\uD83E\uDDE9 Logical vs physical qubits</h3>',
+            '<p>A <strong>logical qubit</strong> is the error-protected qubit encoded across many noisy physical qubits. Two metrics must be separated: <em>logical memory</em> fidelity (keeping an encoded state alive) and <em>logical gate</em> fidelity (performing encoded operations). A code of distance d corrects t = \u230a(d\u22121)/2\u230b errors; below threshold each increase in distance suppresses the logical error rate by a factor \u039b > 1. Quantinuum\u2019s October 2026 Helios result reported \u039b \u2248 12 per distance step on a distance-7 colour code \u2014 that exponential suppression, not a single low error number, is what makes fault tolerance scalable.</p>',
+            '</div>',
+
+            '<div class="lesson-section">',
+            '<h3>\u2728 Magic states: the non-Clifford resource</h3>',
+            '<p>Clifford gates (H, S, CNOT, measurement) are easy to protect but not universal. Non-Clifford gates such as <strong>T</strong> are supplied by <strong>magic states</strong> teleported into the circuit, so magic-state production is often the dominant overhead in fault-tolerant designs. Traditional <strong>distillation</strong> combines many noisy T states into fewer cleaner ones; <strong>cultivation</strong> (Google, Oct 2026) instead grows a high-fidelity T state inside a small error-detecting code and post-selects successful attempts \u2014 99.99% T-state fidelity with ~40\u00d7 error reduction, though only about 8% of attempts were kept. Magic-state cost is what drives resource estimates such as Gidney\u2019s RSA-2048 study (L12).</p>',
+            '</div>',
+
+            '<div class="lesson-section">',
+            '<h3>\uD83D\uDD27 Lattice surgery and real-time decoding</h3>',
+            '<p>In surface codes, logical gates are performed by <strong>lattice surgery</strong>: merging and splitting patches of the 2D grid via syndrome measurements. Syndrome extraction runs every QEC cycle, and a decoder must identify errors <em>during</em> the computation \u2014 faster than the coherence budget. For superconducting hardware a cycle is ~1 \u00b5s, so decoders need microsecond-scale latency; IBM\u2019s Relay-BP decoder and its 2 nm real-time decoder ASIC target this. ML decoders such as AlphaQubit (Google DeepMind, Nature 2024) beat tensor-network decoders on real surface-code data up to distance 11, but attention-based inference took ~40 \u00b5s \u2014 an order of magnitude slower than a 1 \u00b5s cycle \u2014 motivating faster state-space/optimized decoders.</p>',
+            '</div>',
+
+            '<div class="lesson-section">',
+            '<h3>\uD83D\uDDD8\uFE0F qLDPC codes and the 2029\u20132030 roadmaps</h3>',
+            '<p><strong>Quantum LDPC codes</strong> promise asymptotically constant overhead per logical qubit versus the surface code\u2019s ~1000:1. IBM\u2019s 2026 qLDPC improvements reduced connections per qubit from six to five and cut Josephson-junction count from ~5,000 to ~2,000 while lowering logical errors 20\u2013100\u00d7. Roadmaps to first fault-tolerant machines cluster around 2029\u20132030: IBM <strong>Starling</strong> (2029, ~200 logical qubits, ~100M operations), Quantinuum <strong>Sol</strong> (2027, ~100 logical qubits) and <strong>Apollo</strong> (2029), IonQ (company target 800 logical qubits in 2027), and DARPA\u2019s Quantum Benchmarking Initiative test (2033). Vendor logical-qubit counts are defined differently and are not directly comparable \u2014 compare error rates, code distances, cycle times, and which operations are demonstrated.</p>',
+            '</div>',
+
 
             '<div class="lesson-section">',
             '<h3>\uD83D\uDE80 Why this matters</h3>',
@@ -585,7 +611,10 @@
             "Phase-Flip Code",
             "Shor [[9,1,3]] Code",
             "Surface Code",
-            "Error Threshold"
+            "Error Threshold",
+            "Logical Qubits",
+            "Magic States",
+            "Real-Time Decoding",
         ],
 
         quiz: {
@@ -660,7 +689,7 @@
                         { text: "Three errors per block (equal to the distance)", isCorrect: false },
                         { text: "Zero errors (d=3 is the minimum detection-only)", isCorrect: false }
                     ],
-                    explanation: "A code with distance d corrects t = \u230a(d\u22121)/2\u230b errors per block, and detects up to d\u22121. d=3 gives t = \u230a2/2\u230b = 1 \u2014 the Shor code corrects any single-qubit X, Y, or Z error (Y = iXZ counts as one error). Distance 3 is the first non-trivial threshold \u2014 below it you can only detect, not correct.",
+                    explanation: "A code with distance d corrects t = \u230a(d\u22121)/2\u230b errors per block, and detects up to d\u22121. d=3 gives t = \u230a2/2\u230b = 1 \u2014 the Shor code corrects any single-qubit X, Y, or Z error (Y = iXZ counts as one error). Distance 3 is the minimum needed to correct one error; with smaller distance you can only detect errors.",
                     difficulty: 3,
                     concept: "Shor [[9,1,3]] Code"
                 },
@@ -757,6 +786,8 @@
         difficulty: 5,
         prerequisites: ["quantum_phase_estimation", "quantum_error_correction"],
         unlocked: false,
+        lastReviewed: "2026-12",
+        sources: ["Gidney arXiv:2505.15917 (May 2025)", "NIST IR 8547 (Oct 2026)", "Shor (1994/1997)"],
 
         content: [
             '<div class="lesson-section">',
@@ -793,7 +824,7 @@
 
             '<div class="lesson-section">',
             '<h3>\uD83D\uDE80 Why this matters \u2014 and why the threat is not yet realised</h3>',
-            '<p>Shor\u2019s asymptotic polynomial-time factoring algorithm breaks RSA-2048 in principle. State of the art (Gidney, May 2025, arXiv:2505.15917): RSA-2048 can be factored in <strong>under a week on fewer than one million noisy qubits</strong> (assuming 0.1% physical gate error), down from the 2019 estimate of 20 million qubits / 8 hours. The reduction comes from approximate residue arithmetic, yoked surface codes for idle qubits, and magic-state cultivation replacing most of distillation. This is the number that matters for post-quantum-cryptography planning. Today\u2019s headline machines are 100\u2013500 physical qubits demonstrating logical qubits \u2014 raw qubit count is no longer the interesting metric (see L11 and the 2026 status there). PQC migration is happening NOW (L18) \u2014 not because a CRQC exists, but because Harvest-Now-Decrypt-Later is a current threat and a CRQC on a 10-30 year horizon is plausible enough to act on.</p>',
+            '<p>Shor\u2019s asymptotic polynomial-time factoring algorithm breaks RSA-2048 in principle. State of the art (Gidney, May 2025, arXiv:2505.15917): RSA-2048 can be factored in <strong>under a week on fewer than one million noisy qubits</strong> (roughly 1,600 logical qubits including idle patches; assuming 0.1% physical gate error), down from the 2019 estimate of 20 million qubits / 8 hours. The reduction comes from approximate residue arithmetic, yoked surface codes for idle qubits, and magic-state cultivation replacing most of distillation. This is the number that matters for post-quantum-cryptography planning. Today\u2019s headline machines are 100\u2013500 physical qubits demonstrating logical qubits \u2014 raw qubit count is no longer the interesting metric (see L11 and the 2026 status there). PQC migration is happening NOW (L18) \u2014 not because a CRQC exists, but because Harvest-Now-Decrypt-Later is a current threat and a CRQC on a 10-30 year horizon is plausible enough to act on.</p>',
             '</div>'
         ].join(''),
 
@@ -926,16 +957,16 @@
                 {
                     id: "q9",
                     type: "multiple-choice",
-                    question: "N=15, a=7: order of 7 mod 15 is 4. Which gcd gives the factors?",
+                    question: "QPE finds an order r for base a, but r is odd or a^(r/2) \u2261 \u00b11 (mod N). What does Shor\u2019s algorithm do?",
                     options: [
-                        { text: "gcd(7^2-1,15)=gcd(48,15)=3 and gcd(7^2+1,15)=gcd(50,15)=5", isCorrect: true },
-                        { text: "gcd(7,15)=1 so no factors", isCorrect: false },
-                        { text: "gcd(7^4,15)=15 so N is prime", isCorrect: false },
-                        { text: "gcd(7+15,15)=7 so factor is 7", isCorrect: false }
+                        { text: "Discard that run and retry with a different random a coprime to N \u2014 the reduction succeeds for at least half of valid bases", isCorrect: true },
+                        { text: "Double r and continue with the same base", isCorrect: false },
+                        { text: "The algorithm fails permanently and N cannot be factored", isCorrect: false },
+                        { text: "Use the trivial factors 1 and N directly", isCorrect: false }
                     ],
-                    explanation: "r=4 even, a^(r/2)=49≡4≠-1 mod15. a^(r/2)±1 = 48/50. gcds with 15 give 3 and 5. This is the worked example every Shor lesson must trace.",
-                    difficulty: 4,
-                    concept: "Order Finding"
+                    explanation: "Only even r with a^(r/2) \u2262 \u00b11 (mod N) gives non-trivial gcds; otherwise retry with another random a. At least half of valid bases yield a usable r, so the expected number of retries is constant.",
+                    difficulty: 3,
+                    concept: "Reduction Factoring to Period"
                 },
                 {
                     id: "q10",
@@ -975,6 +1006,8 @@
         difficulty: 5,
         prerequisites: ["shors_algorithm"],
         unlocked: false,
+        lastReviewed: "2026-12",
+        sources: ["Aaronson & Chen (2016)", "Google Quantum Echoes, Nature (Oct 2025)"],
 
         content: [
             '<div class="lesson-section">',
@@ -990,7 +1023,7 @@
             '<p>P \u2286 NP \u2286 PP \u2286 PSPACE</p>',
             '<p>BQP \u2286 PP (the relation of BQP to NP is open and widely believed to be one of incomparability \u2014 neither BQP \u2286 NP nor NP \u2286 BQP is known or expected)</p>',
             '</div>',
-            '<p>BQP is the natural class for "what quantum computers do well": factoring (Shor), unstructured search with quadratic speedup (Grover), and quantum simulation. The big open question: is BQP \u2286 NP? Equivalently, can every efficiently verifiable problem be solved efficiently by a quantum computer? Most complexity theorists believe not, but it is open.</p>',
+            '<p>BQP is the natural class for "what quantum computers do well": factoring (Shor), unstructured search with quadratic speedup (Grover), and quantum simulation. The big open question: how do BQP and NP relate? Is NP \u2286 BQP (can every efficiently verifiable problem be solved efficiently by a quantum computer)? Most complexity theorists expect the classes to be incomparable, but neither separation is proven.</p>',
             '</div>',
 
             '<div class="lesson-section">',
@@ -1157,31 +1190,31 @@
                 {
                     id: "q9",
                     type: "multiple-choice",
-                    question: "Why is Local Hamiltonian QMA-complete significant?",
+                    question: "Which statement about the relationship between BQP and NP is currently correct?",
                     options: [
-                        { text: "Ground-state energy estimation is as hard as any QMA problem, like SAT for NP — hence VQE/QPE approximations", isCorrect: true },
-                        { text: "It proves BQP=P", isCorrect: false },
-                        { text: "It shows chemistry is classically easy", isCorrect: false },
-                        { text: "It proves quantum advantage practically", isCorrect: false }
+                        { text: "It is open: neither BQP \u2286 NP nor NP \u2286 BQP is known, and most theorists expect the classes to be incomparable", isCorrect: true },
+                        { text: "BQP = NP because quantum computers can verify all proofs efficiently", isCorrect: false },
+                        { text: "NP \u2286 BQP is proven by Shor\u2019s algorithm", isCorrect: false },
+                        { text: "BQP \u2286 NP because every quantum computation can be simulated classically", isCorrect: false }
                     ],
-                    explanation: "Kitaev's theorem: k-local Hamiltonian is QMA-complete. Exact chemistry is QMA-hard, so we approximate.",
-                    difficulty: 5,
-                    concept: "Local Hamiltonian Problem"
+                    explanation: "Shor shows factoring \u2208 BQP, not NP \u2286 BQP. The known chain P \u2286 BPP \u2286 BQP \u2286 PP \u2286 PSPACE does not settle BQP vs NP; the relationship is open and widely believed incomparable.",
+                    difficulty: 4,
+                    concept: "Complexity Inclusions"
                 },
                 {
                     id: "q10",
                     type: "multiple-choice",
-                    question: "What is the honest reading of Sycamore 2019?",
+                    question: "What made Google\u2019s Quantum Echoes (Oct 2025) different from earlier random-circuit-sampling claims?",
                     options: [
-                        { text: "Computational advantage on random-circuit sampling, baseline contested — not practical advantage", isCorrect: true },
-                        { text: "Practical speedup on logistics", isCorrect: false },
-                        { text: "Proof BQP≠BPP", isCorrect: false },
-                        { text: "End of classical computing", isCorrect: false }
+                        { text: "It measured a verifiable expectation value (an OTOC) repeatable on comparable hardware, while still being a benchmark (sense 2) rather than practical or complexity-theoretic advantage", isCorrect: true },
+                        { text: "It factored RSA-2048, proving a complexity-theoretic separation", isCorrect: false },
+                        { text: "It delivered end-to-end commercial advantage on a chemistry workload", isCorrect: false },
+                        { text: "It showed classical computers cannot simulate any quantum experiment", isCorrect: false }
                     ],
-                    explanation: "Benchmark win (2), disputed baseline (IBM), narrowed gap later. Not useful-work advantage (3) nor complexity separation (1).",
+                    explanation: "Quantum Echoes (Willow, Oct 2025, Nature) is the first verifiable advantage claim: the OTOC result can be checked on another comparable quantum processor; as of late 2026 no published classical reproduction exists. It remains sense (2) \u2014 not a proven separation (1) and not practical useful-workload advantage (3); the companion molecular demo was not yet beyond classical.",
                     difficulty: 4,
-                    concept: "Quantum Supremacy vs Advantage"
-                }
+                    concept: "Concrete Advantage Types"
+                },
             ]
         },
 
@@ -1206,6 +1239,8 @@
         difficulty: 5,
         prerequisites: ["quantum_complexity"],
         unlocked: false,
+        lastReviewed: "2026-12",
+        sources: ["Freedman, Larsen, Wang (2002)", "Microsoft Majorana 1 (Feb 2025) + community critiques", "Nayak et al. RMP (2008)"],
 
         content: [
             '<div class="lesson-section">',
@@ -1379,16 +1414,16 @@
                 {
                     id: "q9",
                     type: "multiple-choice",
-                    question: "What is a Majorana zero mode's promise for qubits?",
+                    question: "What distinguishes non-Abelian anyons from Abelian anyons?",
                     options: [
-                        { text: "Nonlocal fermion parity encoding; local noise cannot decohere without bridging the separation", isCorrect: true },
-                        { text: "Room-temperature superconductivity", isCorrect: false },
-                        { text: "Faster-than-light braiding", isCorrect: false },
-                        { text: "Error-free gates with no overhead", isCorrect: false }
+                        { text: "Exchanging non-Abelian anyons applies non-commuting unitaries on a degenerate fusion space, so braiding order matters and can encode protected gates; Abelian exchanges only add phases", isCorrect: true },
+                        { text: "Non-Abelian anyons exist only in three spatial dimensions", isCorrect: false },
+                        { text: "Abelian anyons are quantum; non-Abelian anyons are purely classical", isCorrect: false },
+                        { text: "Non-Abelian anyons cannot be braided", isCorrect: false }
                     ],
-                    explanation: "Protection is topological: information delocalized across distant modes. Still needs distillation/active QEC for universality.",
+                    explanation: "In 2+1 dimensions, non-Abelian quasiparticles have a degenerate fusion space; exchanging them acts by non-commuting matrices (e.g. Ising or Fibonacci anyons), enabling topologically protected gates. Abelian exchange only multiplies by a phase.",
                     difficulty: 4,
-                    concept: "Majorana Zero Modes"
+                    concept: "Non-Abelian Statistics"
                 },
                 {
                     id: "q10",
@@ -1428,6 +1463,8 @@
         difficulty: 5,
         prerequisites: ["quantum_complexity"],
         unlocked: false,
+        lastReviewed: "2026-12",
+        sources: ["Farhi, Goldstone, Gutmann (2014)", "Aharonov et al. (FOCS 2004; SICOM 2007)", "Bittel & Kliesch (2021)"],
 
         content: [
             '<div class="lesson-section">',
@@ -1645,6 +1682,8 @@
         difficulty: 5,
         prerequisites: ["quantum_complexity"],
         unlocked: false,
+        lastReviewed: "2026-12",
+        sources: ["Liu, Arunachalam, Temme, Nat. Phys. 17, 1013 (2021)", "McClean et al. (2018)", "Tang (2018/2019) dequantization", "2026 QML systematic reviews"],
 
         content: [
             '<div class="lesson-section">',
