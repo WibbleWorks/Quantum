@@ -142,3 +142,48 @@ test('CI: workflow runs unit tests, validator, README check and Playwright smoke
     assert.ok(pkg.scripts['test:smoke']);
     assert.ok(pkg.devDependencies && pkg.devDependencies.playwright, 'playwright devDependency missing');
 });
+
+test('legacy distractor upgrade: banned filler phrases are gone from all quiz options', () => {
+    const ctx = loadCourse();
+    const options = evalJSON(ctx, `(function(){
+        var out = [];
+        Object.values(COURSE_DATA.levels).forEach(function (lv) {
+            Object.values(lv.lessons || {}).forEach(function (l) {
+                (l.quiz.questions || []).forEach(function (q) {
+                    (q.options || []).forEach(function (o) { if (typeof o.text === 'string') out.push(o.text); });
+                });
+            });
+        });
+        return out;
+    })()`);
+    const banned = [
+        'All office software uniformly', 'Video playback', 'Web browsing',
+        'To make qubits faster', 'To use less power', 'To run faster',
+        'Both use slits', 'No connection', 'Grover avoids interference',
+        'Version info confuses learners', 'No versions needed; APIs are stable forever',
+        'Is the number large?', 'What is the vendor logo?', 'Is the demo video impressive?',
+        'What is the exact ROI percentage to memorize?', 'Numbers are always wrong', 'Dates do not matter',
+        'A circuit with no parameters', 'QBM needs no data', 'QBM is always faster', 'QBM uses no parameters',
+        'A misprint; vendor case studies are always wrong',
+        'Replace every classical computer with a quantum computer',
+        'Outlaw all encryption until the migration is complete',
+        'A classical perceptron with quantum branding', 'None exist; hybrid QML is impossible'
+    ];
+    const hits = [];
+    for (const text of options) {
+        for (const bad of banned) {
+            if (text === bad) hits.push(bad + ' :: ' + text);
+        }
+    }
+    assert.deepStrictEqual(hits, [], 'filler distractors still present: ' + hits.join(' | '));
+});
+
+test('legacy PQC quiz item uses FIPS names (ML-KEM / ML-DSA / SLH-DSA)', () => {
+    const ctx = loadCourse();
+    const q9 = evalJSON(ctx, `(function(){
+        var l = COURSE_DATA.levels.phd.lessons.quantum_societal_impact;
+        var q = l.quiz.questions.filter(function (x) { return x.id === 'q9'; })[0];
+        return q ? JSON.stringify(q) : null;
+    })()`);
+    assert.ok(q9 && /ML-KEM/.test(q9) && /ML-DSA/.test(q9) && /SLH-DSA/.test(q9), 'L18 q9 should use FIPS names');
+});

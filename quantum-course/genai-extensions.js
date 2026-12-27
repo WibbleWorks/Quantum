@@ -41,9 +41,9 @@ if (typeof COURSE_DATA === 'undefined') {
                     type: "multiple-choice",
                     question: "What is the main benefit of combining quantum computing with GenAI?",
                     options: [
-                        { text: "Quantum computers can replace all classical AI", isCorrect: false, feedback: "They complement, not replace." },
-                        { text: "Quantum can provide exponential speedup for *specific* AI operations, while classical hardware handles the rest end-to-end", isCorrect: true, feedback: "Correct! Quantum excels at optimization, linear algebra, and sampling subroutines \u2014 not at running whole LLMs." },
-                        { text: "GenAI can make quantum computers unnecessary", isCorrect: false, feedback: "They solve different problems." },
+                        { text: "Quantum computers accelerate every classical AI step today, so classical GPUs become unnecessary", isCorrect: false },
+                        { text: "Quantum can provide exponential speedup for *specific* AI operations, while classical hardware handles the rest end-to-end", isCorrect: true },
+                        { text: "GenAI makes quantum hardware obsolete because classical models can simulate quantum systems exactly", isCorrect: false },
                         { text: "Quantum processors run an entire LLM end-to-end with no classical hardware or data movement", isCorrect: false, feedback: "Realistic systems are hybrid — quantum handles a bottleneck subroutine, classical handles data, control, and I/O." }
                     ],
                     explanation: "Quantum computing provides speedups for *specific* mathematical subroutines (e.g. linear-algebra primitives, sampling, optimisation). It is not a wholesale replacement for classical accelerators. The realistic near-term value is a hybrid pipeline where a quantum co-processor handles the bottleneck subroutine of a larger classical model.",
@@ -98,9 +98,9 @@ if (typeof COURSE_DATA === 'undefined') {
                     question: "What is the difference between 'quantum-inspired' and 'truly quantum' machine learning?",
                     options: [
                         { text: "Quantum-inspired = classical algorithms (often tensor networks) that borrow quantum-mechanical formalism; truly quantum = algorithms that run on quantum hardware and exploit superposition/entanglement", isCorrect: true },
-                        { text: "Quantum-inspired = algorithms inspired by famous quantum researchers; truly quantum = anything with math", isCorrect: false },
+                        { text: "Quantum-inspired = algorithms that run on quantum annealers; truly quantum = gate-model circuits only", isCorrect: false },
                         { text: "There is no difference; the terms are synonyms", isCorrect: false },
-                        { text: "Truly quantum ML means ML that runs on a classical GPU but fast", isCorrect: false }
+                        { text: "Quantum-inspired algorithms must include at least one quantum gate to gain their speed-up", isCorrect: false }
                     ],
                     explanation: "'Quantum-inspired' classical algorithms (e.g. tensor-network methods, simulated bifurcation) use quantum mathematical structures (amplitudes, entanglement, tensor contractions) but run on classical hardware. 'Truly quantum' ML runs on quantum hardware and exploits superposition/entanglement for an actual computational advantage. Conflating the two is a common hype trap \u2014 quantum-inspired algorithms deliver no quantum speedup, only better classical methods.",
                     difficulty: 2,
@@ -153,9 +153,9 @@ if (typeof COURSE_DATA === 'undefined') {
                     question: "What is a quantum neural network (QNN) layer in practice?",
                     options: [
                         { text: "Parameterized gates + entanglement + measurement, trained via parameter-shift gradients in a hybrid loop", isCorrect: true },
-                        { text: "A classical perceptron with quantum branding", isCorrect: false },
-                        { text: "A circuit with no parameters", isCorrect: false },
-                        { text: "A device that trains without measurements", isCorrect: false }
+                        { text: "A fixed circuit with no trainable parameters that only prepares a Bell pair", isCorrect: false },
+                        { text: "A classical neural-network layer followed by a measurement with no quantum gates", isCorrect: false },
+                        { text: "A quantum circuit that trains without measurements by reading out statevector amplitudes directly", isCorrect: false }
                     ],
                     explanation: "QNN = PQC ansatz + observable cost + classical optimizer. No measurement, no learning signal.",
                     difficulty: 3,
@@ -167,9 +167,9 @@ if (typeof COURSE_DATA === 'undefined') {
                     question: "When does combining quantum with GenAI help?",
                     options: [
                         { text: "Bottleneck subroutines with proven speedups under stated assumptions (sparse/well-conditioned, oracle access)", isCorrect: true },
-                        { text: "All LLM training runs uniformly", isCorrect: false },
-                        { text: "Inference with no data loading", isCorrect: false },
-                        { text: "Never — quantum never helps AI", isCorrect: false }
+                        { text: "Every LLM training run, because quantum linear algebra is exponentially faster in general", isCorrect: false },
+                        { text: "Any inference workload, because superposition lets the model evaluate all tokens at once", isCorrect: false },
+                        { text: "Never — quantum cannot be combined with machine learning in principle", isCorrect: false }
                     ],
                     explanation: "Specific subroutines, not wholesale replacement. Check assumptions before claiming speedup.",
                     difficulty: 3,
@@ -225,7 +225,7 @@ if (typeof COURSE_DATA === 'undefined') {
                         { text: "An expectation value \u27e8\u03a8(\u03b8)| H |\u03a8(\u03b8)\u27e9 of a problem-Hamiltonian H, where \u03b8 are the trainable circuit parameters", isCorrect: true },
                         { text: "A classical cross-entropy on logs of measured bitstrings only \u2014 no Hamiltonian ever appears", isCorrect: false },
                         { text: "The statevector norm \u27e8\u03a8|\u03a8\u27e9, which is always 1", isCorrect: false },
-                        { text: "A constant, since VQCs do not need training", isCorrect: false }
+                        { text: "The sum of classical layer weights, since the quantum circuit only encodes features", isCorrect: false }
                     ],
                     explanation: "VQC training minimises an expectation value of a cost Hamiltonian H: C(\u03b8) = \u27e8\u03a8(\u03b8)|H|\u03a8(\u03b8)\u27e9. The classical optimiser updates \u03b8 to drive C down \u2014 a hybrid loop. Barren plateaus (L13 q4) hurt here because they make \u2202C/\u2202\u03b8 vanish exponentially.",
                     difficulty: 3,
@@ -281,7 +281,7 @@ if (typeof COURSE_DATA === 'undefined') {
                         { text: "TensorFlow Quantum (TFQ) \u2014 integrates Cirq circuits as Keras layers", isCorrect: true },
                         { text: "Qiskit alone, no classical ML integration", isCorrect: false },
                         { text: "PyTorch alone", isCorrect: false },
-                        { text: "None exist; hybrid QML is impossible", isCorrect: false }
+                        { text: "scikit-learn's built-in QuantumEstimator layer for Qiskit backends", isCorrect: false }
                     ],
                     explanation: "TensorFlow Quantum (TFQ, Google + University of Waterloo, 2020) integrates Cirq circuits as differentiated layers inside Keras models, but is now community-maintained legacy (Keras-2-locked, not an officially supported Google product). PennyLane supports hybrid models via PyTorch/JAX/autograd interfaces (TensorFlow interface deprecated v0.43, dropped v0.44 in Jan 2026); Qiskit ML offers similar but less Keras-native.",
                     difficulty: 2,
@@ -320,9 +320,9 @@ if (typeof COURSE_DATA === 'undefined') {
                     question: "What distinguishes QBM from classical BM?",
                     options: [
                         { text: "Quantum sampling of Gibbs-like distributions via transverse-field Hamiltonians; training still needs gradient estimation", isCorrect: true },
-                        { text: "QBM needs no data", isCorrect: false },
-                        { text: "QBM is always faster", isCorrect: false },
-                        { text: "QBM uses no parameters", isCorrect: false }
+                        { text: "QBM needs no training data because it learns the Hamiltonian from hardware noise", isCorrect: false },
+                        { text: "QBM is always faster than a classical Boltzmann machine because quantum sampling is exponential", isCorrect: false },
+                        { text: "QBM has no trainable parameters; the Hamiltonian is fixed by the hardware", isCorrect: false }
                     ],
                     explanation: "Quantum proposal distribution, classical learning rule. Speedup depends on mixing advantages, not guaranteed.",
                     difficulty: 4,
@@ -334,9 +334,9 @@ if (typeof COURSE_DATA === 'undefined') {
                     question: "What versioning discipline do framework lists need?",
                     options: [
                         { text: "As-of dates + API pins (TFQ/PennyLane/Qiskit ML change fast); re-verify quarterly", isCorrect: true },
-                        { text: "No versions needed; APIs are stable forever", isCorrect: false },
-                        { text: "Only major versions matter", isCorrect: false },
-                        { text: "Version info confuses learners", isCorrect: false }
+                        { text: "Only major version numbers matter; minor releases never break APIs", isCorrect: false },
+                        { text: "Version pins are unnecessary for cloud APIs because providers keep old endpoints forever", isCorrect: false },
+                        { text: "Version info is only needed for production deployments, not for course examples", isCorrect: false }
                     ],
                     explanation: "QML APIs churn. Undated instructions rot within months.",
                     difficulty: 2,
@@ -380,9 +380,9 @@ if (typeof COURSE_DATA === 'undefined') {
                     question: "According to *industry projections* (BCG, McKinsey) cited in the lesson, which sector is currently forecast to have the largest annual quantum-enabled value by ~2035?",
                     options: [
                         { text: "Pharmaceuticals & Healthcare (~$100B+/yr; drug discovery, protein folding)", isCorrect: true },
-                        { text: "Entertainment (gaming, film VFX)", isCorrect: false },
-                        { text: "Social media content recommendation", isCorrect: false },
-                        { text: "Transportation (autonomous vehicles only)", isCorrect: false }
+                        { text: "Media and entertainment (rendering and VFX)", isCorrect: false },
+                        { text: "Consumer social-media content recommendation", isCorrect: false },
+                        { text: "Consumer autonomous-vehicle control", isCorrect: false }
                     ],
                     explanation: "The lesson cites BCG/McKinsey-style projections placing Pharma at ~$100B/yr by 2035 from quantum-assisted drug discovery and protein folding. Note: these are *projections* \u2014 actual realisation depends on hardware progress, regulatory pathways, and which workflows actually gain a quantum advantage end-to-end. Treat as scenario planning, not fact.",
                     difficulty: 3,
@@ -394,9 +394,9 @@ if (typeof COURSE_DATA === 'undefined') {
                     question: "What is 'Harvest Now, Decrypt Later' (HNDL)?",
                     options: [
                         { text: "Adversaries collect and store encrypted traffic today so that future cryptographically-relevant quantum computers can decrypt it later \u2014 a near-term threat to long-lived confidentiality", isCorrect: true },
-                        { text: "A NIST hash-based signature scheme (like SPHINCS+) used to replace RSA signatures", isCorrect: false },
-                        { text: "A lossless data-compression scheme proposed by NIST", isCorrect: false },
-                        { text: "A method for sharing symmetric keys over an open channel", isCorrect: false }
+                        { text: "A NIST hash-based signature scheme (like SPHINCS+/SLH-DSA) used to replace RSA signatures", isCorrect: false },
+                        { text: "A lossless data-compression scheme for long-term archives", isCorrect: false },
+                        { text: "A method for sharing symmetric keys over an open channel without quantum risk", isCorrect: false }
                     ],
                     explanation: "HNDL is a real, current threat: state-level adversaries are reportedly storing TLS/IPSec sessions now, betting that a cryptographically-relevant quantum computer (CRQC) will eventually break RSA/ECC and expose the stored content. It's the main reason NIST's Post-Quantum Cryptography standards (ML-KEM / FIPS 203, ML-DSA / FIPS 204, SLH-DSA / FIPS 205 — standardized Aug 2024; HQC selected 2025 as backup KEM) are being deployed *now* even though no CRQC exists yet.",
                     difficulty: 3,
@@ -408,9 +408,9 @@ if (typeof COURSE_DATA === 'undefined') {
                     question: "Which post-quantum cryptographic primitives are NIST standards to defend against Shor-enabled attackers?",
                     options: [
                         { text: "ML-KEM / FIPS 203 (formerly CRYSTALS-Kyber, KEM), ML-DSA / FIPS 204 (formerly CRYSTALS-Dilithium, signatures), SLH-DSA / FIPS 205 (formerly SPHINCS+, stateless hash-based signatures)", isCorrect: true },
-                        { text: "RSA-4096 (just make RSA bigger)", isCorrect: false },
-                        { text: "AES-256 alone (sufficient against all quantum attacks)", isCorrect: false },
-                        { text: "Triple-DES with quantum random number generation", isCorrect: false }
+                        { text: "RSA-4096 — larger key sizes make RSA quantum-safe", isCorrect: false },
+                        { text: "AES-256 alone — symmetric encryption is enough for both key exchange and signatures", isCorrect: false },
+                        { text: "QKD standards from NIST — quantum key distribution replaces PQC", isCorrect: false }
                     ],
                     explanation: "NIST's Post-Quantum Cryptography standardisation selected lattice-based CRYSTALS-Kyber and CRYSTALS-Dilithium as primary standards, with SPHINCS+ as a conservative fallback. These became final standards in August 2024 as FIPS 203 (ML-KEM), FIPS 204 (ML-DSA) and FIPS 205 (SLH-DSA); HQC was selected in 2025 as a backup KEM. RSA/ECC cannot be 'made bigger' to resist Shor \u2014 Shor is polynomial in key size. AES-256 is fine for symmetric bulk but does not solve key exchange or signatures.",
                     difficulty: 3,
@@ -422,9 +422,9 @@ if (typeof COURSE_DATA === 'undefined') {
                     question: "What does the lesson identify as a near-term societal risk from uneven quantum capability between nations?",
                     options: [
                         { text: "A 'quantum divide' \u2014 nations / firms with quantum capability gain economic and security advantages over those without, compounding existing tech disparities", isCorrect: true },
-                        { text: "Quantum computers being outlawed by international treaty", isCorrect: false },
-                        { text: "Quantum computers being irrelevant to geopolitics", isCorrect: false },
-                        { text: "Quantum capability will distribute itself evenly by the free market", isCorrect: false }
+                        { text: "Quantum computers being banned under an international treaty", isCorrect: false },
+                        { text: "Quantum capability being classically simulated by every country equally", isCorrect: false },
+                        { text: "Quantum capability diffusing evenly through open-source software alone", isCorrect: false }
                     ],
                     explanation: "The lesson cites the 'global quantum race' \u2014 with US, China, EU, UK each investing multi-billion public programmes \u2014 alongside a 'quantum divide' risk: nations and firms without access to fault-tolerant quantum hardware, post-quantum cryptography, and a quantum-literate workforce may face economic and security disadvantages that compound over time.",
                     difficulty: 3,
@@ -437,8 +437,8 @@ if (typeof COURSE_DATA === 'undefined') {
                     options: [
                         { text: "Inventory all crypto-dependent systems, prioritise long-lived-confidentiality data (HNDL exposure), and run PQC-migration pilots on a critical-path system", isCorrect: true },
                         { text: "Wait until a cryptographically-relevant quantum computer is demonstrated, then migrate in the following 6 months", isCorrect: false },
-                        { text: "Replace every classical computer with a quantum computer", isCorrect: false },
-                        { text: "Outlaw all encryption until the migration is complete", isCorrect: false }
+                        { text: "Deploy QKD to every endpoint and rely on it instead of PQC", isCorrect: false },
+                        { text: "Disallow all classical public-key algorithms immediately, before PQC certificates are ready", isCorrect: false }
                     ],
                     explanation: "PQC migration is a multi-year programme: cryptographic discovery, vendor coordination, hybrid classic+PQC pilots, format-preservation issues, and crypto-agility. The White House OMB memo + NIST PQC roadmap both recommend starting *now* even though no CRQC exists, because (a) HNDL exposes data already, and (b) waiting until a CRQC is demonstrated gives ~5-10 years less time than the migration actually takes.",
                     difficulty: 4,
@@ -477,9 +477,9 @@ if (typeof COURSE_DATA === 'undefined') {
                     question: "What is the quantum divide?",
                     options: [
                         { text: "Uneven capability concentration compounding economic/security gaps absent access + workforce + PQC", isCorrect: true },
-                        { text: "A treaty banning quantum computers", isCorrect: false },
-                        { text: "Quantum irrelevance to geopolitics", isCorrect: false },
-                        { text: "Automatic even distribution via markets", isCorrect: false }
+                        { text: "A treaty banning quantum computers from national security use", isCorrect: false },
+                        { text: "The fact that quantum capability has no effect on geopolitics", isCorrect: false },
+                        { text: "Automatic even distribution of quantum hardware through free markets", isCorrect: false }
                     ],
                     explanation: "Access, talent, and standards concentrate. Policy response is workforce + infrastructure + PQC readiness.",
                     difficulty: 3,
@@ -488,14 +488,14 @@ if (typeof COURSE_DATA === 'undefined') {
                 {
                     id: "q9",
                     type: "multiple-choice",
-                    question: "Which NIST PQC picks map to KEM vs signatures?",
+                    question: "Which NIST PQC standard map (FIPS 203/204/205) matches KEM vs signatures?",
                     options: [
-                        { text: "Kyber = KEM; Dilithium/SPHINCS+ = signatures", isCorrect: true },
-                        { text: "Dilithium = KEM; Kyber = signatures", isCorrect: false },
-                        { text: "SPHINCS+ = KEM only", isCorrect: false },
-                        { text: "RSA-4096 = PQC KEM", isCorrect: false }
+                        { text: "ML-KEM (FIPS 203) = KEM; ML-DSA (FIPS 204) and SLH-DSA (FIPS 205) = signatures", isCorrect: true },
+                        { text: "ML-DSA (FIPS 204) = KEM; ML-KEM (FIPS 203) = signatures", isCorrect: false },
+                        { text: "SLH-DSA (FIPS 205) = KEM only; ML-KEM is for signatures", isCorrect: false },
+                        { text: "RSA-4096 = PQC KEM; ML-DSA = PQC KEM", isCorrect: false }
                     ],
-                    explanation: "Kyber (ML-KEM) encapsulates keys; Dilithium (ML-DSA) + SPHINCS+ sign. RSA cannot be sized past Shor.",
+                    explanation: "ML-KEM (FIPS 203, formerly CRYSTALS-Kyber) is the KEM; ML-DSA (FIPS 204, formerly CRYSTALS-Dilithium) and SLH-DSA (FIPS 205, formerly SPHINCS+) are signatures. HQC was selected in 2025 as a backup KEM. RSA cannot be sized past Shor.",
                     difficulty: 3,
                     concept: "Cryptography Impact"
                 },
@@ -505,9 +505,9 @@ if (typeof COURSE_DATA === 'undefined') {
                     question: "What methodology question should you ask of any quantum-societal projection?",
                     options: [
                         { text: "What value-chain scope, time horizon, and hardware assumptions produce this number?", isCorrect: true },
-                        { text: "What is the exact ROI percentage to memorize?", isCorrect: false },
-                        { text: "Which vendor logo appears?", isCorrect: false },
-                        { text: "Is the number large?", isCorrect: false }
+                        { text: "Which single ROI percentage can be memorised and reused?", isCorrect: false },
+                        { text: "Was the report published by a well-known consulting firm?", isCorrect: false },
+                        { text: "Does the headline number sound large enough to attract funding?", isCorrect: false }
                     ],
                     explanation: "Method over memorization. Scope + horizon + assumptions determine whether a projection informs decisions.",
                     difficulty: 3,
@@ -563,7 +563,7 @@ if (typeof COURSE_DATA === 'undefined') {
                         { text: "A vendor/analyst case-study projection on a specific assumed portfolio and cost structure \u2014 not a transferable guarantee and not a basis for budget commitments without an in-house pilot replicating the assumptions", isCorrect: true },
                         { text: "A guaranteed, audited return on every quantum portfolio optimisation deployment", isCorrect: false },
                         { text: "A universally applicable constant: ROI = 2,400% for any quantum finance use case", isCorrect: false },
-                        { text: "A misprint; vendor case studies are always wrong", isCorrect: false }
+                        { text: "A peer-reviewed audit of a deployed production system with identical assumptions", isCorrect: false }
                     ],
                     explanation: "Single-number ROI claims from vendor or analyst case studies are scenario projections, not transferable constants. Honest defense: 'given portfolio X, cost basis Y, and quantum hardware availability at Z date, an internal pilot might improve return by up to ~Q'. Treating such numbers as budgets is the empirical error this lesson warns against.",
                     difficulty: 3,
@@ -589,9 +589,9 @@ if (typeof COURSE_DATA === 'undefined') {
                     question: "Why is summing per-industry value-at-stake projections across pharma + finance + chemicals + logistics a *risk* of double counting when producing a single quantum market total?",
                     options: [
                         { text: "Some workflows sit in multiple sectors and supply the same 'value' to each \u2014 summing per-sector figures counts the same workflow twice", isCorrect: true },
-                        { text: "Different industries use different currencies", isCorrect: false },
-                        { text: "Quantum computers cannot run for more than one industry at a time", isCorrect: false },
-                        { text: "Sector figures cannot be expressed in dollars", isCorrect: false }
+                        { text: "Different reports use different currencies and cannot be converted to a common unit", isCorrect: false },
+                        { text: "A quantum computer can only run workloads for one industry at a time", isCorrect: false },
+                        { text: "Adding dollar values across sectors is invalid even when each value is in dollars", isCorrect: false }
                     ],
                     explanation: "Cross-sector value-at-stake projections often overlap (a molecular-simulation workflow counted under 'chemicals' might also be counted under 'pharma'; a portfolio optimisation workflow counted under 'finance' might also be counted under 'insurance'). Aggregating without de-duplication inflates the headline. Honest analysts rectify overlap; marketing decks frequently do not.",
                     difficulty: 4,
@@ -644,9 +644,9 @@ if (typeof COURSE_DATA === 'undefined') {
                     question: "What business-model question matters most for quantum cloud offerings?",
                     options: [
                         { text: "Which bottleneck subroutine justifies premium access vs best classical pipeline at same scale?", isCorrect: true },
-                        { text: "How many qubits are advertised?", isCorrect: false },
-                        { text: "What is the vendor logo?", isCorrect: false },
-                        { text: "Is the demo video impressive?", isCorrect: false }
+                        { text: "How many physical qubits are advertised on the brochure?", isCorrect: false },
+                        { text: "Which cloud providers have the largest marketing budgets?", isCorrect: false },
+                        { text: "Whether the launch video shows a large dilution refrigerator", isCorrect: false }
                     ],
                     explanation: "Willingness to pay tracks end-to-end advantage on a workload, not qubit counts.",
                     difficulty: 3,
@@ -658,9 +658,9 @@ if (typeof COURSE_DATA === 'undefined') {
                     question: "Why mark every L19 number as industry projection?",
                     options: [
                         { text: "Realization depends on hardware, regulation, and adoption that have not happened", isCorrect: true },
-                        { text: "Numbers are always wrong", isCorrect: false },
-                        { text: "Projections are peer-reviewed facts", isCorrect: false },
-                        { text: "Dates do not matter", isCorrect: false }
+                        { text: "Projections are wrong, so ignore all market estimates entirely", isCorrect: false },
+                        { text: "Projections are peer-reviewed facts independent of hardware progress", isCorrect: false },
+                        { text: "Publication dates do not matter once a report is published", isCorrect: false }
                     ],
                     explanation: "Snapshot, not constant. Last-verified dates let maintainers refresh.",
                     difficulty: 2,
@@ -673,8 +673,8 @@ if (typeof COURSE_DATA === 'undefined') {
                     options: [
                         { text: "Scenario planning across value chain", isCorrect: true },
                         { text: "Workforce + PQC readiness prioritization", isCorrect: true },
-                        { text: "Grading learners on exact billions", isCorrect: false },
-                        { text: "Guaranteeing investor returns", isCorrect: false }
+                        { text: "Memorising exact market totals for exams", isCorrect: false },
+                        { text: "Guaranteeing investor returns from a vendor case study", isCorrect: false }
                     ],
                     explanation: "Projections guide preparation, not promises. Quiz grades method (L19 q10), not memorized billions.",
                     difficulty: 3,

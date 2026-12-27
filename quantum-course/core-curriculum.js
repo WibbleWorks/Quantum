@@ -482,9 +482,9 @@
                     question: "What does a controlled-U gate do?",
                     options: [
                         { text: "Applies U to the target iff the control is |1⟩, otherwise identity", isCorrect: true },
-                        { text: "Always applies U to both qubits", isCorrect: false },
-                        { text: "Measures the control then applies U", isCorrect: false },
-                        { text: "Swaps control and target", isCorrect: false }
+                        { text: "Always applies U to both qubits regardless of the control", isCorrect: false },
+                        { text: "Measures the control qubit and applies U only when the measurement is 0", isCorrect: false },
+                        { text: "Applies U to the control qubit when the target is |1>", isCorrect: false }
                     ],
                     explanation: "Controlled-U is |0⟩⟨0|⊗I + |1⟩⟨1|⊗U. CZ/CH/CRx are instances. It never measures or swaps.",
                     difficulty: 2,
