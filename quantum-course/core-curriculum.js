@@ -34,6 +34,7 @@
         var warnings = [];
         var seenNumbers = {};      // number -> lessonId
         var seenIds = {};
+        var prereqsById = {};
         var levelOrder = ['beginner', 'intermediate', 'advanced', 'expert', 'phd'];
 
         levelOrder.forEach(function (levelKey) {
@@ -58,9 +59,24 @@
                     seenNumbers[lesson.number] = lessonId;
                 }
 
-                // prerequisites reference real lessons
+                // lesson.level must match its level bucket
+                if (lesson.level !== levelKey) {
+                    errors.push('Lesson "' + lessonId + '" declares level "' + lesson.level + '" but is in bucket "' + levelKey + '"');
+                }
+
+                // content presence: inline content or contentUrl must exist
+                var hasInline = typeof lesson.content === 'string' && lesson.content.trim().length > 0;
+                var hasUrl = typeof lesson.contentUrl === 'string' && lesson.contentUrl.trim().length > 0;
+                if (!hasInline && !hasUrl) {
+                    errors.push('Lesson "' + lessonId + '" has neither non-empty `content` nor `contentUrl`');
+                }
+
+                // prerequisites reference real lessons; collect graph for cycle check
+                prereqsById[lessonId] = (lesson.prerequisites || []).slice();
                 (lesson.prerequisites || []).forEach(function (prereq) {
-                    if (!seenIds[prereq] && !(anyLessonHasId(data, prereq))) {
+                    if (prereq === lessonId) {
+                        errors.push('Lesson "' + lessonId + '" lists itself as a prerequisite');
+                    } else if (!seenIds[prereq] && !(anyLessonHasId(data, prereq))) {
                         errors.push('Lesson "' + lessonId + '" prerequisite "' + prereq + '" does not match any lesson id');
                     }
                 });
@@ -79,11 +95,49 @@
                     if (!q.questions || q.questions.length < 4) {
                         warnings.push('Lesson "' + lessonId + '" quiz has only ' + (q.questions ? q.questions.length : 0) + ' questions (minimum 4 recommended)');
                     }
+                    var seenQuestionIds = {};
                     (q.questions || []).forEach(function (question, idx) {
                         var qType = question.type || 'multiple-choice';
                         var knownTypes = ['multiple-choice', 'multi-select', 'ordering', 'code-reading', 'circuit-construction'];
                         if (knownTypes.indexOf(qType) === -1) {
                             errors.push('Lesson "' + lessonId + '" question ' + idx + ' has unknown type "' + qType + '"');
+                        }
+                        // question-level hygiene
+                        if (typeof question.question !== 'string' || !question.question.trim()) {
+                            errors.push('Lesson "' + lessonId + '" question ' + idx + ' has no question text');
+                        }
+                        if (typeof question.explanation !== 'string' || !question.explanation.trim()) {
+                            errors.push('Lesson "' + lessonId + '" question ' + idx + ' has no explanation');
+                        }
+                        if (typeof question.concept !== 'string' || !question.concept.trim()) {
+                            errors.push('Lesson "' + lessonId + '" question ' + idx + ' has no concept tag');
+                        }
+                        if (question.id !== undefined) {
+                            if (!seenQuestionIds[question.id]) seenQuestionIds[question.id] = [];
+                            if (seenQuestionIds[question.id].indexOf('(current)') !== -1) {
+                                errors.push('Lesson "' + lessonId + '" has duplicate question id "' + question.id + '"');
+                            } else {
+                                seenQuestionIds[question.id].push('(current)');
+                            }
+                        }
+                        var optionList = question.options || [];
+                        if (qType !== 'circuit-construction') {
+                            if (optionList.length < 2) {
+                                errors.push('Lesson "' + lessonId + '" question ' + idx + ' needs at least 2 options');
+                            }
+                            var seenOptionTexts = {};
+                            optionList.forEach(function (opt, oi) {
+                                var text = (opt && typeof opt.text === 'string') ? opt.text.trim() : '';
+                                if (!text) {
+                                    errors.push('Lesson "' + lessonId + '" question ' + idx + ' option ' + oi + ' has empty text');
+                                } else {
+                                    var norm = text.toLowerCase().replace(/\s+/g, ' ');
+                                    if (seenOptionTexts[norm]) {
+                                        errors.push('Lesson "' + lessonId + '" question ' + idx + ' has duplicate option text "' + text + '"');
+                                    }
+                                    seenOptionTexts[norm] = true;
+                                }
+                            });
                         }
                         var correctCount = (question.options || []).filter(function (o) { return o.isCorrect; }).length;
                         if (qType === 'multi-select') {
@@ -92,6 +146,8 @@
                             // schema requires at least 1 correct option.
                             if (correctCount < 1) {
                                 errors.push('Lesson "' + lessonId + '" question ' + idx + ' (multi-select) has ' + correctCount + ' correct options (need >= 1)');
+                            } else if (correctCount >= optionList.length) {
+                                errors.push('Lesson "' + lessonId + '" question ' + idx + ' (multi-select) is degenerate: every option is marked correct');
                             }
                         } else if (qType === 'ordering') {
                             // Ordering questions use a per-option `order` field
@@ -102,7 +158,7 @@
                             var ordersSorted = orders.slice().sort(function (a, b) { return a - b; });
                             var expected = [];
                             for (var k = 0; k < orders.length; k++) expected.push(k);
-                            var ok = orders.length === expected.length
+                            var ok = orders.length >= 2 && orders.length === expected.length
                                 && ordersSorted.every(function (v, k2) { return v === expected[k2]; });
                             if (!ok) {
                                 errors.push('Lesson "' + lessonId + '" question ' + idx + ' (ordering) has invalid/missing/duplicate `order` fields on options [' + orders.join(',') + '] (expected a permutation of 0..n-1)');
@@ -147,6 +203,38 @@
                 }
             });
         });
+
+        // prerequisite cycle detection (DFS; self-refs already reported above)
+        var visitState = {}; // id -> 1 visiting, 2 done
+        function visit(id, stack) {
+            if (visitState[id] === 2) return;
+            if (visitState[id] === 1) {
+                var at = stack.indexOf(id);
+                var cycle = stack.slice(at >= 0 ? at : 0).concat(id);
+                errors.push('Prerequisite cycle: ' + cycle.join(' -> '));
+                return;
+            }
+            visitState[id] = 1;
+            stack.push(id);
+            (prereqsById[id] || []).forEach(function (p) {
+                if (prereqsById[p] !== undefined) visit(p, stack);
+            });
+            stack.pop();
+            visitState[id] = 2;
+        }
+        Object.keys(prereqsById).forEach(function (id) { visit(id, []); });
+
+        // lesson numbers must be contiguous 1..N
+        var allLessonCount = Object.keys(seenIds).length;
+        if (allLessonCount > 0) {
+            var missingNumbers = [];
+            for (var gn = 1; gn <= allLessonCount; gn++) {
+                if (seenNumbers[gn] === undefined) missingNumbers.push(gn);
+            }
+            if (missingNumbers.length > 0) {
+                errors.push('Lesson numbers are not contiguous 1..' + allLessonCount + ' (missing: ' + missingNumbers.join(', ') + ')');
+            }
+        }
 
         if (errors.length) {
             console.group('Curriculum validation: ' + errors.length + ' ERROR(S)');

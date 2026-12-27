@@ -68,3 +68,11 @@ test('registry: full course loads with 0 errors; duplicate/unknown/mismatched re
     assert.strictEqual(vm.runInContext('COURSE_DATA.levels.beginner.description', mini), 'Updated');
     assert.strictEqual(reg.setLevelDescription('missing', 'x'), false);
 });
+
+test('CI validator script: exits 0 and reports 0 errors/0 warnings on the real curriculum', () => {
+    const { spawnSync } = require('node:child_process');
+    const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'validate-curriculum.js')], { encoding: 'utf8' });
+    assert.strictEqual(r.status, 0, 'validator script failed: ' + r.stdout + r.stderr);
+    assert.ok(/0 errors, 0 warnings/.test(r.stdout), r.stdout);
+    assert.ok(/29 lessons, 293 questions/.test(r.stdout), r.stdout);
+});

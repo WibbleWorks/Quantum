@@ -172,7 +172,8 @@ function validateOne(question) {
             beginner: {
                 lessons: {
                     l1: {
-                        id: 'l1', number: 1, prerequisites: [], concepts: ['C'],
+                        id: 'l1', number: 1, level: 'beginner', prerequisites: [], concepts: ['C'],
+                        content: '<p>x</p>',
                         quiz: { passingScore: 70, questions: [question] }
                     }
                 }
