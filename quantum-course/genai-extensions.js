@@ -32,7 +32,7 @@ if (typeof COURSE_DATA === 'undefined') {
         quiz: {
             id: "quantum_genai_intro_quiz",
             title: "Quantum Meets GenAI Quiz",
-            passingScore: 80,
+            passingScore: 85,
             timeLimit: 400,
             
             questions: [

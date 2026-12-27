@@ -159,6 +159,18 @@ test('every animation.type in COURSE_DATA is routed in quantum-animations.js', (
     assert.deepStrictEqual(missing, [], 'unrouted animation types: ' + missing.join(', '));
 });
 
+test('passing scores follow the AUTHORING_GUIDE per-level map', () => {
+    const ctx = loadCourse();
+    const expected = { beginner: 70, intermediate: 75, advanced: 80, expert: 85, phd: 90 };
+    const mismatches = [];
+    for (const l of dumpLessons(ctx)) {
+        if (l.quiz.passingScore !== expected[l.level]) {
+            mismatches.push(`${l.id} (${l.level}): ${l.quiz.passingScore} != ${expected[l.level]}`);
+        }
+    }
+    assert.deepStrictEqual(mismatches, [], mismatches.join('\n'));
+});
+
 // ---- Validator self-tests on synthetic broken data ----
 // Loading course-data.js + core-curriculum.js registers validateCurriculum;
 // we then call it against a synthetic COURSE_DATA-shaped object (__d).

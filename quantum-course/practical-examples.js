@@ -478,7 +478,7 @@ print("Bob's outcomes:", dict(Counter(k.split()[0] for k in counts)))
         quiz: {
             id: "practical_qiskit_quiz",
             title: "Qiskit Practical Quiz",
-            passingScore: 85,
+            passingScore: 80,
             timeLimit: 400,
             questions: [
                 {
@@ -733,7 +733,7 @@ print("Grover results:", result.histogram(key="result"))
         quiz: {
             id: "practical_cirq_quiz",
             title: "Cirq Practical Quiz",
-            passingScore: 85,
+            passingScore: 80,
             timeLimit: 360,
             questions: [
                 {
@@ -986,7 +986,7 @@ print("Circuit expectation values:", result)
         quiz: {
             id: "practical_pennylane_quiz",
             title: "PennyLane Practical Quiz",
-            passingScore: 90,
+            passingScore: 85,
             timeLimit: 480,
             questions: [
                 {
@@ -1235,7 +1235,7 @@ print("Forward pass:", model(x).numpy())
         quiz: {
             id: "practical_tfq_quiz",
             title: "TensorFlow Quantum Quiz",
-            passingScore: 90,
+            passingScore: 85,
             timeLimit: 400,
             questions: [
                 {
