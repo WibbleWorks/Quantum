@@ -29,19 +29,20 @@ if (typeof COURSE_DATA === 'undefined') {
             description: 'IBM open-source quantum framework',
             installation: 'pip install qiskit qiskit-aer',
             helloWorld: createCodeBlock(`
-from qiskit import QuantumCircuit, Aer, execute
+from qiskit import QuantumCircuit
+from qiskit.primitives import StatevectorSampler
 
-# Create Bell state circuit
+# Bell state circuit
 qc = QuantumCircuit(2, 2)
 qc.h(0)
 qc.cx(0, 1)
 qc.measure([0, 1], [0, 1])
 
-# Simulate
-simulator = Aer.get_backend('qasm_simulator')
-job = execute(qc, simulator, shots=1024)
+# Sample 1024 shots with the local statevector Sampler (Qiskit 2.x)
+sampler = StatevectorSampler()
+job = sampler.run([qc], shots=1024)
 result = job.result()
-print("Bell state results:", result.get_counts())
+print("Bell state results:", result[0].data.c.get_counts())
             `, 'python', 'Qiskit: Create Bell State')
         },
         cirq: {
@@ -139,21 +140,26 @@ print("Results:", result.measurement_counts)
             setup: `
                 <h4>IBM Quantum Setup</h4>
                 <pre>pip install qiskit qiskit-ibm-runtime
-ibm-quantum login --token YOUR_API_TOKEN</pre>
-                <p><strong>Available:</strong> 5-127 qubit systems, simulators</p>
+# Save your IBM Quantum API token once:
+python -c "from qiskit_ibm_runtime import QiskitRuntimeService; QiskitRuntimeService.save_account(token='YOUR_API_TOKEN', overwrite=True)"</pre>
+                <p><strong>Available:</strong> Heron/Eagle-class systems (100+ qubits) plus simulators; list current backends with <code>service.backends()</code>.</p>
             `,
             example: createCodeBlock(`
-from qiskit import QuantumCircuit
+from qiskit import QuantumCircuit, transpile
 from qiskit_ibm_runtime import QiskitRuntimeService, Sampler
 
-service = QiskitRuntimeService()
-backend = service.least_busy(operational=True)
+service = QiskitRuntimeService()          # uses the saved account token
+backend = service.least_busy(operational=True, simulator=False)
+
 qc = QuantumCircuit(2, 2)
 qc.h(0)
 qc.cx(0, 1)
 qc.measure([0, 1], [0, 1])
-job = Sampler(backend).run(qc, shots=1024)
+isa_circuit = transpile(qc, backend)      # primitives need ISA circuits
+
+job = Sampler(mode=backend).run([isa_circuit], shots=1024)
 result = job.result()
+print(result[0].data.c.get_counts())
             `, 'python', 'Run on IBM Quantum')
         },
         aws: {
@@ -285,18 +291,18 @@ result = job.get_results(timeout_seconds=60)
                             <button type="button" class="btn-small" data-lab-run="1" style="padding: 0.25rem 0.5rem; font-size: 0.875rem;">▶ Run</button>
                         </div>
                         <textarea class="lab-code-editor" style="width: 100%; height: 200px; padding: 1rem; font-family: monospace; font-size: 0.875rem; background: transparent; color: var(--text-primary); border: none; resize: none;" placeholder="Write your quantum code here...">
-# Qiskit Example
-from qiskit import QuantumCircuit, Aer, execute
+# Qiskit 2.x Example (simulated preview)
+from qiskit import QuantumCircuit
+from qiskit.primitives import StatevectorSampler
 
 qc = QuantumCircuit(2, 2)
 qc.h(0)
 qc.cx(0, 1)
 qc.measure([0, 1], [0, 1])
 
-simulator = Aer.get_backend('qasm_simulator')
-job = execute(qc, simulator, shots=1024)
-result = job.result()
-print("Results:", result.get_counts())
+sampler = StatevectorSampler()
+result = sampler.run([qc], shots=1024).result()
+print("Results:", result[0].data.c.get_counts())
                         </textarea>
                     </div>
                     <div class="lab-output" style="margin-top: 1rem; padding: 1rem; background: var(--surface-color); border-radius: 4px; min-height: 100px; font-family: monospace; font-size: 0.875rem; white-space: pre-wrap;">
@@ -360,23 +366,20 @@ print("Results:", result.get_counts())
         estimatedTime: 60,
         difficulty: 4,
         prerequisites: ["quantum_circuits"],
-        lastReviewed: "2026-09",
-        sources: ["Qiskit 1.x docs", "Qiskit Aer migration guide"],
+        lastReviewed: "2026-12",
+        sources: ["Qiskit 2.6 docs", "qiskit-aer 0.18 docs", "qiskit-ibm-runtime 0.52 release notes"],
         unlocked: false,
         
         content: `
-            <div class="lesson-section" style="border-left: 4px solid #f97316; padding: 0.75rem 1rem; background: rgba(249,115,22,0.08);">
-                <strong>⚠️ Being rebuilt (Dec 2026 review):</strong> code samples in this lesson may reference outdated APIs or provider lineups and are being rewritten against current releases (Qiskit 2.x, Cirq 1.x, PennyLane 0.45, current Braket fleet). The concepts, troubleshooting intent, and quiz logic remain valid; verify any code against the framework's current docs before running it.
-            </div>
             <div class="lesson-section">
                 <h3>🧮 Qiskit Overview</h3>
                 <p><strong>Qiskit</strong> is IBM's open-source quantum computing framework. Key features:</p>
                 <ul>
-                    <li>Circuit construction and manipulation</li>
-                    <li>High-performance simulators (Aer)</li>
-                    <li>Cloud integration with IBM Quantum</li>
-                    <li>Quantum algorithms library</li>
-                    <li>Pulse-level control</li>
+                    <li>Circuit construction and manipulation (Qiskit 2.x unified SDK)</li>
+                    <li>High-performance simulators (Aer in the separate <code>qiskit-aer</code> package)</li>
+                    <li>Primitives (Sampler / Estimator) for local and IBM Quantum execution</li>
+                    <li>Cloud integration with IBM Quantum (Qiskit Runtime)</li>
+                    <li>Quantum algorithms and application packages</li>
                 </ul>
                 <p><strong>Installation:</strong></p>
                 <pre style="background: var(--code-bg); padding: 1rem; border-radius: 4px;">pip install qiskit qiskit-aer</pre>
@@ -393,41 +396,34 @@ print("Results:", result.get_counts())
                 <h3>🚀 Practical Exercise: Quantum Teleportation</h3>
                 <p>Implement quantum teleportation protocol:</p>
                 ${createCodeBlock(`
-from qiskit import QuantumCircuit, Aer, execute
+from collections import Counter
+from qiskit import QuantumCircuit, QuantumRegister, ClassicalRegister
+from qiskit_aer import AerSimulator
 
-# Create circuit with 3 qubits
-qc = QuantumCircuit(3, 3)
+qr = QuantumRegister(3, "q")
+alice = ClassicalRegister(2, "alice")
+bob = ClassicalRegister(1, "bob")
+qc = QuantumCircuit(qr, alice, bob)
 
-# Step 1: Create entanglement between Alice and Bob
 qc.h(1)
-qc.cx(1, 2)
-
-# Step 2: Prepare state to teleport on Alice's qubit
-qc.x(0)  # Prepare |1> state
-qc.barrier()
-
-# Step 3: Alice applies Bell measurement
+qc.cx(1, 2)                 # Bell pair shared by Alice and Bob
+qc.x(0)                     # state to teleport: |1> on q0
 qc.cx(0, 1)
-qc.h(0)
-qc.barrier()
+qc.h(0)                     # Alice's Bell-basis measurement
+qc.measure(qr[0], alice[0])
+qc.measure(qr[1], alice[1])
 
-# Step 4: Measure Alice's qubits
-qc.measure([0, 1], [0, 1])
-qc.barrier()
+# Bob's corrections depend on the two classical bits (dynamic circuits)
+with qc.if_test((alice[1], 1)):
+    qc.x(qr[2])
+with qc.if_test((alice[0], 1)):
+    qc.z(qr[2])
+qc.measure(qr[2], bob[0])
 
-# Step 5: Bob applies corrections
-qc.cx(1, 2)
-qc.cz(0, 2)
-
-# Step 6: Measure Bob's qubit
-qc.measure(2, 2)
-
-# Simulate
-simulator = Aer.get_backend('qasm_simulator')
-job = execute(qc, simulator, shots=1024)
-result = job.result()
-print("Teleportation results:", result.get_counts())
-# Bob's qubit (last bit) should always be |1>
+counts = AerSimulator().run(qc, shots=1024).result().get_counts()
+# Printed key format is "<bob> <alice>": every outcome has bob = 1.
+print("Teleportation results (bob alice):", counts)
+print("Bob's outcomes:", dict(Counter(k.split()[0] for k in counts)))
             `, 'python', 'Quantum Teleportation Circuit')}
             </div>
             
@@ -436,7 +432,7 @@ print("Teleportation results:", result.get_counts())
                 <p>A few minutes saved up front, learning the errors every Qiskit newcomer meets:</p>
                 <ul>
                     <li><strong><code>Aer</code> not found:</strong> from Qiskit 1.0 the simulators moved to the separate <code>qiskit-aer</code> package. <code>pip install qiskit-aer</code> then <code>from qiskit_aer import Aer</code>. Importing <code>from qiskit import Aer</code> silently works on <em>old</em> installs and breaks on fresh ones \u2014 always check your installed Qiskit version.</li>
-                    <li><strong><code>execute()</code> deprecation:</strong> <code>execute(qc, backend, shots=...)</code> is deprecated from Qiskit 1.2 onward. Use <code>backend.run(qc, shots=...)</code> via a <code>SamplerV2</code> / <code>EstimatorV2</code> primitive from <code>qiskit_ibm_runtime</code> for new code.</li>
+                    <li><strong><code>execute()</code> removed:</strong> <code>execute(qc, backend, shots=...)</code> was deprecated in Qiskit 0.46 (2023) and <strong>removed in Qiskit 1.0</strong> (Dec 2024). Use <code>backend.run(qc, shots=...)</code> for simulators, or primitives: <code>StatevectorSampler</code> locally, and <code>Sampler</code>/<code>Estimator</code> from <code>qiskit_ibm_runtime</code> (v0.50+ moved to client-side primitives; the old server-side <code>SamplerV2</code>/<code>EstimatorV2</code> are deprecated).</li>
                     <li><strong>Endianness / qubit ordering:</strong> Qiskit numbers qubits little-endian (<code>qc.x(0)</code> flips the <em>rightmost</em> bit of the displayed bitstring). A circuit you expect to output <code>|100\u27e9</code> may output <code>|001\u27e9</code> \u2014 not a bug, a convention. Print <code>qc.draw(output='text')</code> before simulating.</li>
                     <li><strong>Forgetting <code>qc.measure(...)</code>:</strong> a circuit with no measurements returns no counts from the <code>qasm_simulator</code>. The statevector simulator <code>save_statevector</code> path is different and won\u2019t flag the omission the way you might expect.</li>
                 </ul>
