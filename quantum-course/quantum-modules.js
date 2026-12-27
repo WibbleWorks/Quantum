@@ -554,4 +554,251 @@
         }
     };
 
+    // =====================================================================
+    // LESSON 29 — M3: Reading Quantum Claims Critically (Expert)
+    // =====================================================================
+    COURSE_DATA.levels.expert.lessons.reading_quantum_claims = {
+        id: "reading_quantum_claims",
+        title: "Reading Quantum Claims Critically",
+        subtitle: "A claims ledger, terminology discipline, and the press-release autopsy method",
+        level: "expert",
+        number: 29,
+        estimatedTime: 70,
+        difficulty: 4,
+        prerequisites: ["quantum_algorithms_1"],
+        unlocked: false,
+        lastReviewed: "2026-12",
+        sources: [
+            "Google Sycamore random-circuit sampling paper, Nature (Oct 2019) and subsequent classical-baseline responses",
+            "Jiuzhang Gaussian boson sampling paper, Science (Dec 2020) and follow-up classical simulations",
+            "Google Quantum AI, Quantum Echoes, Nature cover (Oct 22, 2025); Google red-team analysis and April 2026 preprint",
+            "2026 QML systematic reviews (parity, not advantage)",
+            "Quantum advantage taxonomy discussions (three senses of advantage, L23/L25)"
+        ],
+
+        content: `
+            <div class="lesson-section">
+                <h3>🔑 What you'll build in this lesson</h3>
+                <p>You will build two durable tools: an <strong>advantage claims ledger</strong> — a dated, evidence-tagged list of the field's headline quantum-advantage claims — and a repeatable <strong>press-release autopsy</strong> that turns any breathless announcement into a defensible verdict. This is media literacy for quantum: the skill employers, journalists, investors and policymakers need when they read a headline that says \"quantum computer beats supercomputer.\" It builds directly on the three senses of advantage in L23 and the QAOA caution in L25.</p>
+            </div>
+
+            <div class="lesson-section">
+                <h3>📒 The advantage claims ledger (as of late 2026)</h3>
+                <p>A claims ledger records what was claimed, when, against what baseline, and what happened next. Keeping it dated is the point: statuses change when classical algorithms improve.</p>
+                <ul>
+                    <li><strong>Random-circuit sampling — Sycamore (Google, Oct 2019).</strong> Claimed ~200 seconds vs an estimated 10,000 years classically. Status: <strong>contested</strong> — IBM disputed the baseline immediately, and later classical algorithms (tensor-network and other simulations) dramatically narrowed the gap. It was a benchmark, not a practical task.</li>
+                    <li><strong>Gaussian boson sampling — Jiuzhang (2020 and successors).</strong> Status: <strong>contested</strong> — the experiment was a real photonic milestone, but classical simulation algorithms were quickly published that made the sampling task far less intractable than initially claimed.</li>
+                    <li><strong>Quantum Echoes (Google, Oct 2025, Nature cover).</strong> Measured out-of-time-order correlators (<strong>OTOC</strong>) on Willow: ~2 hours on hardware versus an estimated <strong>13,000×</strong> longer classical tensor-network cost (extrapolations to Frontier ran to roughly 150 years under further assumptions). What makes it distinct is <strong>verifiability</strong>: the expectation value can be checked on any comparable quantum processor, not just against a classical simulation. It is the first claim of a <strong>verifiable advantage</strong>. Google red-teamed it with nine classical algorithms over roughly 10 person-years; a Google-affiliated April 2026 preprint argued belief-propagation tensor networks cannot simulate it. Status as of late 2026: <strong>standing — no published classical reproduction exists</strong>. But \"no reproduction found\" is not a proof of hardness, and the companion molecular-structure demo is explicitly <em>not yet</em> beyond classical.</li>
+                    <li><strong>Quantum machine learning (QML).</strong> 2026 systematic reviews converge: hybrid QML matches or only marginally exceeds classical baselines on small benchmarks; there is no reproducible quantum advantage and nothing deployable. The most promising direction is <strong>learning with quantum data</strong> — May 2026 work shows a clear separation at just 30–40 <em>noisy</em> qubits, where the bottleneck becomes acquiring the quantum data, not computing on it.</li>
+                </ul>
+            </div>
+
+            <div class="lesson-section">
+                <h3>📖 Terminology discipline: read the words literally</h3>
+                <ul>
+                    <li><strong>Quantum supremacy</strong> — the old word for beating classical hardware at <em>any</em> contrived computational task. The community largely retired it; use <em>advantage</em> or <em>utility</em> with a clear baseline.</li>
+                    <li><strong>Quantum advantage</strong> — a demonstrated computational separation on some task. It does NOT mean the task is useful.</li>
+                    <li><strong>Quantum utility</strong> — a quantum computer doing something beyond classical simulation that is actually <em>useful</em>; still unproven for practically relevant workloads.</li>
+                    <li><strong>Verifiable advantage</strong> — an advantage where the answer can be checked independently (e.g. Quantum Echoes' repeatable expectation value).</li>
+                    <li><strong>Physical vs logical qubits</strong> — physical qubits are hardware; logical qubits are encoded across them. A claim about \"qubits\" is ambiguous until you say which.</li>
+                    <li><strong>Circuit-level vs end-to-end, per-cycle vs per-gate</strong> — error-rate claims must state the metric and the scope. And \"quantum-inspired classical\" algorithms can erase an advantage without any quantum hardware.</li>
+                </ul>
+            </div>
+
+            <div class="lesson-section">
+                <h3>🧮 Worked example: Let's compute what 13,000× means</h3>
+                <p>Quantum Echoes ran in about 2.1 hours on Willow. Multiply by the claimed classical factor:</p>
+                <ul>
+                    <li>2.1 hours × 13,000 ≈ <strong>27,300 hours</strong>.</li>
+                    <li>27,300 / 24 ≈ 1,138 days ≈ <strong>3.1 years</strong> for one classical tensor-network estimate.</li>
+                    <li>Reported Frontier extrapolations were even larger (~150 years) because of memory and runtime assumptions — which is exactly why the assumptions matter more than the multiplier.</li>
+                </ul>
+                <p>And check the hardware side too: a claim of \"100 logical qubits\" might mean roughly 100 × ~600 physical qubits per logical patch ≈ <strong>60,000 physical qubits</strong>. Always convert to common units before comparing.</p>
+                <p><strong>Microscope checklist:</strong> What is the metric? What is the classical baseline and which algorithm? What assumptions (memory, runtime, gate fidelity)? What are the input/output overheads? Has anyone reproduced it? <strong>What would falsify it?</strong></p>
+            </div>
+
+            <div class="lesson-section">
+                <h3>🛠️ The press-release autopsy method</h3>
+                <ol>
+                    <li><strong>Identify the metric</strong> — what exactly was computed, and is it a benchmark or a useful task?</li>
+                    <li><strong>Pin the baseline and assumptions</strong> — which classical algorithm, what hardware, what error and memory assumptions?</li>
+                    <li><strong>Check input/output overheads</strong> — data loading, state preparation, readout and error mitigation are often excluded from headline timings.</li>
+                    <li><strong>Look for independent attempts</strong> — has any classical response or reproduction appeared? Absence of a reproduction is evidence, not proof.</li>
+                    <li><strong>State the falsifier and assign a verdict</strong> — one of: complexity separation, verifiable/computational benchmark advantage, practical advantage, insufficient evidence.</li>
+                </ol>
+                <p>An honest headline for Quantum Echoes reads: \"verifiable computational advantage on a benchmark observable; no practical advantage yet; molecular demo not beyond classical.\" An honest headline for Sycamore 2019 reads: \"benchmark advantage claim, later contested and narrowed by classical algorithms.\"</p>
+            </div>
+
+            <div class="lesson-section">
+                <h3>⛔ Common misconception: \"quantum advantage is binary\"</h3>
+                <p>It is not. Advantage is always advantage <em>over a specific classical baseline at a specific task under specific assumptions</em>, and the baseline improves over time. Related traps: a bigger qubit count does not mean a better machine (logical vs physical, noise matters); a benchmark win is not a practical win; and \"no classical reproduction yet\" does not prove the problem is classically hard. A falsifiable claim names the experiment and assumptions that would settle it — if a claim can't be falsified, it isn't a scientific claim.</p>
+            </div>
+
+            <div class="lesson-section">
+                <h3>🚀 Why this matters</h3>
+                <p>Quantum headlines drive funding, procurement, hiring, policy and journalism. Auditing a claim takes minutes once you have the ledger and the checklist — and organizations increasingly ask for exactly this skill when evaluating vendors, investments, or internal proposals. It also makes you a better learner: every lesson in this course now gets the same scrutiny.</p>
+            </div>
+        `,
+
+        concepts: [
+            "Advantage Claims Ledger",
+            "Verifiable Advantage",
+            "Benchmark Claims",
+            "Terminology Discipline",
+            "Press-Release Autopsy",
+            "Falsifiability"
+        ],
+
+        quiz: {
+            id: "reading_quantum_claims_quiz",
+            title: "Reading Quantum Claims Critically Quiz",
+            passingScore: 85,
+            timeLimit: 480,
+            questions: [
+                {
+                    id: "q1",
+                    type: "multiple-choice",
+                    question: "What is the accurate status of Google's 2019 Sycamore random-circuit sampling claim (200 seconds vs an estimated 10,000 years)?",
+                    options: [
+                        { text: "A real benchmark milestone, but contested — IBM disputed the baseline and later classical algorithms narrowed the gap substantially", isCorrect: true },
+                        { text: "A proven practical advantage that still holds against all classical computers", isCorrect: false },
+                        { text: "A fabrication with no actual experiment performed", isCorrect: false },
+                        { text: "A demonstrated quantum advantage on a useful industrial problem", isCorrect: false }
+                    ],
+                    explanation: "Sycamore ran a real random-circuit sampling experiment, but the classical baseline was disputed immediately and improved repeatedly. It remains a benchmark claim in the claims ledger, later largely narrowed by classical algorithms — not a practical advantage.",
+                    difficulty: 3,
+                    concept: "Benchmark Claims"
+                },
+                {
+                    id: "q2",
+                    type: "multiple-choice",
+                    question: "What happened after the Jiuzhang Gaussian boson sampling claims?",
+                    options: [
+                        { text: "Classical simulation algorithms were published that greatly reduced the claimed computational gap, so the claim is contested in the ledger", isCorrect: true },
+                        { text: "No classical algorithm could ever simulate it, and the advantage is permanent", isCorrect: false },
+                        { text: "The experiment was shown to run on a classical computer instead of photonic hardware", isCorrect: false },
+                        { text: "It immediately produced a commercially useful application in drug discovery", isCorrect: false }
+                    ],
+                    explanation: "Jiuzhang was an important photonic milestone, but follow-up classical algorithms narrowed the gap substantially. The lesson is that a claims ledger must be dated: statuses change as classical baselines improve.",
+                    difficulty: 3,
+                    concept: "Benchmark Claims"
+                },
+                {
+                    id: "q3",
+                    type: "multiple-choice",
+                    question: "What makes Google's Quantum Echoes (Oct 2025) claim distinctive?",
+                    options: [
+                        { text: "It measured an OTOC-based expectation value on Willow that is verifiable — repeatable/checkable on any comparable processor — with an estimated ~13,000× classical cost", isCorrect: true },
+                        { text: "It was the first demonstration of a working fault-tolerant quantum computer", isCorrect: false },
+                        { text: "It showed a practical speed-up on an industrial optimisation problem", isCorrect: false },
+                        { text: "It proved quantum computers can break current encryption", isCorrect: false }
+                    ],
+                    explanation: "Quantum Echoes measured out-of-time-order correlators (OTOCs) on Willow (~2 hours), estimated ~13,000× faster than the classical tensor-network approach, and introduced verifiability: the expectation value can be reproduced on any comparable quantum processor. It is a benchmark/verifiable advantage, not a practical one.",
+                    difficulty: 3,
+                    concept: "Verifiable Advantage"
+                },
+                {
+                    id: "q4",
+                    type: "multiple-choice",
+                    question: "As of late 2026, what is the right ledger entry for Quantum Echoes?",
+                    options: [
+                        { text: "Standing and verifiable: no published classical reproduction, though the companion molecular demo is not yet beyond classical and 'no reproduction' is not proof of hardness", isCorrect: true },
+                        { text: "Refuted: a classical computer reproduced it in seconds", isCorrect: false },
+                        { text: "A proven practical advantage in materials science and drug design", isCorrect: false },
+                        { text: "Irrelevant, because it only used classical computations", isCorrect: false }
+                    ],
+                    explanation: "Google red-teamed the claim (nine classical algorithms, ~10 person-years), and a Google-affiliated April 2026 preprint argued belief-propagation tensor networks cannot simulate it. But as of late 2026 there is no published classical reproduction — standing, not proven hard — and the companion molecular-structure demo is explicitly not yet beyond classical.",
+                    difficulty: 4,
+                    concept: "Advantage Claims Ledger"
+                },
+                {
+                    id: "q5",
+                    type: "multiple-choice",
+                    question: "Which pairing of term to meaning is correct, per terminology discipline?",
+                    options: [
+                        { text: "Verifiable advantage = the result can be independently checked on comparable hardware; utility = the computation goes beyond classical simulation and is actually useful", isCorrect: true },
+                        { text: "Supremacy = a permanent law that classical computers can never match; utility = any benchmark win", isCorrect: false },
+                        { text: "Advantage = a useful industrial win; utility = a benchmark win", isCorrect: false },
+                        { text: "Verifiable advantage = a claim made by a peer-reviewed journal; utility = a quantum processor with more qubits", isCorrect: false }
+                    ],
+                    explanation: "'Supremacy' was largely retired because it implied beating classical on any task, without a baseline. Advantage is a demonstrated separation on some task; utility means genuinely useful computation; verifiable advantage means the answer can be independently checked.",
+                    difficulty: 3,
+                    concept: "Terminology Discipline"
+                },
+                {
+                    id: "q6",
+                    type: "multiple-choice",
+                    question: "A press release says 'Vendor X's 50-qubit machine is better than Vendor Y's 40-qubit machine.' What is the main problem with the comparison?",
+                    options: [
+                        { text: "It doesn't say whether the qubits are physical or logical, nor mention error rates, code distance, connectivity or demonstrated operations — so it isn't a comparable spec", isCorrect: true },
+                        { text: "More qubits always means better fidelity, so the comparison is valid", isCorrect: false },
+                        { text: "Only logical qubits count, and no vendor reports physical qubits", isCorrect: false },
+                        { text: "Qubit counts are never reported by vendors", isCorrect: false }
+                    ],
+                    explanation: "Qubit counts are meaningless without type (physical vs logical), error rates, connectivity and what operations were demonstrated. Terminology discipline means converting claims into common units before comparing them.",
+                    difficulty: 3,
+                    concept: "Terminology Discipline"
+                },
+                {
+                    id: "q7",
+                    type: "multiple-choice",
+                    question: "What does the 2026 evidence say about quantum machine learning (QML)?",
+                    options: [
+                        { text: "Reviews show parity, not reproducible advantage; the most promising direction is learning with quantum data (clear separation at 30–40 noisy qubits), where data acquisition is the bottleneck", isCorrect: true },
+                        { text: "QML has already replaced classical deep learning in production", isCorrect: false },
+                        { text: "All QML claims have been proven impossible by mathematics", isCorrect: false },
+                        { text: "QML advantages on MNIST-scale benchmarks are large, robust and widely reproduced", isCorrect: false }
+                    ],
+                    explanation: "2026 systematic reviews find hybrid QML matches or only marginally exceeds classical baselines on small benchmarks; there is no reproducible advantage and nothing deployable. Learning with quantum data is the promising direction, with 30–40 noisy qubits showing separation and data acquisition becoming the bottleneck.",
+                    difficulty: 3,
+                    concept: "Benchmark Claims"
+                },
+                {
+                    id: "q8",
+                    type: "ordering",
+                    question: "Order the steps of the press-release autopsy method:",
+                    options: [
+                        { text: "Identify the metric: what was computed, and is it useful or a benchmark?", order: 0 },
+                        { text: "Pin the classical baseline and its assumptions", order: 1 },
+                        { text: "Check input/output and error-mitigation overheads", order: 2 },
+                        { text: "Look for independent reproduction or classical responses", order: 3 },
+                        { text: "State the falsifier and assign a verdict", order: 4 }
+                    ],
+                    explanation: "Metric → baseline and assumptions → overheads excluded from the headline → independent reproduction attempts → falsifier and verdict. Doing it in this order prevents being swayed by a headline number before you know what it was compared against.",
+                    difficulty: 3,
+                    concept: "Press-Release Autopsy"
+                },
+                {
+                    id: "q9",
+                    type: "multiple-choice",
+                    question: "Which question best applies the principle of falsifiability to a quantum advantage claim?",
+                    options: [
+                        { text: "What specific classical experiment or improved algorithm, if demonstrated, would show this claim fails?", isCorrect: true },
+                        { text: "Does the company have a large marketing budget?", isCorrect: false },
+                        { text: "Was the result published on the cover of a journal?", isCorrect: false },
+                        { text: "Does the press release use the word 'supremacy'?", isCorrect: false }
+                    ],
+                    explanation: "A falsifiable claim names the condition or experiment that would settle it — e.g. a faster classical algorithm for the sampled task. If no possible result could count against it, it is not a scientific claim.",
+                    difficulty: 3,
+                    concept: "Falsifiability"
+                },
+                {
+                    id: "q10",
+                    type: "multi-select",
+                    question: "Select all TRUE statements about auditing quantum advantage claims (select all that apply):",
+                    options: [
+                        { text: "A claims ledger records dated statuses because classical baselines improve over time", isCorrect: true },
+                        { text: "'No published classical reproduction yet' is evidence in favor of a claim but not proof of hardness", isCorrect: true },
+                        { text: "A verifiable expectation value can be independently checked on any comparable quantum processor", isCorrect: true },
+                        { text: "A larger qubit count automatically proves a practical advantage", isCorrect: false },
+                        { text: "Quantum advantage is a binary property that, once achieved, never changes", isCorrect: false }
+                    ],
+                    explanation: "Ledgers are dated, absence of a classical reproduction is not proof, and verifiability means independent checkability. Qubit counts alone say nothing about advantage, and advantage is always relative to a baseline and can be narrowed or erased by classical improvements.",
+                    difficulty: 3,
+                    concept: "Falsifiability"
+                }
+            ]
+        }
+    };
+
 })();

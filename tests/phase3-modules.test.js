@@ -70,3 +70,14 @@ test('M2 PQC & Migration Playbook (L28): structure, content, scenario quiz', () 
     assert.ok(l.questions.some(q => /medical records|records|your org/i.test(q.question)),
         'M2 should include at least one scenario-based question');
 });
+
+test('M3 Reading Quantum Claims Critically (L29): structure, ledger content, autopsy quiz', () => {
+    const ctx = loadCourse();
+    const l = assertLessonBasics(lessonData(ctx, 'reading_quantum_claims'), {
+        id: 'reading_quantum_claims', number: 29, prereq: ['quantum_algorithms_1']
+    });
+    for (const term of ['Sycamore', 'Jiuzhang', 'Quantum Echoes', 'OTOC', 'verifiable', 'supremacy',
+        'physical', 'logical', 'QML', '13,000', 'falsif', 'ledger']) {
+        assert.ok(l.content.includes(term), 'M3 missing term: ' + term);
+    }
+});
