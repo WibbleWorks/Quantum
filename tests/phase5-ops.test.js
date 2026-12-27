@@ -128,3 +128,17 @@ test('freshness: time-sensitive lessons carry a recent lastReviewed date and sou
         assert.ok(row.sources >= 1, id + ' should carry sources');
     }
 });
+
+test('CI: workflow runs unit tests, validator, README check and Playwright smoke suite', () => {
+    const wf = read('.github/workflows/ci.yml');
+    for (const marker of ['npm test', 'npm run validate', 'npm run check:readme', 'npx playwright install', 'npm run test:smoke']) {
+        assert.ok(wf.includes(marker), 'CI workflow missing: ' + marker);
+    }
+    const smoke = read('scripts/smoke-test.mjs');
+    for (const marker of ['course.animations', 'validateCurriculum(COURSE_DATA)', 'Continue', 'mergeProgress', 'keyboard-reachable', 'certificate.html']) {
+        assert.ok(smoke.includes(marker), 'smoke script missing coverage marker: ' + marker);
+    }
+    const pkg = JSON.parse(read('package.json'));
+    assert.ok(pkg.scripts['test:smoke']);
+    assert.ok(pkg.devDependencies && pkg.devDependencies.playwright, 'playwright devDependency missing');
+});
