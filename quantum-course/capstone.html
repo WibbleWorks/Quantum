@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Capstone Project Track — Tier 1: take a Bell pair from the in-browser quantum simulator to a noisy Qiskit 2.x run, compare histograms, and write up the results.">
+    <meta name="theme-color" content="#0f172a">
+    <title>Capstone Tier 1 — Bell Pair from Simulator to Noisy Qiskit | Quantum Computing Mastery</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='28'%3E%E2%9A%9B%EF%B8%8F%3C/text%3E%3C/svg%3E">
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .capstone-page { max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+        .capstone-hero { background: linear-gradient(135deg, var(--surface-color), var(--surface-light)); border: 1px solid var(--border-color); border-radius: var(--border-radius); padding: 2rem; margin-bottom: 2rem; }
+        .capstone-hero h1 { font-size: 2rem; margin-bottom: 0.5rem; color: var(--text-primary); }
+        .capstone-hero p { color: var(--text-secondary); }
+        .capstone-section { background: var(--surface-color); border: 1px solid var(--border-color); border-radius: var(--border-radius); padding: 1.5rem; margin-bottom: 1.5rem; }
+        .capstone-section h2 { font-size: 1.35rem; margin-bottom: 0.75rem; color: var(--text-primary); }
+        .capstone-section h3 { font-size: 1.1rem; margin: 1rem 0 0.5rem; color: var(--text-primary); }
+        .capstone-section p, .capstone-section li { color: var(--text-secondary); }
+        .capstone-section ul, .capstone-section ol { margin: 0.5rem 0 0.5rem 1.5rem; }
+        .capstone-section li { margin-bottom: 0.35rem; }
+        .capstone-section code { background: var(--background-color); padding: 0.1rem 0.35rem; border-radius: 4px; color: var(--text-primary); font-size: 0.9em; }
+        .capstone-section pre { background: var(--background-color); border: 1px solid var(--border-color); border-radius: 8px; padding: 1rem; overflow-x: auto; margin: 0.75rem 0; }
+        .capstone-section pre code { background: transparent; padding: 0; font-size: 0.85rem; line-height: 1.5; display: block; }
+        .capstone-table-wrap { overflow-x: auto; }
+        table.capstone-table { width: 100%; border-collapse: collapse; margin: 0.75rem 0; }
+        table.capstone-table th, table.capstone-table td { text-align: left; padding: 0.6rem 0.75rem; border: 1px solid var(--border-color); color: var(--text-secondary); vertical-align: top; }
+        table.capstone-table th { color: var(--text-primary); background: var(--surface-light); }
+        .capstone-callout { border-left: 4px solid var(--accent-color); padding: 0.75rem 1rem; background: var(--background-color); border-radius: 0 8px 8px 0; margin: 0.75rem 0; }
+        .capstone-callout p { color: var(--text-secondary); }
+        .capstone-nav { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1rem; }
+        .capstone-nav a { display: inline-block; padding: 0.55rem 1rem; border-radius: 8px; text-decoration: none; font-weight: 600; }
+        .capstone-nav .btn-primary { background: var(--primary-color); color: #fff; }
+        .capstone-nav .btn-secondary { background: var(--surface-light); color: var(--text-primary); border: 1px solid var(--border-color); }
+        .capstone-check { list-style: none; margin-left: 0; }
+        .capstone-check li { padding-left: 1.6rem; position: relative; }
+        .capstone-check li::before { content: "☐"; position: absolute; left: 0; color: var(--accent-color); }
+    </style>
+</head>
+<body>
+    <div class="course-container">
+        <header class="course-header">
+            <div class="logo">
+                <span class="quantum-icon" aria-hidden="true">⚛️</span>
+                <h1>Quantum Computing Mastery</h1>
+            </div>
+            <a href="index.html" class="btn-secondary" style="color: var(--text-primary); text-decoration: none; padding: 0.4rem 0.8rem;">&larr; Back to Course</a>
+        </header>
+
+        <main class="capstone-page" id="main">
+            <section class="capstone-hero" aria-labelledby="capstone-title">
+                <p style="text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.8rem; color: var(--accent-color); font-weight: 700;">Assessment Track &middot; Not a numbered lesson</p>
+                <h1 id="capstone-title">Capstone Project Track &mdash; Tier 1: Bell pair from simulator to noisy Qiskit</h1>
+                <p>Quizzes test recall; this project tests whether you can <strong>build, verify, compare and explain</strong> a Bell pair end to end. Tier 1 is the entry capstone and takes roughly 2&ndash;4 hours. It has no new theory: everything you need is in lessons L1&ndash;L9 (superposition, gates, circuits, entanglement, and the Qiskit lab).</p>
+                <div class="capstone-nav">
+                    <a class="btn-primary" href="index.html">Open the course &rarr; L7 Entanglement &amp; Bell States</a>
+                    <a class="btn-secondary" href="index.html">Open the course &rarr; L9 Hands-on Qiskit</a>
+                </div>
+            </section>
+
+            <section class="capstone-section" aria-labelledby="goal-heading">
+                <h2 id="goal-heading">🎯 Goal &amp; prerequisites</h2>
+                <p><strong>Goal:</strong> create the Bell state (|00&rangle; + |11&rangle;)/&radic;2 in two independent ways &mdash; the in-browser circuit simulator and Qiskit 2.x &mdash; then add realistic noise in Qiskit and explain how the measured histograms differ.</p>
+                <p><strong>Prerequisites:</strong> L6 Quantum Circuits, L7 Entanglement &amp; Bell States, L9 Hands-on Qiskit, and a working Python environment with <code>qiskit 2.x</code> and <code>qiskit-aer</code> (the Dec-2026 course pins Qiskit 2.6.x and Aer 0.18.x).</p>
+                <div class="capstone-callout">
+                    <p><strong>Deliverable format:</strong> a short written report (Markdown or PDF) with your tables, your code, and 3&ndash;5 paragraphs of explanation. Submit it as a link in a public repo or pull request, or via your instructor&rsquo;s cohort channel if you are taking the course with a class.</p>
+                </div>
+            </section>
+
+            <section class="capstone-section" aria-labelledby="part-a-heading">
+                <h2 id="part-a-heading">🧪 Part A &mdash; Build the Bell pair in the in-browser simulator (25%)</h2>
+                <ol>
+                    <li>Open <code>index.html</code> via a local HTTP server (see the README) and open the <strong>Quantum Circuit Simulator</strong> (use the L6/L7 circuit view).</li>
+                    <li>Build the 2-qubit circuit: <code>H</code> on qubit 0, then <code>CNOT</code> with control 0 and target 1, then measure both qubits.</li>
+                    <li>Set the noise slider to <strong>0</strong> and run the circuit at least 5 times with the largest shot count available. Record the observed frequencies of <code>00</code>, <code>01</code>, <code>10</code>, and <code>11</code> in a table.</li>
+                    <li>Check: only <code>00</code> and <code>11</code> should appear (up to sampling noise, roughly 50/50). If <code>01</code> or <code>10</code> appear, your CNOT wiring is wrong &mdash; fix it before moving on.</li>
+                    <li>Now raise the depolarizing-noise slider (for example to the midpoint) and run again. Record how often <code>01</code> and <code>10</code> appear and how the <code>00</code>/<code>11</code> split changes.</li>
+                </ol>
+                <p><strong>Record in your report:</strong> the circuit (screenshot or ASCII description), a table of counts per run with the noise setting, and one sentence on what the ideal result tells you about entanglement.</p>
+            </section>
+
+            <section class="capstone-section" aria-labelledby="part-b-heading">
+                <h2 id="part-b-heading">💻 Part B &mdash; Reproduce in Qiskit 2.x, then add noise (25% + 20%)</h2>
+                <p>First run the ideal Bell circuit with Qiskit&rsquo;s <code>StatevectorSampler</code>, then run the same circuit on <code>AerSimulator</code> with a <code>NoiseModel</code> that applies <code>depolarizing_error</code> to the <code>h</code> and <code>cx</code> gates. The starter snippet below is verified in CI (see <code>scripts/verify-samples.py</code>); adapt it freely, but keep the same structure so your results are comparable.</p>
+<pre><code>from qiskit import QuantumCircuit
+from qiskit.primitives import StatevectorSampler
+from qiskit_aer import AerSimulator
+from qiskit_aer.noise import NoiseModel, depolarizing_error
+
+def bell_circuit():
+    qc = QuantumCircuit(2, 2)
+    qc.h(0)
+    qc.cx(0, 1)
+    qc.measure([0, 1], [0, 1])
+    return qc
+
+qc = bell_circuit()
+
+# 1. Ideal statevector run (no noise)
+ideal = StatevectorSampler().run([qc], shots=1024).result()[0].data.c.get_counts()
+
+# 2. Noisy run: depolarizing noise on the H and CX gates
+noise = NoiseModel()
+noise.add_all_qubit_quantum_error(depolarizing_error(0.02, 1), ["h"])
+noise.add_all_qubit_quantum_error(depolarizing_error(0.05, 2), ["cx"])
+noisy_sim = AerSimulator(noise_model=noise)
+noisy = noisy_sim.run(qc, shots=1024).result().get_counts()
+
+print("ideal:", ideal)
+print("noisy:", noisy)</code></pre>
+                <ul>
+                    <li>Run the ideal <code>StatevectorSampler</code> circuit 5 times at 1024 shots and report the mean and range of the <code>00</code>/<code>11</code> counts.</li>
+                    <li>Run the noisy <code>AerSimulator</code> circuit 5 times and report the mean and range of all four outcomes (<code>00</code>, <code>01</code>, <code>10</code>, <code>11</code>).</li>
+                    <li>Raise the error rates (for example 0.05 on <code>h</code> and 0.15 on <code>cx</code>) and repeat. Record your counts in a table with columns: <em>setting, shots, 00, 01, 10, 11, run</em>.</li>
+                    <li>Compare your Qiskit ideal histogram with your Part A simulator histogram. They should agree within sampling noise.</li>
+                </ul>
+                <div class="capstone-callout">
+                    <p><strong>Hint:</strong> measurement outcomes are classical bits. <code>get_counts()</code> returns a dictionary keyed by bit strings (e.g. <code>'00'</code>); missing outcomes simply had zero counts. Use <code>counts.get('01', 0)</code> so your table never crashes on a missing key.</p>
+                </div>
+            </section>
+
+            <section class="capstone-section" aria-labelledby="part-c-heading">
+                <h2 id="part-c-heading">✍️ Part C &mdash; Explanation &amp; write-up (20%)</h2>
+                <p>Answer these questions in 3&ndash;5 concise paragraphs (or a short video walkthrough):</p>
+                <ol>
+                    <li>Why does the ideal Bell circuit produce only <code>00</code> and <code>11</code>, never <code>01</code> or <code>10</code>? Refer to the amplitudes after H and after CNOT.</li>
+                    <li>Why does depolarizing noise create <code>01</code> and <code>10</code> outcomes, and where in the circuit do they come from?</li>
+                    <li>Why do two ideal runs with the same 1024 shots give slightly different counts? What would you change to reduce the sampling spread, and what limitation remains?</li>
+                    <li>What is one thing your noisy histogram tells you about real hardware, and one thing a depolarizing simulation still does not capture?</li>
+                    <li>What would falsify your claim that the simulator matches Qiskit? Name a measurement that would show they disagree.</li>
+                </ol>
+            </section>
+
+            <section class="capstone-section" aria-labelledby="rubric-heading">
+                <h2 id="rubric-heading">📏 Rubric (100 points, pass &ge; 70)</h2>
+                <div class="capstone-table-wrap">
+                    <table class="capstone-table">
+                        <thead>
+                            <tr><th scope="col">Criterion</th><th scope="col">Weight</th><th scope="col">What earns full marks</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Simulator correlation correctness</td><td>25</td><td>Correct H + CNOT + measurement circuit; only 00/11 at zero noise; clear table with counts and noise setting.</td></tr>
+                            <tr><td>Qiskit 2.x reproduction</td><td>25</td><td>Runnable Qiskit 2.x code using StatevectorSampler; ideal histogram agrees with simulator within sampling noise.</td></tr>
+                            <tr><td>Noise comparison</td><td>20</td><td>AerSimulator + NoiseModel with depolarizing errors on H and CX at &ge;2 settings; all four outcomes reported; trends explained.</td></tr>
+                            <tr><td>Explanation</td><td>20</td><td>Accurate amplitude reasoning; sampling vs physical noise distinguished; one honest limitation of depolarizing simulation; a falsifiable claim.</td></tr>
+                            <tr><td>Reproducibility</td><td>10</td><td>Code, versions/pins, shots, seeds where applicable, and run commands included so a reader can rerun it.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="capstone-section" aria-labelledby="deliverables-heading">
+                <h2 id="deliverables-heading">📦 Deliverables &amp; submission</h2>
+                <ul>
+                    <li>A Markdown/PDF report with: goal, methods, results tables (Parts A &amp; B), explanation (Part C), and a self-check section.</li>
+                    <li>Your Qiskit script (a single <code>.py</code> file that runs end to end, or a notebook with outputs saved).</li>
+                    <li>Submission: link the repository or open a pull request against the course&rsquo;s community submissions, or submit through your instructor&rsquo;s cohort channel. If your instructor runs the cloud cohort, cohort analytics are visible through the course&rsquo;s existing Supabase admin cohort view (<code>progress_admin_view</code> / <code>cohort_pass_rate</code>) &mdash; no separate form is shipped here.</li>
+                </ul>
+                <p><strong>Academic honesty:</strong> you may use documentation and AI assistants for syntax help, but you must run the code yourself and be able to explain every number in your tables.</p>
+            </section>
+
+            <section class="capstone-section" aria-labelledby="selfcheck-heading">
+                <h2 id="selfcheck-heading">✅ Self-check before you submit</h2>
+                <ul class="capstone-check">
+                    <li>I built H + CNOT + measure in the simulator and saw only <code>00</code> and <code>11</code> at zero noise.</li>
+                    <li>I recorded at least 5 runs at zero noise and at least 2 noise settings, with counts for all four outcomes.</li>
+                    <li>My Qiskit script uses Qiskit 2.x APIs (<code>StatevectorSampler</code>, <code>AerSimulator</code>, <code>NoiseModel</code>, <code>depolarizing_error</code>) and runs end to end from a clean environment.</li>
+                    <li>My Part A and Part B ideal histograms agree within sampling noise, and I explained why they differ slightly.</li>
+                    <li>I explained why <code>01</code>/<code>10</code> appear only with noise, and named one limitation of depolarizing noise.</li>
+                    <li>I stated a falsifiable prediction about my results.</li>
+                    <li>My report includes code, versions, shots, and run instructions so someone else can reproduce it.</li>
+                </ul>
+            </section>
+
+            <p style="text-align:center; margin-top:2rem;">
+                <a href="index.html" class="btn-secondary" style="color: var(--text-primary); text-decoration: none; padding: 0.6rem 1.2rem; border-radius: 8px; background: var(--surface-light); border: 1px solid var(--border-color);">&larr; Back to the course</a>
+            </p>
+        </main>
+    </div>
+</body>
+</html>

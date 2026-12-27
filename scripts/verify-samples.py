@@ -141,6 +141,34 @@ SAMPLES = {
         result = circuit(inputs, weights)
         print("Circuit expectation values:", result)
     ''',
+    "capstone-noise": '''
+        from qiskit import QuantumCircuit
+        from qiskit.primitives import StatevectorSampler
+        from qiskit_aer import AerSimulator
+        from qiskit_aer.noise import NoiseModel, depolarizing_error
+
+        def bell_circuit():
+            qc = QuantumCircuit(2, 2)
+            qc.h(0)
+            qc.cx(0, 1)
+            qc.measure([0, 1], [0, 1])
+            return qc
+
+        qc = bell_circuit()
+
+        # 1. Ideal statevector run (no noise)
+        ideal = StatevectorSampler().run([qc], shots=1024).result()[0].data.c.get_counts()
+
+        # 2. Noisy run: depolarizing noise on the H and CX gates
+        noise = NoiseModel()
+        noise.add_all_qubit_quantum_error(depolarizing_error(0.02, 1), ["h"])
+        noise.add_all_qubit_quantum_error(depolarizing_error(0.05, 2), ["cx"])
+        noisy_sim = AerSimulator(noise_model=noise)
+        noisy = noisy_sim.run(qc, shots=1024).result().get_counts()
+
+        print("ideal:", ideal)
+        print("noisy:", noisy)
+    ''',
     "braket-bell": '''
         from braket.circuits import Circuit
         from braket.devices import LocalSimulator
@@ -290,6 +318,15 @@ def main() -> int:
         vals = [float(x) for x in ns["result"]]
         assert len(vals) == 2 and all(math.isfinite(v) and -1.0 <= v <= 1.0 for v in vals), vals
 
+    def capstone_noise():
+        ns = run_sample("capstone-noise")
+        ideal = ns["ideal"]
+        noisy = ns["noisy"]
+        assert set(ideal) <= {"00", "11"}, f"ideal Bell should only yield 00/11, got {ideal}"
+        assert sum(ideal.values()) == 1024, ideal
+        assert sum(noisy.values()) == 1024, noisy
+        assert any(k in noisy for k in ("01", "10")), f"noisy run should show 01/10 leakage, got {noisy}"
+
     def braket_bell():
         ns = run_sample("braket-bell")
         counts = ns["result"].measurement_counts
@@ -303,6 +340,7 @@ def main() -> int:
     check("cirq-grover", cirq_grover)
     check("pennylane-circuit", pennylane_circuit)
     check("pennylane-exercise", pennylane_exercise)
+    check("capstone-noise", capstone_noise)
     check("braket-bell", braket_bell)
     for name, code in CLOUD_SNIPPETS.items():
         try:
@@ -315,7 +353,7 @@ def main() -> int:
     if failures:
         print(f"\n{len(failures)} sample(s) FAILED")
         return 1
-    print(f"\nverify-samples: all 7 executable samples + {len(CLOUD_SNIPPETS)} cloud syntax checks passed")
+    print(f"\nverify-samples: all 8 executable samples + {len(CLOUD_SNIPPETS)} cloud syntax checks passed")
     return 0
 
 

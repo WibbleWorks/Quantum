@@ -21,6 +21,8 @@ quantum-course/
 ├── course-data.js          # L1-L4 lesson metadata + quizzes (source of truth for COURSE_DATA)
 ├── core-curriculum.js      # L5-L8 + validateCurriculum() (mutates COURSE_DATA)
 ├── phase3-curriculum.js    # L11, L12, L21-L26 (mutates COURSE_DATA)
+├── quantum-modules.js      # L27-L29 (Fault Tolerance, PQC Migration, Reading Quantum Claims) + magic-state calculator (mutates COURSE_DATA)
+├── capstone.html           # Capstone Project Track — Tier 1 assessment (not a numbered lesson)
 ├── genai-extensions.js     # L13, L14, L18, L19 GenAI + Impact (mutates COURSE_DATA)
 ├── practical-examples.js   # L9, L10, L15-L17, L20 hands-on + QuantumLab (mutates COURSE_DATA)
 ├── progress-merge.js       # Pure merge logic for cloud+local progress (unit-tested)
@@ -142,6 +144,10 @@ The course is organized into **5 progressive levels**:
 26. Advanced Quantum Machine Learning
 
 **26 lessons, 260 quiz questions** (multiple-choice, multi-select and ordering), 5 levels + the hands-on Lab Track. Lesson numbers are non-linear across levels by design (Lab Track and GenAI lessons are interleaved in the data files); run `npm test` at the repo root to verify the curriculum invariants.
+
+### 🏁 Capstone Project Track (Assessment)
+A project-based assessment track alongside the lessons, not a numbered lesson:
+- **[Capstone Tier 1 — Bell pair from simulator to noisy Qiskit](capstone.html)**: build a Bell pair in the in-browser circuit simulator, reproduce it in Qiskit 2.x, add depolarizing noise with `AerSimulator` + `NoiseModel`, compare histograms, and write a short report. Includes a rubric, deliverables/submission guidance, a verified starter snippet, and a self-check list. Linked from the sidebar under "Capstone Track".
 
 ## 🎮 Interactive Features
 

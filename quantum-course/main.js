@@ -420,6 +420,19 @@ class QuantumCourse {
             }
         });
 
+        // Assessment track: Capstone Tier 1 (standalone page, not a numbered lesson)
+        html += `
+            <li class="nav-section-header">
+                <span style="color: #f0abfc; font-weight: 700;">🏁 Capstone Track</span>
+            </li>
+            <li class="nav-item capstone-link">
+                <a href="capstone.html" style="color: inherit; text-decoration: none; display: flex; align-items: center; gap: 0.5rem; width: 100%;">
+                    <span class="nav-indicator" aria-hidden="true"></span>
+                    <span class="lesson-title">Capstone Tier 1: Bell pair to noisy Qiskit</span>
+                </a>
+            </li>
+        `;
+
         this.courseNav.innerHTML = html;
 
         // Wire up keyboard activation on the unlocked nav items. Locked items
@@ -434,6 +447,8 @@ class QuantumCourse {
             };
             item.addEventListener('click', activate);
             item.addEventListener('keydown', (e) => {
+                // Let a nested link (e.g. the Capstone nav anchor) handle its own activation.
+                if (e.target !== item) return;
                 if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
                     activate();

@@ -81,3 +81,22 @@ test('M3 Reading Quantum Claims Critically (L29): structure, ledger content, aut
         assert.ok(l.content.includes(term), 'M3 missing term: ' + term);
     }
 });
+
+test('M7 Capstone Tier 1: page, verified noisy-Bell sample, nav + README links', () => {
+    const fs = require('node:fs');
+    const path = require('node:path');
+    const root = path.join(__dirname, '..');
+    const html = fs.readFileSync(path.join(root, 'quantum-course', 'capstone.html'), 'utf8');
+    for (const marker of ['Capstone Project Track', 'Tier 1', 'Bell', 'StatevectorSampler', 'AerSimulator',
+        'NoiseModel', 'depolarizing_error', 'Rubric', 'Deliverables', 'Self-check', 'styles.css']) {
+        assert.ok(html.includes(marker), 'capstone.html missing: ' + marker);
+    }
+    const main = fs.readFileSync(path.join(root, 'quantum-course', 'main.js'), 'utf8');
+    assert.ok(main.includes('capstone.html'), 'main.js should link the capstone page');
+    const readme = fs.readFileSync(path.join(root, 'quantum-course', 'README.md'), 'utf8');
+    assert.ok(readme.includes('capstone.html'), 'README should link the capstone page');
+    const verify = fs.readFileSync(path.join(root, 'scripts', 'verify-samples.py'), 'utf8');
+    for (const marker of ['capstone-noise', 'StatevectorSampler', 'NoiseModel']) {
+        assert.ok(verify.includes(marker), 'verify-samples.py missing capstone marker: ' + marker);
+    }
+});
