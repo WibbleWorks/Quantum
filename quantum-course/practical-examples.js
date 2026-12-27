@@ -254,22 +254,35 @@ print("Results:", result.histogram(key="result"))
             this.currentEnvironment = 'local';
         }
         
-        async runCode(code, language = 'python') {
-            await new Promise(resolve => setTimeout(resolve, 1500));
-            
+        // Pure preview helper (no timers): every output is explicitly labelled
+        // as simulated so a learner never mistakes it for a real interpreter.
+        simulateOutput(code) {
+            const banner = 'SIMULATED OUTPUT — no Python was executed in your browser. Copy the snippet into a local environment to run it for real.';
             if (code.includes('qiskit')) {
                 return {
                     success: true,
-                    output: "✓ Qiskit Circuit Executed!\n\nCircuit: 2 qubits, Bell state created\nResults: {'00': 500, '11': 504}\n\nBackend: Qiskit Aer Simulator"
+                    output: banner + "\n\nIllustrative Qiskit preview: Bell circuit would print ~{'00': 500, '11': 524} (StatevectorSampler, 1024 shots)."
                 };
             } else if (code.includes('cirq')) {
                 return {
                     success: true,
-                    output: "✓ Cirq Circuit Executed!\n\nCircuit: 2 qubits, Entangled state\nResults: Counter({(0, 0): 497, (1, 1): 527})\n\nBackend: Cirq Simulator"
+                    output: banner + "\n\nIllustrative Cirq preview: Counter({(0, 0): 497, (1, 1): 527}) from cirq.Simulator(seed=42)."
                 };
-            } else {
-                return { success: true, output: "✓ Code executed successfully!" };
+            } else if (code.includes('pennylane')) {
+                return {
+                    success: true,
+                    output: banner + "\n\nIllustrative PennyLane preview: a single-qubit RY(0.5) expectation of PauliZ is ~0.8776."
+                };
             }
+            return {
+                success: true,
+                output: banner + "\n\nNo simulated preview is available for this snippet — this lab does not execute Python."
+            };
+        }
+
+        async runCode(code, language = 'python') {
+            await new Promise(resolve => setTimeout(resolve, 1500));
+            return this.simulateOutput(code);
         }
         
         createInteractiveLab() {
@@ -333,7 +346,7 @@ print("Results:", result[0].data.c.get_counts())
             try {
                 const result = await this.runCode(editor.value);
                 output.innerHTML = result.success
-                    ? '<span style="color: var(--quantum-green);">✓ Success!</span><br>' + result.output
+                    ? '<span style="color: var(--quantum-orange);">Simulated run complete (not executed)</span><br>' + result.output
                     : '<span style="color: var(--quantum-red);">✗ Error:</span><br>' + result.output;
             } catch (error) {
                 output.innerHTML = '<span style="color: var(--quantum-red);">✗ Error:</span><br>' + error.message;
