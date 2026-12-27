@@ -17,6 +17,9 @@ class QuizSystem {
         this.weakConcepts = [];
         this.masteredConcepts = [];
         this.conceptStats = {};
+        this.levelStats = {};
+        this._pendingCircuit = null;
+        this._circuitTargetQubit = 0;
         
         // Phase 4 additions:
         // - subsetQuestionCount: how many questions to draw from a pool per attempt
@@ -66,12 +69,27 @@ class QuizSystem {
                 return q.concept && selectedConcepts.indexOf(q.concept) > -1;
             });
         }
-        // Shuffle (Fisher-Yates) then take the first `subsetSize`
-        for (var i = pool.length - 1; i > 0; i--) {
-            var j = Math.floor(Math.random() * (i + 1));
-            var tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+        // Shuffle (Fisher-Yates) then take the first `subsetSize`.
+        // Phase 4: difficulty-weighted selection + option-order shuffling via
+        // StudyTools (pure, unit-tested in tests/study-tools.test.js).
+        var rng = (typeof opts.rng === 'function') ? opts.rng : Math.random;
+        var ST = (typeof window !== 'undefined' && window.StudyTools) ? window.StudyTools : null;
+        var sampled;
+        if (ST && typeof ST.selectQuestions === 'function') {
+            sampled = ST.selectQuestions(pool, subsetSize, rng);
+        } else {
+            for (var i = pool.length - 1; i > 0; i--) {
+                var j = Math.floor(rng() * (i + 1));
+                var tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+            }
+            sampled = pool.length > subsetSize ? pool.slice(0, subsetSize) : pool;
         }
-        var sampled = pool.length > subsetSize ? pool.slice(0, subsetSize) : pool;
+        // Option-order shuffling (MC / code-reading / multi-select); ordering
+        // questions keep their authored order. `shuffle:false` disables it.
+        if (opts.shuffle !== false && ST && typeof ST.shuffleQuestionOptions === 'function') {
+            var shuffleRng = (typeof opts.rng === 'function') ? opts.rng : Math.random;
+            sampled = sampled.map(function (q) { return ST.shuffleQuestionOptions(q, shuffleRng); });
+        }
 
         // Build a quiz-shaped object with the sampled questions so the
         // rest of the renderer doesn't need to know about pools.
@@ -85,7 +103,8 @@ class QuizSystem {
             timeLimit: quizData.timeLimit || 0,
             questions: sampled,
             _lessonId: quizData._lessonId || null,
-            _levelKey: quizData._levelKey || null
+            _levelKey: quizData._levelKey || null,
+            _placement: !!(opts.placement || quizData._placement)
         };
 
         this.requizMode = requiz;
@@ -96,12 +115,15 @@ class QuizSystem {
         this.completed = false;
         this.weakConcepts = [];
         this.masteredConcepts = [];
-        // Phase 4: clear per-concept stats from any prior attempt so the
-        // results screen only reflects the current attempt's weak areas.
+        // Phase 4: clear per-concept / per-level stats from any prior attempt
+        // so the results screen only reflects the current attempt's weak areas.
         this.conceptStats = {};
-        // Clear any in-progress pending multi-select / ordering selections.
+        this.levelStats = {};
+        // Clear any in-progress pending multi-select / ordering / circuit state.
         this._pendingMultiSelect = null;
         this._pendingOrder = null;
+        this._pendingCircuit = null;
+        this._circuitTargetQubit = 0;
         
         this.timeLimit = this.currentQuiz.timeLimit || 0;
         this.timeRemaining = this.timeLimit;
@@ -155,11 +177,17 @@ class QuizSystem {
         var self = this;
         // A11y: maps each option to its correct aria role + checked state so
         // screen readers + keyboard users can navigate the question. Multiple-
-        // choice + ordering both present a single-selection pattern -> radio;
-        // multi-select is genuinely multi -> checkbox. Each option gets
-        // tabindex so keyboard Enter/Space (handled after render) activates it.
-        function optionRole(t) { return t === 'multi-select' ? 'checkbox' : 'radio'; }
+        // choice + code-reading present a single-selection pattern -> radio;
+        // multi-select is genuinely multi -> checkbox; ordering items are
+        // chosen/un-chosen checkboxes with a numbered position in the label.
+        function optionRole(t) { return (t === 'multi-select' || t === 'ordering') ? 'checkbox' : 'radio'; }
         function optionAriaChecked(t, isSelected) { return isSelected ? 'true' : 'false'; }
+        var letters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+        function esc(s) {
+            return String(s).replace(/[&<>"']/g, function (c) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+            });
+        }
 
         // ---- header + question text (shared across all types) ----
         var html = `
@@ -167,7 +195,7 @@ class QuizSystem {
                 <div class="quiz-title">${this.currentQuiz.title}</div>
                 <div style="display: flex; justify-content: space-between; margin-top: 0.5rem;">
                     <span style="color: var(--text-secondary);">Question ${this.currentQuestionIndex + 1} of ${totalQuestions}${qType !== 'multiple-choice' ? ' (' + qType + ')' : ''}</span>
-                    ${this.timeLimit > 0 ? '<span id="quizTimer" style="color: var(--quantum-orange);">' + this.formatTime(this.timeRemaining) + '</span>' : ''}
+                    ${this.timeLimit > 0 ? '<span id="quizTimer" role="timer" aria-live="off" style="color: var(--quantum-orange);">' + this.formatTime(this.timeRemaining) + '</span>' : ''}
                 </div>
                 <div class="progress-bar" style="margin-top: 0.5rem; height: 6px;">
                     <div class="progress-fill" style="width: ${progress}%;"></div>
@@ -186,7 +214,7 @@ class QuizSystem {
             var selectedSet = answered ? ans.slice() : (this._pendingMultiSelect || []);
             html += '<div class="quiz-options">';
             question.options.forEach(function (opt, idx) {
-                var letter = ['A','B','C','D','E','F'][idx] || String(idx);
+                var letter = letters[idx] || String(idx);
                 var isSelected = selectedSet.indexOf(idx) > -1;
                 var isCorrectOpt = answered && opt.isCorrect;
                 var isWrongSel = answered && isSelected && !opt.isCorrect;
@@ -194,65 +222,81 @@ class QuizSystem {
                 var classes = 'quiz-option';
                 if (isSelected) classes += ' selected';
                 if (isCorrectOpt) classes += ' correct';
-                if (isWrongSel) classes += ' incorrect';
-                if (isMissing) classes += ' incorrect';
-                html += '<div class="' + classes + '" data-index="' + idx + '" data-question="' + self.currentQuestionIndex + '">'
+                if (isWrongSel || isMissing) classes += ' incorrect';
+                html += '<div class="' + classes + '" data-index="' + idx + '" data-question="' + self.currentQuestionIndex + '"'
+                    + ' role="checkbox" tabindex="0" aria-checked="' + optionAriaChecked('multi-select', isSelected) + '"'
+                    + ' aria-label="Option ' + letter + ': ' + esc(opt.text) + '">'
                     + '<span class="option-letter">' + letter + '</span>'
                     + '<span>' + opt.text + '</span>'
                     + (isSelected ? ' <span style="color: var(--quantum-green);">\u2713</span>' : '')
                     + '</div>';
             });
             html += '</div>';
-            // re-render feedback if answered, else show submit-hint + Submit button
             if (answered) {
-                html += '<div class="quiz-feedback"><p><strong>' + (this._isMultiSelectCorrect(question, ans) ? '\u2713 Correct!' : '\u2717 Incorrect') + '</strong></p><p>' + (question.explanation || '') + '</p></div>';
+                html += '<div class="quiz-feedback" role="status" aria-live="polite"><p><strong>' + (this._isMultiSelectCorrect(question, ans) ? '\u2713 Correct!' : '\u2717 Incorrect') + '</strong></p><p>' + (question.explanation || '') + '</p></div>';
             } else {
+                var msDisabled = selectedSet.length === 0 ? ' disabled' : '';
                 html += '<div style="margin-top: 0.75rem; color: var(--text-muted); font-size: 0.85rem;">Select all that apply, then click Submit.</div>'
-                    + '<button class="btn-quiz primary" id="msSubmit" style="margin-top: 0.5rem;">Submit answer</button>';
+                    + '<button class="btn-quiz primary" id="msSubmit" style="margin-top: 0.5rem;"' + msDisabled + '>Submit answer</button>';
             }
         } else if (qType === 'ordering') {
             // userAnswers[i] is an array of indices in the user-chosen order;
-            // correct iff the chosen order matches question.options[i].order (ascending).
+            // correct iff the chosen order matches question.options[i].order
+            // (ascending). Partial credit = fraction of correct positions.
             var oAns = this.userAnswers[this.currentQuestionIndex];
             var oAnswered = Array.isArray(oAns);
             var chosenOrder = oAnswered ? oAns.slice() : (this._pendingOrder || []);
             html += '<div class="quiz-options">';
-            // If not answered: show all un-chosen options as clickable; show chosen ones below in sequence with "remove" affordance.
             var remaining = [];
             for (var k = 0; k < question.options.length; k++) {
                 if (chosenOrder.indexOf(k) === -1) remaining.push(k);
             }
-            // Un-chosen (clickable to append)
             if (remaining.length > 0 && !oAnswered) {
                 html += '<div style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 0.4rem;">Click items in the correct order:</div>';
                 remaining.forEach(function (idx) {
-                    html += '<div class="quiz-option" data-index="' + idx + '" data-question="' + self.currentQuestionIndex + '"><span>' + question.options[idx].text + '</span></div>';
+                    html += '<div class="quiz-option" data-index="' + idx + '" data-question="' + self.currentQuestionIndex + '"'
+                        + ' role="checkbox" tabindex="0" aria-checked="false"'
+                        + ' aria-label="' + esc(question.options[idx].text) + '">'
+                        + '<span>' + question.options[idx].text + '</span></div>';
                 });
             }
-            // Chosen sequence (numbered)
             if (chosenOrder.length > 0) {
                 html += '<div style="color: var(--text-muted); font-size: 0.85rem; margin: 0.75rem 0 0.4rem;">Your order:</div>';
                 chosenOrder.forEach(function (idx, slot) {
                     var correctPos = question.options[idx].order === slot;
                     var classes = 'quiz-option' + (oAnswered ? (correctPos ? ' correct' : ' incorrect') : ' selected');
-                    // Note: 'order' field on each option specifies its target position (0-based)
-                    html += '<div class="' + classes + '" data-index="' + idx + '" data-question="' + self.currentQuestionIndex + '"><span class="option-letter">' + (slot + 1) + '.</span><span>' + question.options[idx].text + '</span>'
+                    html += '<div class="' + classes + '" data-index="' + idx + '" data-question="' + self.currentQuestionIndex + '"'
+                        + ' role="checkbox" tabindex="0" aria-checked="true"'
+                        + ' aria-label="Position ' + (slot + 1) + ': ' + esc(question.options[idx].text) + (oAnswered ? '' : ' (press Enter to remove)') + '">'
+                        + '<span class="option-letter">' + (slot + 1) + '.</span><span>' + question.options[idx].text + '</span>'
                         + (oAnswered ? (correctPos ? ' <span style="color: var(--quantum-green);">\u2713</span>' : ' <span style="color: var(--quantum-red);">\u2717</span>') : ' <span style="color: var(--text-muted); font-size: 0.8rem;">[click to remove]</span>')
                         + '</div>';
                 });
             }
             html += '</div>';
             if (oAnswered) {
-                var orderCorrect = this._isOrderingCorrect(question, oAns);
-                html += '<div class="quiz-feedback"><p><strong>' + (orderCorrect ? '\u2713 Correct!' : '\u2717 Incorrect') + '</strong></p><p>' + (question.explanation || '') + '</p></div>';
-            } else if (chosenOrder.length > 0) {
-                html += '<button class="btn-quiz primary" id="ordSubmit" style="margin-top: 0.5rem;">Submit order</button>';
+                var orderResult = (typeof window !== 'undefined' && window.StudyTools && window.StudyTools.gradeOrdering)
+                    ? window.StudyTools.gradeOrdering(question, oAns) : null;
+                var orderCorrect = orderResult ? orderResult.correct : this._isOrderingCorrect(question, oAns);
+                var partialText = (orderResult && !orderCorrect)
+                    ? ' <span style="color: var(--text-secondary);">(' + Math.round(orderResult.credit * 100) + '% partial credit)</span>'
+                    : '';
+                html += '<div class="quiz-feedback" role="status" aria-live="polite"><p><strong>' + (orderCorrect ? '\u2713 Correct!' : '\u2717 Incorrect' + partialText) + '</strong></p><p>' + (question.explanation || '') + '</p></div>';
+            } else {
+                var allPlaced = chosenOrder.length === question.options.length;
+                html += '<div style="margin-top: 0.5rem; color: var(--text-muted); font-size: 0.85rem;">'
+                    + (allPlaced ? 'All items placed \u2014 submit your order.' : 'Place all ' + question.options.length + ' items to enable Submit.')
+                    + '</div>'
+                    + '<button class="btn-quiz primary" id="ordSubmit" style="margin-top: 0.5rem;"' + (allPlaced ? '' : ' disabled') + '>Submit order</button>';
             }
-        } else {
-            // ---- default: multiple-choice (unchanged behaviour) ----
+        } else if (qType === 'multiple-choice' || qType === 'code-reading') {
+            // ---- single-choice options (shared by multiple-choice + code-reading) ----
+            if (qType === 'code-reading') {
+                html += '<pre class="quiz-code"><code>' + esc(question.code || '') + '</code></pre>';
+            }
             html += '<div class="quiz-options" role="group" aria-label="Answer choices">';
             question.options.forEach((option, index) => {
-                const letter = ['A', 'B', 'C', 'D'][index];
+                const letter = letters[index] || String(index);
                 const isSelected = this.userAnswers[this.currentQuestionIndex] === index;
                 const isCorrect = this.userAnswers[this.currentQuestionIndex] !== undefined && question.options[index].isCorrect;
                 const isIncorrect = this.userAnswers[this.currentQuestionIndex] !== undefined && !question.options[index].isCorrect && isSelected;
@@ -262,19 +306,19 @@ class QuizSystem {
                 if (isCorrect) classes += ' correct';
                 if (isIncorrect) classes += ' incorrect';
 
-                const ariaChecked = optionAriaChecked('multiple-choice', isSelected);
+                const ariaChecked = optionAriaChecked(qType, isSelected);
                 html += `
                     <div class="${classes}" data-index="${index}" data-question="${this.currentQuestionIndex}"
                          role="radio" tabindex="0"
                          aria-checked="${ariaChecked}"
-                         aria-label="Option ${letter}: ${option.text}">
+                         aria-label="Option ${letter}: ${esc(option.text)}">
                         <span class="option-letter">${letter}</span>
                         <span>${option.text}</span>
                     </div>
                 `;
             });
             html += `</div>
-                <div class="quiz-feedback" id="quizFeedback">`;
+                <div class="quiz-feedback" id="quizFeedback" role="status" aria-live="polite">`;
 
             if (this.userAnswers[this.currentQuestionIndex] !== undefined) {
                 const selectedOption = question.options[this.userAnswers[this.currentQuestionIndex]];
@@ -286,29 +330,80 @@ class QuizSystem {
                 `;
             }
             html += `</div>`;
+        } else if (qType === 'circuit-construction') {
+            // ---- circuit builder graded by final statevector (StudyTools.gradeCircuit) ----
+            var cAns = this.userAnswers[this.currentQuestionIndex];
+            var cAnswered = !!cAns;
+            var cGates = cAnswered ? (cAns.gates || []) : (this._pendingCircuit || []);
+            var nQubits = question.qubits || 2;
+            var allowed = (question.allowedGates || ['H', 'X', 'Y', 'Z', 'S', 'T', 'CNOT']).slice();
+            var twoQ = ['CNOT', 'CZ', 'SWAP'];
+            html += '<div class="quiz-circuit-builder" role="group" aria-label="Circuit builder">';
+            if (nQubits > 1) {
+                html += '<div class="circuit-target-row" role="group" aria-label="Target qubit">Target qubit: ';
+                for (var tq = 0; tq < nQubits; tq++) {
+                    var targetActive = (self._circuitTargetQubit || 0) === tq;
+                    html += '<button type="button" class="btn-quiz secondary circuit-target-btn' + (targetActive ? ' active' : '') + '" data-circuit-target="' + tq + '" aria-pressed="' + (targetActive ? 'true' : 'false') + '">q' + tq + '</button>';
+                }
+                html += '</div>';
+            }
+            html += '<div class="circuit-palette" role="group" aria-label="Gates">';
+            allowed.forEach(function (g) {
+                if (twoQ.indexOf(g) === -1) {
+                    html += '<button type="button" class="btn-quiz secondary circuit-gate-btn" data-circuit-gate="' + g + '">' + g + '</button>';
+                }
+            });
+            allowed.forEach(function (g) {
+                if (twoQ.indexOf(g) !== -1) {
+                    for (var c = 0; c < nQubits; c++) {
+                        for (var t = 0; t < nQubits; t++) {
+                            if (c === t) continue;
+                            html += '<button type="button" class="btn-quiz secondary circuit-gate-btn" data-circuit-gate="' + g + '" data-circuit-two="' + c + ',' + t + '">' + g + ' q' + c + '\u2192q' + t + '</button>';
+                        }
+                    }
+                }
+            });
+            html += '</div>';
+            if (cGates.length > 0) {
+                html += '<div class="circuit-gate-list" role="list" aria-label="Placed gates">';
+                cGates.forEach(function (g, gi) {
+                    var label = (g.control !== undefined && g.control !== null)
+                        ? g.type + ' q' + g.control + '\u2192q' + g.target
+                        : g.type + ' q' + g.qubit;
+                    html += '<span class="circuit-gate-chip" role="listitem">' + label
+                        + (cAnswered ? '' : ' <button type="button" class="circuit-remove-btn" data-circuit-remove="' + gi + '" aria-label="Remove ' + label + '">\u00d7</button>')
+                        + '</span>';
+                });
+                html += '</div>';
+            }
+            html += '<div class="circuit-actions">'
+                + '<button type="button" class="btn-quiz secondary" id="circuitClear"' + (cAnswered ? ' disabled' : '') + '>Clear</button>'
+                + '<button type="button" class="btn-quiz primary" id="circuitSubmit"' + (cAnswered || cGates.length === 0 ? ' disabled' : '') + '>Submit circuit</button>'
+                + '</div></div>';
+            if (cAnswered) {
+                var fidPct = (typeof cAns.fidelity === 'number') ? (cAns.fidelity * 100).toFixed(1) + '% fidelity' : '';
+                html += '<div class="quiz-feedback" role="status" aria-live="polite"><p><strong>'
+                    + (cAns.correct ? '\u2713 Correct!' : '\u2717 Incorrect')
+                    + '</strong>' + (fidPct ? ' <span style="color: var(--text-secondary);">(' + fidPct + ')</span>' : '') + '</p><p>'
+                    + (question.explanation || '') + '</p></div>';
+            }
         }
 
         // ---- navigation (shared) ----
         html += '<div class="quiz-navigation">';
-        var isAnswered = (qType === 'multi-select' || qType === 'ordering')
-            ? Array.isArray(this.userAnswers[this.currentQuestionIndex])
-            : this.userAnswers[this.currentQuestionIndex] !== undefined;
+        var isAnswered = qType === 'circuit-construction'
+            ? !!this.userAnswers[this.currentQuestionIndex]
+            : ((qType === 'multi-select' || qType === 'ordering')
+                ? Array.isArray(this.userAnswers[this.currentQuestionIndex])
+                : this.userAnswers[this.currentQuestionIndex] !== undefined);
 
         if (!isAnswered) {
-            if (qType === 'multiple-choice') {
-                // Keep historical inline buttons for multiple-choice
-                html += `
-                    <button class="btn-quiz primary" onclick="quizSystem.selectAnswer(${this.currentQuestionIndex}, 0)">Answer A</button>
-                    <button class="btn-quiz primary" onclick="quizSystem.selectAnswer(${this.currentQuestionIndex}, 1)">Answer B</button>
-                `;
-                if (question.options.length > 2) {
-                    html += `<button class="btn-quiz primary" onclick="quizSystem.selectAnswer(${this.currentQuestionIndex}, 2)">Answer C</button>`;
-                }
-                if (question.options.length > 3) {
-                    html += `<button class="btn-quiz primary" onclick="quizSystem.selectAnswer(${this.currentQuestionIndex}, 3)">Answer D</button>`;
+            if (qType === 'multiple-choice' || qType === 'code-reading') {
+                for (var bi = 0; bi < question.options.length; bi++) {
+                    html += `<button class="btn-quiz primary" onclick="quizSystem.selectAnswer(${this.currentQuestionIndex}, ${bi})">Answer ${letters[bi] || bi}</button>`;
                 }
             }
-            // For multi-select / ordering the Submit action is rendered inline above; nothing here.
+            // For multi-select / ordering / circuit the Submit action is rendered inline above.
         } else {
             html += `
                 <button class="btn-quiz secondary" onclick="quizSystem.prevQuestion()" ${this.currentQuestionIndex === 0 ? 'disabled' : ''}>Previous</button>
@@ -323,7 +418,6 @@ class QuizSystem {
 
         // ---- wire click handlers by type ----
         if (qType === 'multi-select') {
-            // Toggle pending selection
             document.querySelectorAll('.quiz-option').forEach(option => {
                 option.addEventListener('click', (e) => {
                     if (Array.isArray(this.userAnswers[this.currentQuestionIndex])) return; // locked after submit
@@ -355,8 +449,49 @@ class QuizSystem {
             });
             var ordBtn = document.getElementById('ordSubmit');
             if (ordBtn) ordBtn.addEventListener('click', () => this.commitOrdering(this.currentQuestionIndex));
+        } else if (qType === 'circuit-construction') {
+            document.querySelectorAll('[data-circuit-gate]').forEach(function (btn) {
+                btn.addEventListener('click', function (e) {
+                    if (self.userAnswers[self.currentQuestionIndex]) return;
+                    if (!Array.isArray(self._pendingCircuit)) self._pendingCircuit = [];
+                    var g = e.currentTarget.getAttribute('data-circuit-gate');
+                    var two = e.currentTarget.getAttribute('data-circuit-two');
+                    if (two) {
+                        var parts = two.split(',');
+                        self._pendingCircuit.push({ type: g, control: parseInt(parts[0], 10), target: parseInt(parts[1], 10) });
+                    } else {
+                        self._pendingCircuit.push({ type: g, qubit: self._circuitTargetQubit || 0 });
+                    }
+                    self.renderQuestion();
+                });
+            });
+            document.querySelectorAll('[data-circuit-target]').forEach(function (btn) {
+                btn.addEventListener('click', function (e) {
+                    if (self.userAnswers[self.currentQuestionIndex]) return;
+                    self._circuitTargetQubit = parseInt(e.currentTarget.getAttribute('data-circuit-target'), 10);
+                    self.renderQuestion();
+                });
+            });
+            document.querySelectorAll('[data-circuit-remove]').forEach(function (btn) {
+                btn.addEventListener('click', function (e) {
+                    if (self.userAnswers[self.currentQuestionIndex]) return;
+                    var idx = parseInt(e.currentTarget.getAttribute('data-circuit-remove'), 10);
+                    if (Array.isArray(self._pendingCircuit)) self._pendingCircuit.splice(idx, 1);
+                    self.renderQuestion();
+                });
+            });
+            var clearBtn = document.getElementById('circuitClear');
+            if (clearBtn) clearBtn.addEventListener('click', function () {
+                if (self.userAnswers[self.currentQuestionIndex]) return;
+                self._pendingCircuit = [];
+                self.renderQuestion();
+            });
+            var circuitSubmit = document.getElementById('circuitSubmit');
+            if (circuitSubmit) circuitSubmit.addEventListener('click', function () {
+                self.commitCircuit(self.currentQuestionIndex);
+            });
         } else {
-            // multiple-choice : keep historical behaviour
+            // multiple-choice / code-reading : option click -> selectAnswer
             document.querySelectorAll('.quiz-option').forEach(option => {
                 option.addEventListener('click', (e) => {
                     const index = parseInt(e.currentTarget.dataset.index);
@@ -394,19 +529,51 @@ class QuizSystem {
         this.userAnswers[questionIndex] = pending.slice();
         this._pendingMultiSelect = null;
         if (isCorrect) this.score += 1;
-        this._tallyConcept(question, isCorrect);
+        this._tallyConcept(question, isCorrect ? 1 : 0);
         this.renderQuestion();
     }
 
     commitOrdering(questionIndex) {
         if (Array.isArray(this.userAnswers[questionIndex])) return;
-        var pending = this._pendingOrder || [];
+        var pending = (this._pendingOrder || []).slice();
         var question = this.currentQuiz.questions[questionIndex];
-        var isCorrect = this._isOrderingCorrect(question, pending);
+        var ST = (typeof window !== 'undefined' && window.StudyTools) ? window.StudyTools : null;
+        var result = (ST && typeof ST.gradeOrdering === 'function')
+            ? ST.gradeOrdering(question, pending)
+            : { correct: this._isOrderingCorrect(question, pending), credit: this._isOrderingCorrect(question, pending) ? 1 : 0 };
         this.userAnswers[questionIndex] = pending.slice();
         this._pendingOrder = null;
-        if (isCorrect) this.score += 1;
-        this._tallyConcept(question, isCorrect);
+        if (result.correct) {
+            this.score += 1;
+        } else {
+            this.score += Number(result.credit) || 0;
+        }
+        this._tallyConcept(question, Number(result.credit) || 0);
+        this.renderQuestion();
+    }
+
+    _gradeCircuit(question, gates) {
+        var ST = (typeof window !== 'undefined' && window.StudyTools) ? window.StudyTools : null;
+        if (ST && typeof ST.gradeCircuit === 'function') {
+            return ST.gradeCircuit(question.qubits || 2, gates || [], question.target);
+        }
+        return { correct: false, fidelity: 0 };
+    }
+
+    _isCircuitCorrect(question, gates) {
+        return !!this._gradeCircuit(question, gates).correct;
+    }
+
+    commitCircuit(questionIndex) {
+        if (this.userAnswers[questionIndex]) return;
+        var gates = (this._pendingCircuit || []).slice();
+        var question = this.currentQuiz.questions[questionIndex];
+        if (gates.length === 0) return;
+        var res = this._gradeCircuit(question, gates);
+        this.userAnswers[questionIndex] = { gates: gates, fidelity: res.fidelity, correct: !!res.correct };
+        this._pendingCircuit = null;
+        if (res.correct) this.score += 1;
+        this._tallyConcept(question, res.correct ? 1 : 0);
         this.renderQuestion();
     }
 
@@ -435,12 +602,19 @@ class QuizSystem {
         return true;
     }
 
-    _tallyConcept(question, isCorrect) {
+    _tallyConcept(question, credit) {
+        var value = (typeof credit === 'number') ? credit : (credit ? 1 : 0);
         var concept = question.concept;
-        if (!concept) return;
-        if (!this.conceptStats[concept]) this.conceptStats[concept] = { correct: 0, total: 0 };
-        this.conceptStats[concept].total++;
-        if (isCorrect) this.conceptStats[concept].correct++;
+        if (concept) {
+            if (!this.conceptStats[concept]) this.conceptStats[concept] = { correct: 0, total: 0 };
+            this.conceptStats[concept].total++;
+            this.conceptStats[concept].correct += value;
+        }
+        if (question._level) {
+            if (!this.levelStats[question._level]) this.levelStats[question._level] = { correct: 0, total: 0 };
+            this.levelStats[question._level].total++;
+            this.levelStats[question._level].correct += value;
+        }
     }
 
     startRequizWeakAreas() {
@@ -539,10 +713,17 @@ class QuizSystem {
     
     showResults(percentage, passed) {
         if (!this.quizContainer) return;
+
+        // Phase 4: placement diagnostic gets its own results screen.
+        if (this.currentQuiz && this.currentQuiz._placement) {
+            this.showPlacementResults(percentage, passed);
+            return;
+        }
         
         const quiz = this.currentQuiz;
         const totalQuestions = quiz.questions.length;
         const correctAnswers = this.score;
+        const correctDisplay = Number.isInteger(correctAnswers) ? String(correctAnswers) : correctAnswers.toFixed(1);
         
         let html = `
             <div class="quiz-header">
@@ -556,7 +737,7 @@ class QuizSystem {
                     ${percentage}%
                 </div>
                 <div style="font-size: 1.25rem; color: var(--text-secondary); margin-top: 0.5rem;">
-                    ${correctAnswers}/${totalQuestions} correct
+                    ${correctDisplay}/${totalQuestions} correct
                 </div>
             </div>
         `;
@@ -653,7 +834,9 @@ class QuizSystem {
         // quotes inside a double-quoted attribute -> SyntaxError whenever weak
         // areas existed. data-action + addEventListener instead. (this.lastPercentage
         // is set in endQuiz; weakConcepts is instance state.)
-        var continueBtn = this.quizContainer.querySelector('[data-action="continue-learning"]');
+        var continueBtn = (typeof this.quizContainer.querySelector === 'function')
+            ? this.quizContainer.querySelector('[data-action="continue-learning"]')
+            : null;
         if (continueBtn) {
             continueBtn.addEventListener('click', () => {
                 this.continueLearning(this.lastPercentage, this.weakConcepts.map(w => w.concept));
@@ -662,6 +845,64 @@ class QuizSystem {
 
         // Update course stats
         this.updateCourseStats(percentage, this.weakConcepts.map(w => w.concept));
+    }
+
+    // ---- Phase 4: placement diagnostic results ----
+    showPlacementResults(percentage, passed) {
+        if (!this.quizContainer) return;
+        var ST = (typeof window !== 'undefined' && window.StudyTools) ? window.StudyTools : null;
+        var rec = (ST && typeof ST.recommendPlacement === 'function')
+            ? ST.recommendPlacement(this.levelStats)
+            : { recommendedLevel: 'beginner', scores: {} };
+        var levelKey = rec.recommendedLevel;
+        var courseData = (window.course && window.course.courseData) ? window.course.courseData : null;
+        var levelInfo = (courseData && courseData.levels) ? courseData.levels[levelKey] : null;
+        var levelName = (levelInfo && levelInfo.name) ? levelInfo.name : levelKey;
+        var levels = ['beginner', 'intermediate', 'advanced', 'expert', 'phd'];
+        var rows = levels.map(function (lk) {
+            var li = (courseData && courseData.levels) ? courseData.levels[lk] : null;
+            var name = (li && li.name) ? li.name : lk;
+            var pct = (typeof rec.scores[lk] === 'number') ? rec.scores[lk] + '%' : '\u2014';
+            return '<li style="padding: 0.4rem 0; border-bottom: 1px solid var(--border-color); color: var(--text-secondary);">'
+                + name + ': <strong>' + pct + '</strong></li>';
+        }).join('');
+        var html = `
+            <div class="quiz-header">
+                <div class="quiz-title">\uD83E\uDDED Placement Diagnostic</div>
+            </div>
+            <p style="color: var(--text-secondary); margin-top: 1rem;">Here is how you did by level. You can start right at the recommended level &mdash; earlier lessons will be marked as known so they no longer block you.</p>
+            <ul style="list-style: none; padding: 0; margin: 1rem 0;">${rows}</ul>
+            <div style="background: var(--surface-light); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
+                <strong style="color: var(--text-primary);">Recommended starting point:</strong>
+                <span style="color: var(--quantum-green); font-weight: 600;"> ${levelName}</span>
+                <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 0.35rem;">This is a placement suggestion, not a grade &mdash; you can always start earlier or skip ahead.</p>
+            </div>
+            <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+                <button class="btn-primary" data-action="apply-placement" data-level="${levelKey}">Start at ${levelName} (mark earlier levels as known)</button>
+                <button class="btn-secondary" data-action="skip-placement">Start from the beginning instead</button>
+            </div>
+        `;
+        this.quizContainer.innerHTML = html;
+        if (typeof this.quizContainer.querySelector === 'function') {
+            var applyBtn = this.quizContainer.querySelector('[data-action="apply-placement"]');
+            if (applyBtn) {
+                applyBtn.addEventListener('click', () => {
+                    this.applyPlacementFromResults(applyBtn.getAttribute('data-level') || levelKey);
+                });
+            }
+            var skipBtn = this.quizContainer.querySelector('[data-action="skip-placement"]');
+            if (skipBtn) {
+                skipBtn.addEventListener('click', () => {
+                    this.quizContainer.innerHTML = '<p style="color: var(--text-secondary);">Select a lesson to begin a quiz...</p>';
+                });
+            }
+        }
+    }
+
+    applyPlacementFromResults(levelKey) {
+        if (window.course && typeof window.course.applyPlacement === 'function') {
+            window.course.applyPlacement(levelKey);
+        }
     }
     
     reviewWeakAreas() {
@@ -706,6 +947,9 @@ class QuizSystem {
     
     updateCourseStats(score, weakConcepts) {
         // Wire the quiz outcome back to the course controller.
+        // Phase 4: the placement diagnostic is not a lesson attempt — it
+        // never marks lessons complete or records a quiz_attempts row.
+        if (this.currentQuiz && this.currentQuiz._placement) return;
         // - PASSED: mark the lesson complete (adds to completedLessons,
         //   unlocks downstream prerequisites, updates the sidebar
         //   "Completed" count, persists via localStorage).
@@ -755,6 +999,18 @@ class QuizSystem {
                 questionCount: this.currentQuiz.questions.length,
                 durationSeconds: this.startTime ? Math.round((Date.now() - this.startTime) / 1000) : 0
             }).catch(function (e) { /* swallow audit failures */ });
+        }
+
+        // Phase 4: spaced-repetition hook — the course schedules weak
+        // concepts (1/3/7-day reviews) and advances mastered due reviews.
+        if (typeof window.course.recordReviewOutcome === 'function') {
+            try {
+                window.course.recordReviewOutcome({
+                    lessonId: lessonId,
+                    weakConcepts: weakConcepts || [],
+                    masteredConcepts: (this.masteredConcepts || []).map(function (m) { return m.concept; })
+                });
+            } catch (e) { /* review scheduling must never block results */ }
         }
 
         // If the entire course is now complete (every known lesson in

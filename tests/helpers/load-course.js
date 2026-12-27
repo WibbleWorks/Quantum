@@ -27,6 +27,7 @@ function makeDomStub() {
         createElement: () => el(),
         addEventListener: () => {},
         querySelector: () => null,
+        querySelectorAll: () => [],
         body: el()
     };
 }

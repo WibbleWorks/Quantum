@@ -103,6 +103,29 @@
                             if (!ok) {
                                 errors.push('Lesson "' + lessonId + '" question ' + idx + ' (ordering) has invalid/missing/duplicate `order` fields on options [' + orders.join(',') + '] (expected a permutation of 0..n-1)');
                             }
+                        } else if (qType === 'code-reading') {
+                            // Code-reading: a Python snippet + single-choice options
+                            // (same option semantics as multiple-choice).
+                            if (typeof question.code !== 'string' || !question.code.trim()) {
+                                errors.push('Lesson "' + lessonId + '" question ' + idx + ' (code-reading) has no non-empty `code` snippet');
+                            }
+                            if (!question.options || question.options.length < 2) {
+                                errors.push('Lesson "' + lessonId + '" question ' + idx + ' (code-reading) needs at least 2 options');
+                            } else if (correctCount !== 1) {
+                                errors.push('Lesson "' + lessonId + '" question ' + idx + ' (code-reading) has ' + correctCount + ' correct options (must be exactly 1)');
+                            }
+                        } else if (qType === 'circuit-construction') {
+                            // Circuit-construction: learner builds a circuit graded by
+                            // final-state fidelity against a named target in
+                            // quantum-sim.js CIRCUIT_TARGETS (e.g. bell, ghz).
+                            if (typeof question.qubits !== 'number' || Math.floor(question.qubits) !== question.qubits || question.qubits < 2 || question.qubits > 4) {
+                                errors.push('Lesson "' + lessonId + '" question ' + idx + ' (circuit-construction) has invalid `qubits` (' + question.qubits + '); expected integer 2..4');
+                            }
+                            if (typeof question.target !== 'string' || !question.target) {
+                                errors.push('Lesson "' + lessonId + '" question ' + idx + ' (circuit-construction) has no `target` state name');
+                            } else if (typeof window !== 'undefined' && window.QS && window.QS.CIRCUIT_TARGETS && !window.QS.CIRCUIT_TARGETS[question.target]) {
+                                errors.push('Lesson "' + lessonId + '" question ' + idx + ' (circuit-construction) references unknown target "' + question.target + '"');
+                            }
                         } else {
                             // multiple-choice (default): exactly 1 correct option
                             if (correctCount !== 1) {
