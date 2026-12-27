@@ -117,3 +117,56 @@ test('M5 Software Stack Lab (L31): structure, CUDA-Q/QIR/mitigation content, Err
     assert.ok(/30 qubits/.test(els.memResult.textContent), els.memResult.textContent);
     assert.ok(/16 GiB/.test(els.memResult.textContent), els.memResult.textContent);
 });
+
+test('M6 Quantum Networking (L32): structure, PhD content, quiz', () => {
+    const ctx = loadCourse();
+    const l = assertLessonBasics(lessonData(ctx, 'quantum_networking'), {
+        id: 'quantum_networking', number: 32, level: 'phd',
+        prereq: ['entanglement_bell'], passing: 90
+    });
+    for (const term of ['entanglement swapping', 'quantum repeater', 'no-cloning', 'Brooklyn', '17.6', '5,400',
+        'l-coupler', 'ORNL', 'AMD', 'QED-C', 'QKD', 'PQC', 'blind', 'Fraunhofer', '2030', '2035', 'White Rabbit', 'QUANT-NET']) {
+        assert.ok(l.content.toLowerCase().includes(term.toLowerCase()), 'M6 missing term: ' + term);
+    }
+    for (const concept of ['Entanglement Distribution', 'Entanglement Swapping', 'Quantum Repeaters', 'Quantum Interconnects', 'QKD vs PQC', 'Blind Quantum Computing', 'Distributed Quantum Sensing']) {
+        assert.ok(l.concepts.includes(concept), 'M6 missing concept ' + concept);
+    }
+});
+
+test('M8 Careers in Quantum (L33): structure, career content, role matcher', () => {
+    const ctx = loadCourse();
+    const l = assertLessonBasics(lessonData(ctx, 'quantum_careers'), {
+        id: 'quantum_careers', number: 33, level: 'advanced',
+        prereq: [], passing: 80
+    });
+    for (const term of ['hardware', 'algorithms', 'software', 'sales engineering', 'policy', 'compliance',
+        'technician', 'skills', 'PQC', 'QED-C', 'mentorship', 'job posting', 'capstone', 'FIPS']) {
+        assert.ok(l.content.toLowerCase().includes(term.toLowerCase()), 'M8 missing term: ' + term);
+    }
+    for (const id of ['careerMatcherResult']) {
+        assert.ok(l.content.includes('id="' + id + '"'), 'M8 missing matcher DOM id ' + id);
+    }
+    assert.ok(l.content.includes('data-career-interest="math"'));
+    assert.ok(l.content.includes('runCareerMatcher()'));
+
+    const rec = ctx.window.recommendQuantumRole;
+    assert.strictEqual(typeof rec, 'function');
+    assert.ok(/policy|compliance/i.test(rec(['policy']).role));
+    assert.ok(/hardware/i.test(rec(['hardware']).role));
+    assert.ok(/sales engineering|solutions/i.test(rec(['people', 'code']).role));
+    assert.ok(/software.*algorithms|algorithms.*software/i.test(rec(['code', 'math']).role));
+    assert.ok(/algorithms researcher/i.test(rec(['math']).role));
+    assert.ok(/software engineer/i.test(rec(['code']).role));
+    assert.ok(/Explore/i.test(rec([]).role));
+
+    // DOM handler
+    const resultEl = { textContent: '' };
+    ctx.document.getElementById = (id) => (id === 'careerMatcherResult' ? resultEl : null);
+    ctx.document.querySelectorAll = () => ([
+        { checked: true, getAttribute: (k) => (k === 'data-career-interest' ? 'code' : null), value: 'code' },
+        { checked: true, getAttribute: (k) => (k === 'data-career-interest' ? 'math' : null), value: 'math' },
+        { checked: false, getAttribute: () => 'hardware', value: 'hardware' }
+    ]);
+    ctx.window.runCareerMatcher();
+    assert.ok(/software.*algorithms/i.test(resultEl.textContent), resultEl.textContent);
+});

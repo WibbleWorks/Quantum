@@ -126,6 +126,7 @@ The course is organized into **5 progressive levels** (lesson numbers are non-li
 9. Hands-on Qiskit *(Lab Track)*
 10. Hands-on Cirq *(Lab Track)*
 11. Quantum Error Correction
+33. Careers in Quantum
 
 ### 🚀 Level 4: Quantum Algorithms and Protocols (Expert)
 **Prerequisites**: Level 3 completion
@@ -152,8 +153,9 @@ The course is organized into **5 progressive levels** (lesson numbers are non-li
 24. Topological Quantum Computing
 25. Adiabatic Quantum Computing & QAOA
 26. Advanced Quantum Machine Learning
+32. Quantum Networking & Distributed Quantum Computing
 
-**31 lessons, 313 quiz questions** (multiple-choice: 246, multi-select: 32, ordering: 31, code-reading: 3, circuit-construction: 1), 5 levels + the hands-on Lab Track. Run `npm run validate` / `npm test` at the repo root to verify the curriculum invariants.
+**33 lessons, 333 quiz questions** (multiple-choice: 262, multi-select: 34, ordering: 33, code-reading: 3, circuit-construction: 1), 5 levels + the hands-on Lab Track. Run `npm run validate` / `npm test` at the repo root to verify the curriculum invariants.
 
 Assessment & credentials: **Capstone Tier 1** ([capstone.html](capstone.html)) · **Certificates** ([certificate.html](certificate.html)). Lessons carrying a `lastReviewed` date show a visible **Last reviewed: YYYY-MM** badge in the lesson header — see [docs/FRESHNESS.md](../docs/FRESHNESS.md) for the quarterly refresh ritual.
 

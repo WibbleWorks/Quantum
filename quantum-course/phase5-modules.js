@@ -43,6 +43,64 @@
                 ' amplitudes × 16 bytes ≈ ' + size +
                 ' (complex128 statevector; no overhead for gates, probability arrays or copies).';
         };
+
+        // M8 interactive: interest → quantum role matcher.
+        function recommendQuantumRole(interests) {
+            var list = Array.isArray(interests) ? interests.map(String) : [];
+            function has(x) { return list.indexOf(x) !== -1; }
+            if (has('policy')) {
+                return {
+                    role: 'Quantum policy / PQC compliance & migration specialist',
+                    why: 'Policy + compliance work is driven by deadlines (EO 14412, OMB M-26-15, NIST IR 8547, CNSA 2.0) and the HNDL threat; it blends cryptography literacy, risk assessment and stakeholder communication.'
+                };
+            }
+            if (has('hardware')) {
+                return {
+                    role: 'Quantum hardware engineer / cryogenics or control technician',
+                    why: 'Hardware roles build and operate dilution refrigerators, RF/microwave control, photonics, trapped-ion or neutral-atom systems; hands-on lab skills and instrumentation matter most.'
+                };
+            }
+            if (has('people')) {
+                return {
+                    role: 'Sales engineering / quantum solutions architect',
+                    why: 'Solutions roles translate customer problems into technical workflows, run demos and pilot scoping; they combine technical breadth with client communication and product judgment.'
+                };
+            }
+            if (has('code') && has('math')) {
+                return {
+                    role: 'Quantum software / algorithms engineer',
+                    why: 'Strong algorithms + software skills fit roles in SDKs, compilers, error correction and resource estimation; combine Qiskit/CUDA-Q code with math and testing discipline.'
+                };
+            }
+            if (has('math')) {
+                return {
+                    role: 'Quantum algorithms researcher',
+                    why: 'Math-forward interests fit algorithm design, complexity analysis, QEC/resource estimation and research; expect proofs plus simulations.'
+                };
+            }
+            if (has('code')) {
+                return {
+                    role: 'Quantum software engineer (SDK / tooling)',
+                    why: 'Code-first interests fit SDKs, quantum-classical tooling, testing/DevOps and compiler infrastructure; pair Python/CUDA-Q skills with the M5 software stack lab.'
+                };
+            }
+            return {
+                role: 'Explore the fundamentals and pick an interest',
+                why: 'Start with the beginner lessons and the Handbook: roles span hardware, algorithms, software, solutions, policy and technician paths.'
+            };
+        }
+        window.recommendQuantumRole = recommendQuantumRole;
+        window.runCareerMatcher = function () {
+            var out = document.getElementById('careerMatcherResult');
+            if (!out) return;
+            var boxes = document.querySelectorAll('[data-career-interest]');
+            var interests = [];
+            for (var i = 0; i < boxes.length; i++) {
+                if (boxes[i].checked) interests.push(boxes[i].getAttribute('data-career-interest') || boxes[i].value);
+            }
+            var r = recommendQuantumRole(interests);
+            out.textContent = r.role + ' — ' + r.why;
+        };
     }
 
     // =====================================================================
@@ -549,6 +607,513 @@
                     explanation: "Mitigation corrects expected bias of NISQ observables using calibration/sampling; it is not QEC, PEC sampling overhead grows exponentially with mitigated gates, and statistical sampling error still needs error bars.",
                     difficulty: 3,
                     concept: "Error Mitigation"
+                }
+            ]
+        }
+    });
+
+    // =====================================================================
+    // LESSON 32 — M6: Quantum Networking & Distributed QC (PhD)
+    // =====================================================================
+    CourseRegistry.registerLesson('phd', {
+        id: "quantum_networking",
+        title: "Quantum Networking & Distributed Quantum Computing",
+        subtitle: "Entanglement distribution, swapping, repeaters, real testbeds, modular interconnects, and QKD vs PQC",
+        level: "phd",
+        number: 32,
+        estimatedTime: 75,
+        difficulty: 5,
+        prerequisites: ["entanglement_bell"],
+        unlocked: false,
+        lastReviewed: "2026-12",
+        sources: [
+            "Cisco + Qunnect + NYU 3-node entanglement network over 17.6 km Brooklyn telecom fiber (Mar 2026): >5,400 pairs/hour, >99% fidelity, White Rabbit sync, SDN control plane",
+            "DOE QUANT-NET testbed; Fraunhofer quantum-repeater roadmap (3-node proof-of-principle 2030-2035)",
+            "QED-C 2026 roadmap: clustered/distributed QC ~5 years, long-distance distributed QC ~10 years; ten applications",
+            "IBM l-couplers joining Nighthawk modules; ORNL/AMD co-design platform; QKD reality check vs PQC (review §4.7)"
+        ],
+
+        content: `
+            <div class="lesson-section">
+                <h3>🔑 What you'll build in this lesson</h3>
+                <p>You will build a mental model of a <strong>quantum network</strong>: how entanglement is distributed and swapped between distant nodes, why no-cloning forbids simple amplification, what a repeater must actually do, what the 2026 testbeds and roadmaps really demonstrate, and how modular interconnects scale quantum computers. You will also separate QKD hype from PQC reality and locate distributed sensing/clock networks. It deepens entanglement (L7), QEC (L11/L27), and the PQC story (L28).</p>
+            </div>
+
+            <div class="lesson-section">
+                <h3>🔗 Entanglement distribution and swapping</h3>
+                <p>To link distant qubits, nodes generate entangled pairs locally and perform <strong>entanglement swapping</strong>: a Bell-state measurement at a middle node on one qubit from each of two adjacent pairs consumes those pairs and leaves the two endpoints entangled — without ever sending a qubit end-to-end. Swapping is the core primitive of a quantum repeater and of distributed protocols (distributed gates, blind QC, clock sync).</p>
+                <p><strong>No-cloning forbids amplification:</strong> unlike a classical amplifier, you cannot copy an arbitrary unknown quantum state to boost a weak signal. Loss along fibre therefore limits direct point-to-point entanglement; extending range requires quantum memories, purification (distilling higher-fidelity pairs from several noisy ones) and repeated swapping across segments.</p>
+            </div>
+
+            <div class="lesson-section">
+                <h3>🌉 Real testbeds: the Brooklyn 3-node network</h3>
+                <p>In March 2026, Cisco, Qunnect and NYU demonstrated a <strong>3-node entanglement network across 17.6 km of Brooklyn telecom fibre</strong>: entanglement swapping produced more than <strong>5,400 entangled pairs per hour</strong> in the field with <strong>&gt;99% fidelity</strong>, using <strong>picosecond White Rabbit synchronization</strong> and an <strong>SDN-style control plane</strong>. This is a landmark for <em>entanglement distribution and swapping</em> — not yet a distributed quantum computer: nodes still need quantum memories, logical qubits and distillation to run useful distributed algorithms.</p>
+                <p>DOE's <strong>QUANT-NET</strong> testbed similarly automates node/link calibration and Bell-state measurement, showing the control-plane engineering a real network needs.</p>
+            </div>
+
+            <div class="lesson-section">
+                <h3>📡 Repeaters: status and roadmap</h3>
+                <ul>
+                    <li>Quantum repeaters chain entanglement swapping, quantum memories and purification; they are <strong>years from commercial</strong>.</li>
+                    <li>Fraunhofer's roadmap places a <strong>3-node proof-of-principle around 2030–2035</strong>.</li>
+                    <li><strong>QKD</strong> (quantum key distribution) is the highest-TRL quantum-networking application, but it is increasingly seen as <strong>complementary to — not a replacement for — PQC</strong>: PQC runs on existing classical networks and hardware, while QKD needs dedicated quantum links with real cost and scope limits. (See L28 for the deadline-driven migration story.)</li>
+                </ul>
+            </div>
+
+            <div class="lesson-section">
+                <h3>🧩 Modular scaling via interconnects</h3>
+                <p>Every major hardware roadmap scales past a single chip by linking modules in a data centre — <strong>IBM's l-couplers</strong> join <strong>Nighthawk</strong> modules, and <strong>ORNL/AMD</strong> work on a co-design platform. The <strong>QED-C 2026 roadmap</strong> estimates <strong>clustered/distributed quantum computing in ~5 years</strong> and <strong>long-distance distributed QC in ~10 years</strong>, across ten application areas. Near-term interconnects (classical + optical links between QPU modules) are arguably the killer app: they sidestep monolithic chip limits and enable modular fault tolerance.</p>
+            </div>
+
+            <div class="lesson-section">
+                <h3>🧮 Worked example: Let's compute the Brooklyn link budget</h3>
+                <p>Light in telecom fibre travels at roughly <strong>200,000 km/s</strong> (about 2/3 c), which is <strong>5 µs per km</strong>. For the 17.6 km Brooklyn link:</p>
+                <ul>
+                    <li>One-way propagation time: 17.6 km × 5 µs/km ≈ <strong>88 µs</strong>.</li>
+                    <li>Entanglement rate: 5,400 pairs/hour ÷ 3,600 s ≈ <strong>1.5 entangled pairs per second</strong> (field rate, post-swapping).</li>
+                    <li>Time to accumulate 10,000 pairs at that rate: 10,000 ÷ 1.5 ≈ 6,667 s ≈ <strong>1.85 hours</strong>.</li>
+                    <li>Scaling to 1,000 km with the same fibre: 1,000 km × 5 µs/km ≈ <strong>5 ms</strong> one-way — and loss (<em>not</em> latency) dominates: without repeaters, entanglement rate falls exponentially with distance.</li>
+                </ul>
+                <p>Lesson: latency is microseconds, but <em>rate</em> and <em>fidelity</em> over lossy links are the hard part — which is why repeaters need memories, purification and swapping rather than just more fibre.</p>
+            </div>
+
+            <div class="lesson-section">
+                <h3>🕵️ Blind quantum computing and distributed sensing</h3>
+                <ul>
+                    <li><strong>Blind quantum computing:</strong> a client with limited quantum hardware delegates a computation to a remote quantum server without revealing the input, algorithm or output — a cryptographic protocol, still far from deployment.</li>
+                    <li><strong>Distributed sensing and clock networks:</strong> networked optical clocks, gravimeters and interferometers synchronise and combine measurements across sites. QED-C's roadmap finds networked sensing among the closest-to-commercial quantum-network applications; clock synchronization also underpins fibre links and navigation.</li>
+                </ul>
+            </div>
+
+            <div class="lesson-section">
+                <h3>⛔ Common misconception: \"repeaters are just for quantum signals what optical amplifiers are for fibre\"</h3>
+                <p>No. No-cloning forbids copying an unknown qubit, so a repeater cannot simply amplify. It must store qubits in quantum memories, distil/purify entanglement and perform Bell-state measurements (swapping) to extend an end-to-end entangled link. Two other traps: a working 3-node entanglement testbed does <em>not</em> mean a distributed quantum computer exists; and QKD does <em>not</em> replace PQC.</p>
+            </div>
+
+            <div class="lesson-section">
+                <h3>🚀 Why this matters</h3>
+                <p>Distributed quantum computing is the scaling story for the 2030s: interconnects, repeaters, and quantum-safe networking policy all sit here. Whether you go into hardware, network engineering, cloud, policy or security, knowing what a testbed proves (entanglement swapping and control) versus what is still years away (commercial repeaters, distributed fault tolerance, QKD at scale) is essential.</p>
+            </div>
+        `,
+
+        concepts: [
+            "Entanglement Distribution",
+            "Entanglement Swapping",
+            "Quantum Repeaters",
+            "Quantum Interconnects",
+            "QKD vs PQC",
+            "Blind Quantum Computing",
+            "Distributed Quantum Sensing"
+        ],
+
+        quiz: {
+            id: "quantum_networking_quiz",
+            title: "Quantum Networking & Distributed QC Quiz",
+            passingScore: 90,
+            timeLimit: 480,
+            questions: [
+                {
+                    id: "q1",
+                    type: "multiple-choice",
+                    question: "What does entanglement swapping do?",
+                    options: [
+                        { text: "A Bell-state measurement at a middle node consumes two adjacent entangled pairs and entangles the two distant endpoints", isCorrect: true },
+                        { text: "It copies an unknown quantum state to a remote node to boost signal strength", isCorrect: false },
+                        { text: "It converts entanglement into classical bits by measuring both endpoints", isCorrect: false },
+                        { text: "It teleports the middle node's hardware to the endpoint", isCorrect: false }
+                    ],
+                    explanation: "Swapping uses a Bell-state measurement on one qubit from each adjacent pair; the endpoints become entangled without a qubit travelling end-to-end. It is the core primitive of repeaters and distributed protocols.",
+                    difficulty: 3,
+                    concept: "Entanglement Swapping"
+                },
+                {
+                    id: "q2",
+                    type: "multiple-choice",
+                    question: "Why can't a quantum repeater simply amplify a weak quantum signal like an optical amplifier?",
+                    options: [
+                        { text: "The no-cloning theorem forbids copying an arbitrary unknown qubit, so repeaters need memories, purification and swapping instead", isCorrect: true },
+                        { text: "Because photons cannot travel in fibre", isCorrect: false },
+                        { text: "Because amplification would violate conservation of energy", isCorrect: false },
+                        { text: "Because quantum signals are already amplified by classical repeaters", isCorrect: false }
+                    ],
+                    explanation: "Amplification copies a state, which no-cloning forbids for unknown qubits. Repeaters store qubits in memories, purify noisy pairs and swap entanglement across segments.",
+                    difficulty: 3,
+                    concept: "Quantum Repeaters"
+                },
+                {
+                    id: "q3",
+                    type: "multiple-choice",
+                    question: "Which summary matches the Cisco + Qunnect + NYU March 2026 Brooklyn demonstration?",
+                    options: [
+                        { text: "A 3-node entanglement network over 17.6 km of telecom fibre: >5,400 entangled pairs/hour, >99% fidelity, picosecond White Rabbit sync, SDN control", isCorrect: true },
+                        { text: "A 300-node quantum internet spanning the continental US", isCorrect: false },
+                        { text: "A distributed quantum computer solving Shor's algorithm across two cities", isCorrect: false },
+                        { text: "A QKD link replacing all PQC migration in the US", isCorrect: false }
+                    ],
+                    explanation: "The Brooklyn testbed demonstrated field entanglement distribution and swapping over 17.6 km of telecom fibre with >5,400 pairs/hour, >99% fidelity, picosecond White Rabbit synchronization, and an SDN-style control plane. It is not yet a distributed quantum computer.",
+                    difficulty: 3,
+                    concept: "Entanglement Distribution"
+                },
+                {
+                    id: "q4",
+                    type: "multiple-choice",
+                    question: "What is the realistic status of quantum repeaters as of late 2026?",
+                    options: [
+                        { text: "Years from commercial; the Fraunhofer roadmap places a 3-node proof-of-principle around 2030–2035", isCorrect: true },
+                        { text: "Commercially deployed worldwide with thousands of nodes", isCorrect: false },
+                        { text: "Abandoned because QKD makes them unnecessary", isCorrect: false },
+                        { text: "Already replaced by classical fibre amplifiers", isCorrect: false }
+                    ],
+                    explanation: "Quantum repeaters need quantum memories, purification and swapping, and remain years from commercial; Fraunhofer's roadmap targets a 3-node proof-of-principle around 2030–2035.",
+                    difficulty: 3,
+                    concept: "Quantum Repeaters"
+                },
+                {
+                    id: "q5",
+                    type: "multiple-choice",
+                    question: "How should QKD and PQC be positioned in a 2026 security strategy?",
+                    options: [
+                        { text: "Complementary: PQC runs on existing classical infrastructure for migration deadlines, while QKD needs dedicated quantum links and has cost/scope limits", isCorrect: true },
+                        { text: "QKD fully replaces PQC and removes the need for FIPS 203/204/205 migration", isCorrect: false },
+                        { text: "PQC is pointless once a 3-node entanglement testbed exists", isCorrect: false },
+                        { text: "QKD requires no authentication or dedicated hardware", isCorrect: false }
+                    ],
+                    explanation: "QKD is the highest-TRL quantum-networking application but is seen as complementary to — not a replacement for — PQC. PQC migration is a present-tense program on existing networks; QKD needs dedicated quantum links with real cost/scope limits.",
+                    difficulty: 3,
+                    concept: "QKD vs PQC"
+                },
+                {
+                    id: "q6",
+                    type: "multiple-choice",
+                    question: "Which technology is described as the near-term way every roadmap scales past a single chip, per review §4.7?",
+                    options: [
+                        { text: "Modular interconnects — e.g. IBM l-couplers joining Nighthawk modules and the ORNL/AMD co-design platform", isCorrect: true },
+                        { text: "Room-temperature superconducting qubits on a single die", isCorrect: false },
+                        { text: "Using QKD to link cryostats", isCorrect: false },
+                        { text: "Replacing qubits with classical GPUs", isCorrect: false }
+                    ],
+                    explanation: "Linking QPU modules within a data centre is the near-term killer app: IBM l-couplers join Nighthawk modules, ORNL/AMD have a co-design platform, and QED-C estimates clustered/distributed QC in ~5 years and long-distance in ~10.",
+                    difficulty: 3,
+                    concept: "Quantum Interconnects"
+                },
+                {
+                    id: "q7",
+                    type: "multiple-choice",
+                    question: "What is blind quantum computing?",
+                    options: [
+                        { text: "A client with limited quantum hardware delegates computation to a remote quantum server without revealing input, algorithm or output", isCorrect: true },
+                        { text: "Running a quantum computer without error correction", isCorrect: false },
+                        { text: "A network where nodes cannot see each other's fibre links", isCorrect: false },
+                        { text: "Blindly trusting a vendor's benchmark numbers", isCorrect: false }
+                    ],
+                    explanation: "Blind QC is a cryptographic delegation protocol: the server computes without learning the client's input/algorithm/output. It is a research direction, not a deployed product.",
+                    difficulty: 3,
+                    concept: "Blind Quantum Computing"
+                },
+                {
+                    id: "q8",
+                    type: "ordering",
+                    question: "Order the steps to build an end-to-end entangled link across a repeater chain:",
+                    options: [
+                        { text: "Distribute entangled pairs between adjacent nodes (fibre links)", order: 0 },
+                        { text: "Purify/distil noisy pairs at each segment to raise fidelity", order: 1 },
+                        { text: "Store qubits in quantum memories while waiting for link-level success", order: 2 },
+                        { text: "Perform Bell-state measurements at intermediate nodes (entanglement swapping)", order: 3 },
+                        { text: "Obtain an end-to-end entangled pair between distant endpoints", order: 4 },
+                        { text: "Use the link for a distributed protocol (gate, sensing, blind QC)", order: 5 }
+                    ],
+                    explanation: "Adjacent-pair distribution → purification → memory storage → swapping across segments → end-to-end pair → distributed protocol. No-cloning forces this memory+purification approach instead of simple amplification.",
+                    difficulty: 4,
+                    concept: "Entanglement Swapping"
+                },
+                {
+                    id: "q9",
+                    type: "multiple-choice",
+                    question: "What does QED-C's 2026 roadmap suggest about networked quantum sensing?",
+                    options: [
+                        { text: "Distributed sensing and clock networks are among the closest-to-commercial quantum-network applications", isCorrect: true },
+                        { text: "Networked sensing is impossible because clocks cannot be synchronised over fibre", isCorrect: false },
+                        { text: "Sensing is unrelated to quantum networking", isCorrect: false },
+                        { text: "Only quantum computers can be networked; sensors cannot", isCorrect: false }
+                    ],
+                    explanation: "QED-C's roadmap finds networked sensing — distributed clocks, gravimeters and interferometers — among the closest-to-commercial applications, alongside the longer-term distributed-QC timeline (~5 years clustered, ~10 years long-distance).",
+                    difficulty: 3,
+                    concept: "Distributed Quantum Sensing"
+                },
+                {
+                    id: "q10",
+                    type: "multi-select",
+                    question: "Select all TRUE statements about quantum networking and distributed QC (select all that apply):",
+                    options: [
+                        { text: "No-cloning forbids simply copying an unknown qubit to amplify a quantum signal", isCorrect: true },
+                        { text: "The Brooklyn 3-node testbed demonstrated entanglement distribution/swapping over 17.6 km of fibre", isCorrect: true },
+                        { text: "IBM l-couplers joining Nighthawk modules are an example of modular scaling via interconnects", isCorrect: true },
+                        { text: "A 3-node entanglement network is already a fault-tolerant distributed quantum computer", isCorrect: false },
+                        { text: "QKD makes PQC migration unnecessary", isCorrect: false }
+                    ],
+                    explanation: "No-cloning, the Brooklyn entanglement testbed, and modular interconnects are real. A 3-node entanglement network is not a distributed fault-tolerant QC, and QKD is complementary to PQC rather than a replacement.",
+                    difficulty: 3,
+                    concept: "Entanglement Distribution"
+                }
+            ]
+        }
+    });
+
+    // =====================================================================
+    // LESSON 33 — M8: Careers in Quantum (Advanced)
+    // =====================================================================
+    CourseRegistry.registerLesson('advanced', {
+        id: "quantum_careers",
+        title: "Careers in Quantum",
+        subtitle: "Roles map, skills matrix, the PQC workforce boom, learner pathways, and reading a quantum job posting",
+        level: "advanced",
+        number: 33,
+        estimatedTime: 45,
+        difficulty: 2,
+        prerequisites: [],
+        unlocked: false,
+        lastReviewed: "2026-12",
+        sources: [
+            "QED-C 2026 roadmap and learner-profile insights (mentorship, career clarity, multiple entry points)",
+            "Dec 2026 PQC migration workforce demand (EO 14412 / OMB M-26-15, NIST IR 8547, NSA/CISA/ONCD advisory; L28)",
+            "Course roles/skills synthesis across hardware, algorithms, software/SDK, sales engineering, policy/compliance, technician paths (review §6 M8)"
+        ],
+
+        content: `
+            <div class="lesson-section">
+                <h3>🔑 What you'll build in this lesson</h3>
+                <p>You will build a <strong>career map</strong>: the roles that actually exist in the 2026 quantum ecosystem, the skills each role needs, how the PQC migration boom creates present-tense demand, and how to read a quantum job posting critically. You will finish with a concrete evidence plan (lessons + capstone + portfolio) rather than vague enthusiasm. It pairs with the Capstone track, L28 (PQC migration), and L29 (reading claims critically).</p>
+            </div>
+
+            <div class="lesson-section">
+                <h3>🗺️ Roles map (the ecosystem is wider than \"quantum physicist\")</h3>
+                <div style="overflow-x:auto;">
+                    <table style="width:100%; border-collapse:collapse; margin:0.75rem 0;">
+                        <thead>
+                            <tr><th style="text-align:left; padding:0.5rem; border:1px solid var(--border-color);">Role family</th><th style="text-align:left; padding:0.5rem; border:1px solid var(--border-color);">What they do</th><th style="text-align:left; padding:0.5rem; border:1px solid var(--border-color);">Core skills</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td style="padding:0.5rem; border:1px solid var(--border-color);">Hardware / technician</td><td style="padding:0.5rem; border:1px solid var(--border-color);">Build and operate dilution refrigerators, RF/microwave control, photonics, trapped-ion or neutral-atom systems; calibration and maintenance</td><td style="padding:0.5rem; border:1px solid var(--border-color);">Physics/instrumentation, cryogenics, signal processing, hands-on lab skills, safety</td></tr>
+                            <tr><td style="padding:0.5rem; border:1px solid var(--border-color);">Algorithms / research</td><td style="padding:0.5rem; border:1px solid var(--border-color);">Design algorithms, QEC, resource estimation, complexity, simulation models</td><td style="padding:0.5rem; border:1px solid var(--border-color);">Linear algebra, complexity theory, QEC, proofs + simulations, reading papers</td></tr>
+                            <tr><td style="padding:0.5rem; border:1px solid var(--border-color);">Software / SDK / tooling</td><td style="padding:0.5rem; border:1px solid var(--border-color);">Build Qiskit/Cirq/PennyLane/CUDA-Q libraries, compilers, cloud platforms, testing and MLOps</td><td style="padding:0.5rem; border:1px solid var(--border-color);">Python/C++, frameworks, QIR/OpenQASM 3, GPU/HPC, software engineering discipline</td></tr>
+                            <tr><td style="padding:0.5rem; border:1px solid var(--border-color);">Sales engineering / solutions</td><td style="padding:0.5rem; border:1px solid var(--border-color);">Translate customer problems into technical workflows, demos and pilot scoping</td><td style="padding:0.5rem; border:1px solid var(--border-color);">Technical breadth + client communication + product judgment</td></tr>
+                            <tr><td style="padding:0.5rem; border:1px solid var(--border-color);">Policy / compliance / security</td><td style="padding:0.5rem; border:1px solid var(--border-color);">PQC migration, crypto inventory, standards (FIPS/NIST/EO), export control, governance</td><td style="padding:0.5rem; border:1px solid var(--border-color);">Cryptography literacy, risk assessment, writing, stakeholder management</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>Many openings sit in <em>adjacent classical roles</em> (cryogenics technician, FPGA/DSP engineer, compiler engineer, security architect, technical writer) where quantum is the domain rather than the entry ticket.</p>
+            </div>
+
+            <div class="lesson-section">
+                <h3>🧭 Try it: interest → role matcher</h3>
+                <div class="budget-calculator" style="padding: 1rem; background: var(--surface-color); border-radius: 8px; border: 1px solid var(--border-color);">
+                    <p style="margin-bottom:0.5rem; color: var(--text-secondary);">Tick the interests that sound like you, then run the matcher:</p>
+                    <label style="display:block;"><input type="checkbox" data-career-interest="math" value="math"> Math and proofs</label>
+                    <label style="display:block;"><input type="checkbox" data-career-interest="code" value="code"> Coding and building software</label>
+                    <label style="display:block;"><input type="checkbox" data-career-interest="hardware" value="hardware"> Hardware, lab work and instruments</label>
+                    <label style="display:block;"><input type="checkbox" data-career-interest="people" value="people"> Explaining and helping customers</label>
+                    <label style="display:block; margin-bottom:0.5rem;"><input type="checkbox" data-career-interest="policy" value="policy"> Policy, risk and compliance</label>
+                    <button type="button" class="btn-secondary" onclick="runCareerMatcher()">Suggest a role</button>
+                    <p id="careerMatcherResult" aria-live="polite" style="margin-top:0.75rem; color: var(--text-secondary);"></p>
+                </div>
+            </div>
+
+            <div class="lesson-section">
+                <h3>📜 The PQC workforce boom is real (and present-tense)</h3>
+                <p>The December 2026 AI-cryptanalysis episode accelerated a migration program that was already deadline-driven: <strong>HNDL</strong> (harvest-now-decrypt-later) means long-lived data is exposed today; EO 14412 + OMB M-26-15 set federal deadlines (KEM 2030, signatures 2031, TLS 1.3 Jan 2 2030); NIST IR 8547 deprecates quantum-vulnerable algorithms after 2030 and disallows after 2035; CNSA 2.0 applies to national security systems; UK NCSC's highest-priority actions are due Jan 1 2031. That creates demand for <strong>migration leads, crypto-inventory engineers, PKI/certificate specialists, security architects, compliance analysts and product managers</strong> — roles that combine cryptography literacy, risk framing and delivery, not just physics. Review L28 and practise writing a migration playbook as portfolio evidence.</p>
+            </div>
+
+            <div class="lesson-section">
+                <h3>🎓 Learner pathways and portfolio evidence</h3>
+                <p>QED-C's 2026 learner-profile work highlights <strong>mentorship</strong>, <strong>career clarity</strong> and <strong>multiple entry points</strong> as the biggest needs — learners come from physics, CS, security, policy and technician backgrounds. Use the course's three tracks (Physics math-forward, Computer Science code-forward, Executive concepts + implications) to choose depth. What proves you can do the job is <em>evidence</em>:</p>
+                <ul>
+                    <li>A public repo with the <strong>Capstone Tier 1</strong> project (simulator → noisy Qiskit → writeup), plus the M5 stack lab code.</li>
+                    <li>A written <strong>PQC migration plan</strong> for a fictional organisation using Mosca's theorem.</li>
+                    <li>A <strong>claims audit</strong> of a quantum press release (L29 ledger + autopsy).</li>
+                    <li>Clean code with tests, pinned versions and reproducible notebooks — not just quiz scores.</li>
+                </ul>
+            </div>
+
+            <div class="lesson-section">
+                <h3>🧮 Worked example: Let's compute a 90-day evidence plan</h3>
+                <p>Suppose you can spend <strong>1 hour/day</strong> on career preparation for 90 days = <strong>90 hours</strong>. A balanced allocation:</p>
+                <ul>
+                    <li>40% (36 h): read and dissect 5 real job postings; extract must-haves vs nice-to-haves; map them to the skills matrix.</li>
+                    <li>35% (31.5 h): build/refresh portfolio evidence — finish the Capstone, a CUDA-Q/Qiskit notebook, and a PQC migration one-pager.</li>
+                    <li>15% (13.5 h): targeted course lessons for the role's weakest skills (e.g., L30–L32 for networking/AI, L28 for policy).</li>
+                    <li>10% (9 h): mentoring/community — ask a practitioner to review your repo and questions.</li>
+                </ul>
+                <p><strong>How to read a posting:</strong> separate must-have vs nice-to-have; identify the actual role family (research vs software vs solutions vs hardware vs policy); check the named stack (Qiskit/Cirq/CUDA-Q/QIR versions, Python, GPU/HPC, cloud); note seniority and degree wording (\"PhD or MS + 2 yrs\" is not \"PhD only\"); watch for vague red flags (\"room-temperature general-purpose quantum computer shipping next year,\" no hardware or baseline details); then ask about team maturity, hardware access and mentorship.</p>
+            </div>
+
+            <div class="lesson-section">
+                <h3>⛔ Common misconception: \"you need a PhD to work in quantum\"</h3>
+                <p>Research scientist roles usually need a PhD, but software/SDK engineering, sales engineering/solutions, policy/compliance, technicians and many product roles do not. A second trap is thinking one SDK is a career: 2026 stacks span Qiskit, Cirq, PennyLane, CUDA-Q/cuQuantum, QIR/OpenQASM 3 and cloud platforms — breadth plus one deep specialty beats a list of buzzwords. And beware title inflation: \"quantum\" in a job title does not make it quantum computing; read the posting's must-haves against the skills matrix.</p>
+            </div>
+
+            <div class="lesson-section">
+                <h3>🚀 Why this matters</h3>
+                <p>Quantum is hiring across a wider set of roles than the hype suggests, and the PQC migration workload is adding security/compliance jobs now. This lesson turns coursework into a career plan: pick a direction, read postings like a critic, build evidence that can be inspected, and locate the people who can mentor you.</p>
+            </div>
+        `,
+
+        concepts: [
+            "Quantum Roles",
+            "Skills Matrix",
+            "PQC Workforce",
+            "Learner Pathways",
+            "Reading a Job Posting",
+            "Portfolio Evidence"
+        ],
+
+        quiz: {
+            id: "quantum_careers_quiz",
+            title: "Careers in Quantum Quiz",
+            passingScore: 80,
+            timeLimit: 480,
+            questions: [
+                {
+                    id: "q1",
+                    type: "multiple-choice",
+                    question: "Which role family most directly owns building and calibrating dilution refrigerators, RF/microwave control and photonic systems?",
+                    options: [
+                        { text: "Quantum hardware engineer / technician", isCorrect: true },
+                        { text: "Quantum policy and compliance", isCorrect: false },
+                        { text: "Sales engineering / solutions", isCorrect: false },
+                        { text: "Quantum algorithms research", isCorrect: false }
+                    ],
+                    explanation: "Hardware engineers and technicians build and operate the physical stack — cryogenics, control electronics, photonics, trapped-ion/neutral-atom hardware, calibration and maintenance.",
+                    difficulty: 2,
+                    concept: "Quantum Roles"
+                },
+                {
+                    id: "q2",
+                    type: "multiple-choice",
+                    question: "Which role is most likely to own an organisation's cryptographic inventory, HNDL risk assessment and FIPS 203/204/205 migration plan?",
+                    options: [
+                        { text: "Security / PQC compliance & migration specialist", isCorrect: true },
+                        { text: "Quantum compiler engineer", isCorrect: false },
+                        { text: "Cryogenics technician", isCorrect: false },
+                        { text: "Quantum networking researcher", isCorrect: false }
+                    ],
+                    explanation: "PQC migration roles combine cryptography literacy, risk assessment and delivery: inventory, prioritization by data lifetime (HNDL), cryptographic agility, hybrid deployment, PKI/firmware planning and deadlines (EO 14412 / OMB M-26-15, NIST IR 8547, CNSA 2.0).",
+                    difficulty: 2,
+                    concept: "PQC Workforce"
+                },
+                {
+                    id: "q3",
+                    type: "multiple-choice",
+                    question: "Which skills matrix best matches a quantum software / SDK engineer in 2026?",
+                    options: [
+                        { text: "Python/C++, Qiskit/Cirq/PennyLane/CUDA-Q, QIR/OpenQASM 3, testing discipline, GPU/HPC basics", isCorrect: true },
+                        { text: "Cryogenics, RF plumbing and cleanroom fabrication only", isCorrect: false },
+                        { text: "Audit, export control and public accounting only", isCorrect: false },
+                        { text: "Sales quotas and CRM tools only", isCorrect: false }
+                    ],
+                    explanation: "Software/SDK roles need strong engineering plus quantum framework experience (including CUDA-Q/cuQuantum and IRs like QIR/OpenQASM 3), testing/DevOps and GPU/HPC exposure. Hardware lab skills are valuable but not the core requirement.",
+                    difficulty: 2,
+                    concept: "Skills Matrix"
+                },
+                {
+                    id: "q4",
+                    type: "multiple-choice",
+                    question: "Which is the clearest red flag when reading a 2026 quantum job posting or vendor pitch?",
+                    options: [
+                        { text: "Promises of a room-temperature general-purpose quantum computer shipping next year with no hardware, qubit or benchmark details", isCorrect: true },
+                        { text: "Naming specific versions: Qiskit 2.x, CUDA-Q, qiskit-aer, Python", isCorrect: false },
+                        { text: "Asking for portfolio evidence such as a repo or capstone writeup", isCorrect: false },
+                        { text: "Stating must-haves separately from nice-to-haves", isCorrect: false }
+                    ],
+                    explanation: "Vague hardware claims with no qubits, error rates or benchmarks are the classic overclaim (see L29). Specific stacks, evidence requests and clear must-have vs nice-to-have structure are positive signals.",
+                    difficulty: 2,
+                    concept: "Reading a Job Posting"
+                },
+                {
+                    id: "q5",
+                    type: "multiple-choice",
+                    question: "What do QED-C learner-profile insights emphasise most?",
+                    options: [
+                        { text: "Mentorship, career clarity and multiple entry points into quantum roles", isCorrect: true },
+                        { text: "Only PhD physicists can enter the field", isCorrect: false },
+                        { text: "Learners need no portfolio, only quiz scores", isCorrect: false },
+                        { text: "One SDK certification guarantees a job", isCorrect: false }
+                    ],
+                    explanation: "QED-C's 2026 learner-profile work highlights mentorship, career clarity and multiple entry points (physics, CS, security, policy, technician paths). Portfolio evidence and clear role targeting matter more than a single credential.",
+                    difficulty: 2,
+                    concept: "Learner Pathways"
+                },
+                {
+                    id: "q6",
+                    type: "multi-select",
+                    question: "Select all TRUE statements about quantum careers in 2026 (select all that apply):",
+                    options: [
+                        { text: "A PhD is usually required for research scientist roles but not for software engineering, sales engineering, policy/compliance or technician roles", isCorrect: true },
+                        { text: "Sales engineering combines technical breadth with client communication and pilot scoping", isCorrect: true },
+                        { text: "PQC migration creates present-tense demand in security engineering, compliance and product roles", isCorrect: true },
+                        { text: "A public repo with the capstone and written analysis is stronger portfolio evidence than a list of quiz scores alone", isCorrect: true },
+                        { text: "Mastering one SDK is enough for every quantum job", isCorrect: false }
+                    ],
+                    explanation: "Roles span research (often PhD) and non-research paths (software, solutions, policy/compliance, technician); solutions combines technical + people skills; PQC migration is deadline-driven; inspected portfolio evidence beats quiz scores; 2026 stacks require breadth plus a specialty.",
+                    difficulty: 2,
+                    concept: "Quantum Roles"
+                },
+                {
+                    id: "q7",
+                    type: "ordering",
+                    question: "Order a 90-day quantum career evidence plan from first to last:",
+                    options: [
+                        { text: "Pick a target role family and read 5 real job postings", order: 0 },
+                        { text: "Extract must-haves vs nice-to-haves and map them to a skills matrix", order: 1 },
+                        { text: "Self-assess gaps and choose targeted lessons (e.g. L28, L30-L32)", order: 2 },
+                        { text: "Build and publish portfolio evidence (capstone, code, writeups)", order: 3 },
+                        { text: "Ask a practitioner/mentor for feedback and tailor applications", order: 4 },
+                        { text: "Iterate after interviews and update the plan", order: 5 }
+                    ],
+                    explanation: "Target role → read postings → map skills/gaps → targeted learning → build inspectable evidence → mentorship/application → iterate. This converts coursework into a career plan.",
+                    difficulty: 2,
+                    concept: "Portfolio Evidence"
+                },
+                {
+                    id: "q8",
+                    type: "multiple-choice",
+                    question: "Which item is the strongest portfolio evidence for a junior quantum software applicant?",
+                    options: [
+                        { text: "A public repo with a documented capstone (simulator → noisy Qiskit), runnable code with tests, and a clear writeup of results", isCorrect: true },
+                        { text: "A claim that you 'know quantum' with no artefacts", isCorrect: false },
+                        { text: "A list of course quiz percentages only", isCorrect: false },
+                        { text: "A private notebook you cannot share or explain", isCorrect: false }
+                    ],
+                    explanation: "Employers can inspect and discuss reproducible code plus a thoughtful writeup; that demonstrates the concept→code gap is closed. Quiz scores alone do not show engineering ability.",
+                    difficulty: 2,
+                    concept: "Portfolio Evidence"
+                },
+                {
+                    id: "q9",
+                    type: "multiple-choice",
+                    question: "Why is the PQC migration workforce boom considered present-tense rather than far-future?",
+                    options: [
+                        { text: "HNDL exposes long-lived data now, and deadlines are already set (EO 14412 / OMB M-26-15; NIST IR 8547; UK NCSC; Dec 2026 advisory)", isCorrect: true },
+                        { text: "Because PQC algorithms have been broken and need immediate replacement", isCorrect: false },
+                        { text: "Because every organisation must deploy QKD by 2027", isCorrect: false },
+                        { text: "Because only public companies are affected and private data is safe", isCorrect: false }
+                    ],
+                    explanation: "Harvest-now-decrypt-later plus codified deadlines and standards (including the Dec 2026 AI-cryptanalysis advisory and NIST's more aggressive timeline) make migration an active engineering/compliance program now — not a physics experiment waiting for a CRQC.",
+                    difficulty: 2,
+                    concept: "PQC Workforce"
+                },
+                {
+                    id: "q10",
+                    type: "multiple-choice",
+                    question: "You enjoy explaining technical trade-offs to customers, translating requirements, and you also code well. Which role is the best fit?",
+                    options: [
+                        { text: "Sales engineering / quantum solutions architect", isCorrect: true },
+                        { text: "Cryogenics technician", isCorrect: false },
+                        { text: "Pure quantum complexity theorist", isCorrect: false },
+                        { text: "Compliance auditor who never speaks to customers", isCorrect: false }
+                    ],
+                    explanation: "Solutions/sales engineering blends technical breadth (demos, pilots, architecture) with client communication and product judgment; coding ability helps build prototypes and translations.",
+                    difficulty: 2,
+                    concept: "Reading a Job Posting"
                 }
             ]
         }
