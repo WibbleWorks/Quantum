@@ -250,7 +250,7 @@ result = job.get_results(timeout_seconds=60)
             } else if (code.includes('cirq')) {
                 return {
                     success: true,
-                    output: "✓ Cirq Circuit Executed!\n\nCircuit: 2 qubits, Entangled state\nResults: Counter({0: 3, 3: 997})\n\nBackend: Cirq Simulator"
+                    output: "✓ Cirq Circuit Executed!\n\nCircuit: 2 qubits, Entangled state\nResults: Counter({(0, 0): 497, (1, 1): 527})\n\nBackend: Cirq Simulator"
                 };
             } else {
                 return { success: true, output: "✓ Code executed successfully!" };
@@ -300,7 +300,7 @@ print("Results:", result.get_counts())
                         </textarea>
                     </div>
                     <div class="lab-output" style="margin-top: 1rem; padding: 1rem; background: var(--surface-color); border-radius: 4px; min-height: 100px; font-family: monospace; font-size: 0.875rem; white-space: pre-wrap;">
-                        <span style="color: var(--text-muted);">Output will appear here after execution...</span>
+                        <span style="color: var(--text-muted);">Output will appear here after execution. <strong>Note: this lab simulates output — no Python actually executes in the browser.</strong></span>
                     </div>
                 </div>
             `;
@@ -365,6 +365,9 @@ print("Results:", result.get_counts())
         unlocked: false,
         
         content: `
+            <div class="lesson-section" style="border-left: 4px solid #f97316; padding: 0.75rem 1rem; background: rgba(249,115,22,0.08);">
+                <strong>⚠️ Being rebuilt (Dec 2026 review):</strong> code samples in this lesson may reference outdated APIs or provider lineups and are being rewritten against current releases (Qiskit 2.x, Cirq 1.x, PennyLane 0.45, current Braket fleet). The concepts, troubleshooting intent, and quiz logic remain valid; verify any code against the framework's current docs before running it.
+            </div>
             <div class="lesson-section">
                 <h3>🧮 Qiskit Overview</h3>
                 <p><strong>Qiskit</strong> is IBM's open-source quantum computing framework. Key features:</p>
@@ -625,6 +628,9 @@ print("Teleportation results:", result.get_counts())
         unlocked: false,
         
         content: `
+            <div class="lesson-section" style="border-left: 4px solid #f97316; padding: 0.75rem 1rem; background: rgba(249,115,22,0.08);">
+                <strong>⚠️ Being rebuilt (Dec 2026 review):</strong> code samples in this lesson may reference outdated APIs or provider lineups and are being rewritten against current releases (Qiskit 2.x, Cirq 1.x, PennyLane 0.45, current Braket fleet). The concepts, troubleshooting intent, and quiz logic remain valid; verify any code against the framework's current docs before running it.
+            </div>
             <div class="lesson-section">
                 <h3>🎯 Cirq Overview</h3>
                 <p><strong>Cirq</strong> is Google's quantum framework focused on NISQ (Noisy Intermediate-Scale Quantum) devices.</p>
@@ -693,7 +699,7 @@ print("Grover results:", result.histogram(key="result"))
             <div class="lesson-section">
                 <h3>\u26A0\uFE0F Errors you\u2019ll hit</h3>
                 <ul>
-                    <li><strong>Repeated identical <code>run()</code> samples:</strong> Cirq simulators are deterministic without an explicit <code>seed=</code>. Pass <code>seed=cirq.value.RNG(42)</code> (or <code>numpy.random.default_rng()</code>) to control reproducibility or vary samples across calls.</li>
+                    <li><strong>Repeated identical <code>run()</code> samples:</strong> Cirq simulation results depend on a random seed generator (NumPy by default) — <strong>another run can produce different measurement results</strong>. For reproducible runs, pass an explicit seed: <code>cirq.Simulator(seed=42)</code> or <code>seed=np.random.default_rng(42)</code>.</li>
                     <li><strong><code>cirq.Circuit(...)</code> moment ordering:</strong> gates passed positionally are packed into moments greedily left-to-right. Use <code>moment_method=cirq.InsertStrategy.EARLIEST</code> (default) vs <code>NEW</code>/<code>INLINE</code> intentionally; a misplaced gate can land in the same moment as another when you meant sequential.</li>
                     <li><strong>Bitstring-vs-int histogram keys:</strong> Cirq's <code>result.histogram(key='m')</code> returns dict keys as <em>integers</em> (00\u21920, 01\u21921, 10\u21922, 11\u21923), not bitstrings. A common surprise when you print <code>{0: 500, 3: 500}</code> from a Bell circuit.</li>
                     <li><strong>Trial result API:</strong> <code>result.measurements['m']</code> returns a NumPy array of shape <code>(repetitions, n_qubits)</code>; qubit column order matches the order you listed qubits in <code>cirq.measure(...)</code>.</li>
@@ -760,14 +766,14 @@ print("Grover results:", result.histogram(key="result"))
                 {
                     id: "q4",
                     type: "multiple-choice",
-                    question: "A common Cirq error: you call `simulator.run(circuit, repetitions=10)` twice expecting different samples. The second call returns identical results. Why?",
+                    question: "You call `simulator.run(circuit, repetitions=10)` twice and get different histograms. How do you make the runs reproducible?",
                     options: [
-                        { text: "Because you forgot to set `seed=` \u2014 Cirq's simulator is deterministic by default; pass a `cirq.value.RNG` or use numpy seeds for reproducibility control", isCorrect: true },
-                        { text: "Because simulators are forbidden from producing random numbers", isCorrect: false },
-                        { text: "Because the circuit is wrong and you should add more H gates", isCorrect: false },
-                        { text: "Because Cirq caches results across all runs", isCorrect: false }
+                        { text: "Pass an explicit seed to the simulator, e.g. `cirq.Simulator(seed=42)` or `seed=np.random.default_rng(42)`", isCorrect: true },
+                        { text: "Cirq results are already deterministic without a seed", isCorrect: false },
+                        { text: "Cirq caches results between runs, so re-create the simulator", isCorrect: false },
+                        { text: "Simulators cannot be made reproducible — only hardware histograms are repeatable", isCorrect: false }
                     ],
-                    explanation: "Cirq's `Simulator` is deterministic without an explicit seed; two `run` calls with the same circuit use the same internal RNG state by default. Pass `seed=cirq.value.RNG(<int>)` (or a NumPy seed) if you want reproducible-OR-varying behaviour. This is a common stumbling block for newcomers expecting fresh randomness.",
+                    explanation: "Cirq simulators draw from a NumPy-backed random generator by default, so another run can produce different measurement results. Pass a seed — `cirq.Simulator(seed=42)` or a `numpy.random.Generator`/`RandomState` — for reproducible histograms. (`cirq.value.RNG` is an abstract protocol, not a constructor.)",
                     difficulty: 3,
                     concept: "NISQ Devices"
                 },
@@ -830,14 +836,14 @@ print("Grover results:", result.histogram(key="result"))
                 {
                     id: "q9",
                     type: "multiple-choice",
-                    question: "Simulator returns identical samples on repeat run calls. Why?",
+                    question: "A colleague wants reproducible Cirq simulator samples. Which approach is correct?",
                     options: [
-                        { text: "Deterministic RNG without seed; pass seed=cirq.value.RNG(n) for control", isCorrect: true },
-                        { text: "Circuit is wrong", isCorrect: false },
-                        { text: "Cirq caches across users", isCorrect: false },
-                        { text: "Add more H gates", isCorrect: false }
+                        { text: "Use `cirq.Simulator(seed=42)` (or `seed=np.random.default_rng(42)`) — results otherwise vary between runs", isCorrect: true },
+                        { text: "Rely on Cirq's deterministic default — no seed is needed", isCorrect: false },
+                        { text: "Use the `cirq.value.RNG` abstract class as a seed constructor", isCorrect: false },
+                        { text: "Set `repetitions=0` so the simulator fixes the histogram", isCorrect: false }
                     ],
-                    explanation: "Reproducibility default. Seed explicitly.",
+                    explanation: "Cirq simulation draws random measurement outcomes by default; supply an explicit seed for reproducible runs. `cirq.value.RNG` is an abstract protocol class, not a constructible RNG.",
                     difficulty: 3,
                     concept: "NISQ Devices"
                 },
@@ -881,6 +887,9 @@ print("Grover results:", result.histogram(key="result"))
         unlocked: false,
         
         content: `
+            <div class="lesson-section" style="border-left: 4px solid #22c55e; padding: 0.75rem 1rem; background: rgba(34,197,94,0.08);">
+                <strong>✅ Verified (2026-12):</strong> this lesson's code is current against PennyLane 0.45. PennyLane 2.0 beta (Dec 2026) adds Catalyst/qjit compilation — see review.
+            </div>
             <div class="lesson-section">
                 <h3>🌿 PennyLane Overview</h3>
                 <p><strong>PennyLane</strong> is Xanadu's framework for quantum machine learning.</p>
@@ -1131,6 +1140,9 @@ print("QML circuit result:", result)
         unlocked: false,
         
         content: `
+            <div class="lesson-section" style="border-left: 4px solid #f97316; padding: 0.75rem 1rem; background: rgba(249,115,22,0.08);">
+                <strong>⚠️ Being rebuilt (Dec 2026 review):</strong> code samples in this lesson may reference outdated APIs or provider lineups and are being rewritten against current releases (Qiskit 2.x, Cirq 1.x, PennyLane 0.45, current Braket fleet). The concepts, troubleshooting intent, and quiz logic remain valid; verify any code against the framework's current docs before running it.
+            </div>
             <div class="lesson-section">
                 <h3>🤖 TensorFlow Quantum Overview</h3>
                 <p><strong>TFQ</strong> integrates quantum circuits into TensorFlow models.</p>
@@ -1373,6 +1385,9 @@ print("Hybrid model created successfully!")
         unlocked: false,
         
         content: `
+            <div class="lesson-section" style="border-left: 4px solid #f97316; padding: 0.75rem 1rem; background: rgba(249,115,22,0.08);">
+                <strong>⚠️ Being rebuilt (Dec 2026 review):</strong> code samples in this lesson may reference outdated APIs or provider lineups and are being rewritten against current releases (Qiskit 2.x, Cirq 1.x, PennyLane 0.45, current Braket fleet). The concepts, troubleshooting intent, and quiz logic remain valid; verify any code against the framework's current docs before running it.
+            </div>
             <div class="lesson-section">
                 <h3>☁️ Amazon Braket Overview</h3>
                 <p><strong>Amazon Braket</strong> provides access to multiple quantum hardware providers:</p>
@@ -1422,15 +1437,15 @@ print("Hybrid model created successfully!")
                 {
                     id: "q1",
                     type: "multiple-choice",
-                    question: "Which Braket-accessible provider uses quantum annealing (not the gate model)?",
+                    question: "Which Braket-accessible provider offers a neutral-atom analog quantum processor (rather than a gate-model QPU) as of late 2026?",
                     options: [
-                        { text: "D-Wave (Advantage systems, 5000+ qubits, designed for QUBO/Ising optimisation)", isCorrect: true },
-                        { text: "IonQ (trapped-ion, all-to-all connectivity, 20-32 qubits)", isCorrect: false },
-                        { text: "Rigetti (superconducting transmons, modular layouts)", isCorrect: false },
-                        { text: "Xanadu (photonic continuous-variable, 216 qumodes)", isCorrect: false }
+                        { text: "QuEra Aquila (neutral-atom analog quantum processor)", isCorrect: true },
+                        { text: "IonQ Forte (trapped-ion gate-model)", isCorrect: false },
+                        { text: "IQM Garnet (superconducting gate-model)", isCorrect: false },
+                        { text: "Rigetti Cepheus-1-108Q (superconducting gate-model)", isCorrect: false }
                     ],
-                    explanation: "D-Wave implements quantum annealing: a continuous-time analogue optimisation process exploring an Ising/QUBO energy landscape. It's <em>not</em> a universal gate-model computer \u2014 you encode the problem as an Ising Hamiltonian and let the system anneal. IonQ, Rigetti, and Xanadu are all gate-model providers.",
-                    difficulty: 1,
+                    explanation: "QuEra's Aquila is a neutral-atom analog Hamiltonian simulator on Braket; IonQ and AQT are trapped-ion gate-model providers, and IQM and Rigetti are superconducting gate-model. D-Wave (annealing) left Braket in Nov 2022 and Xanadu left in 2023.",
+                    difficulty: 2,
                     concept: "Amazon Braket"
                 },
                 {
@@ -1438,12 +1453,12 @@ print("Hybrid model created successfully!")
                     type: "multiple-choice",
                     question: "What is Amazon Braket's main advantage over a single-provider cloud?",
                     options: [
-                        { text: "A unified API surface across multiple hardware technologies (superconducting, trapped ion, photonic, annealing) and a managed simulator, so you can benchmark the same circuit on different backends", isCorrect: true },
+                        { text: "A unified API surface across multiple hardware technologies (superconducting, trapped ion, neutral-atom analog) and a managed simulator, so you can benchmark the same circuit on different backends", isCorrect: true },
                         { text: "It is the only quantum computing service with hardware", isCorrect: false },
                         { text: "It always has the largest qubit count of any provider", isCorrect: false },
                         { text: "Braket replaces the need for Qiskit and Cirq", isCorrect: false }
                     ],
-                    explanation: "Braket's value proposition is multi-provider access (D-Wave, IonQ, Rigetti, OQC, Xanadu, plus Amazon's SV1 / TN1 simulators) behind one SDK. You keep your circuit and switch `AwsDevice` ARNs to benchmark, with per-shot pricing and no need to maintain five separate provider packages.",
+                    explanation: "Braket's value proposition is multi-provider access (IQM, AQT, QuEra, Rigetti, IonQ, plus Amazon's SV1 simulator) behind one SDK. You keep your circuit and switch `AwsDevice` ARNs to benchmark, with per-shot pricing and no need to maintain five separate provider packages. The lineup changes \u2014 check current devices before coding.",
                     difficulty: 2,
                     concept: "Multi-Provider"
                 },
@@ -1457,7 +1472,7 @@ print("Hybrid model created successfully!")
                         { text: "Shots are local but the circuit text is uploaded for billing", isCorrect: false },
                         { text: "LocalSimulator runs only classical annealing, not gate circuits", isCorrect: false }
                     ],
-                    explanation: "`LocalSimulator()` uses the local (in-process) simulator that ships with the Braket SDK \u2014 free, fast, no AWS account needed. Switching to `AwsDevice(\"arn:aws:braket:::device/...\")` sends the circuit to AWS-managed simulators (SV1, TN1) or real hardware. Useful pattern: develop on LocalSimulator, swap ARN for production runs.",
+                    explanation: "`LocalSimulator()` uses the local (in-process) simulator that ships with the Braket SDK \u2014 free, fast, no AWS account needed. Switching to `AwsDevice(\"arn:aws:braket:::device/...\")` sends the circuit to AWS-managed simulators (SV1) or real hardware. Useful pattern: develop on LocalSimulator, swap ARN for production runs.",
                     difficulty: 2,
                     concept: "AWS Integration"
                 },
@@ -1533,14 +1548,14 @@ print("Hybrid model created successfully!")
                 {
                     id: "q9",
                     type: "multiple-choice",
-                    question: "Which Braket provider uses annealing?",
+                    question: "Which statement about Amazon Braket's device lineup as of late 2026 is correct?",
                     options: [
-                        { text: "D-Wave (annealer); others in lesson are gate-model", isCorrect: true },
-                        { text: "IonQ (annealer)", isCorrect: false },
-                        { text: "Rigetti (annealer)", isCorrect: false },
-                        { text: "All Braket providers anneal", isCorrect: false }
+                        { text: "IonQ Forte and AQT IBEX-Q1 are trapped-ion QPUs; IQM and Rigetti are superconducting; QuEra Aquila is an analog neutral-atom device", isCorrect: true },
+                        { text: "D-Wave annealers are available directly through Braket", isCorrect: false },
+                        { text: "Xanadu photonic devices are available through Braket", isCorrect: false },
+                        { text: "TN1 is Amazon's current cloud simulator", isCorrect: false }
                     ],
-                    explanation: "Provider-model mapping matters for Use-Case Matching (L20).",
+                    explanation: "Braket's device lineup changes: D-Wave left in Nov 2022, Xanadu in 2023, and older QPUs/simulators (OQC Lucy, IonQ Harmony/Aria, TN1) have been retired. Check current devices via AwsDevice.get_devices() or the Braket console before writing code.",
                     difficulty: 2,
                     concept: "Amazon Braket"
                 },
@@ -1584,6 +1599,9 @@ print("Hybrid model created successfully!")
         unlocked: false,
         
         content: `
+            <div class="lesson-section" style="border-left: 4px solid #f97316; padding: 0.75rem 1rem; background: rgba(249,115,22,0.08);">
+                <strong>⚠️ Being rebuilt (Dec 2026 review):</strong> code samples in this lesson may reference outdated APIs or provider lineups and are being rewritten against current releases (Qiskit 2.x, Cirq 1.x, PennyLane 0.45, current Braket fleet). The concepts, troubleshooting intent, and quiz logic remain valid; verify any code against the framework's current docs before running it.
+            </div>
             <div class="lesson-section">
                 <h3>🔍 Cloud Quantum Computing Overview</h3>
                 <p>Comparison of major quantum cloud providers for different use cases.</p>
@@ -1772,14 +1790,14 @@ results = {
                 {
                     id: "q3",
                     type: "multiple-choice",
-                    question: "Why is Google Quantum AI often cited as the easiest entry point for quantum machine learning with TensorFlow pipelines?",
+                    question: "For a new QML project in December 2026, which framework entry point is most defensible?",
                     options: [
-                        { text: "TensorFlow Quantum (TFQ) is co-developed with Google, integrates Cirq circuits as native Keras layers, and uses Google Cloud credentials \u2014 lowest friction for ML teams already on TF/Keras", isCorrect: true },
-                        { text: "Google Quantum AI exclusively forbids non-ML workloads", isCorrect: false },
-                        { text: "Google Quantum AI hardware has more qubits than every other provider", isCorrect: false },
-                        { text: "Google Quantum AI is free; the others charge", isCorrect: false }
+                        { text: "PennyLane (or Qiskit Machine Learning) — actively developed with PyTorch/JAX interfaces; TensorFlow Quantum is community-maintained legacy (Keras-2-locked, TF-pinned) and not recommended for new projects", isCorrect: true },
+                        { text: "TensorFlow Quantum — it is an officially supported Google product with current Keras 3 support", isCorrect: false },
+                        { text: "Google Quantum AI hardware — it has the largest qubit count of every provider", isCorrect: false },
+                        { text: "Whichever framework, since all quantum ML frameworks are API-identical", isCorrect: false }
                     ],
-                    explanation: "TFQ maps Cirq circuits to Keras layers directly, so an existing TensorFlow model can absorb a quantum layer with ~5 lines of code. For a team already on Google Cloud + TF/Keras the credential and tooling friction is minimal. PennyLane + Qiskit ML are alternatives, but require more glue to fit a vanilla TF pipeline.",
+                    explanation: "TFQ (0.7.x) is maintained at low activity, is not an officially supported Google product, and pins TensorFlow 2.18.1 with legacy Keras 2; PennyLane and Qiskit ML are actively developed. Framework APIs evolve quickly — verify pins before starting.",
                     difficulty: 2,
                     concept: "Use Case Matching"
                 },

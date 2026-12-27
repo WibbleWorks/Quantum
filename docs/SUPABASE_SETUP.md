@@ -65,19 +65,25 @@ By default, *every* signed-in learner (including you) sees only their own row: t
 1. Dashboard → **SQL Editor** → run:
    ```sql
    update auth.users
-   set raw_app_meta_data = jsonb_set(
-       coalesce(raw_app_meta_data, '{}'::jsonb),
-       '{role, course_admin}',
-       'true'::jsonb
-   )
+   set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb)
+       || '{"role": {"course_admin": true}}'::jsonb
    where email = 'your-email@example.com';
    ```
+   This surfaces in the JWT as `auth.jwt() -> 'app_metadata' -> 'role' ->> 'course_admin'`
+   (Supabase exposes `raw_app_meta_data` under the `app_metadata` claim — NOT the
+   top-level `role` claim, which is the database role).
 2. Sign out + sign back in (so the JWT refreshes with the new claim).
-3. Verify: sign in via the course UI, then in the SQL editor:
+3. Verify: sign in via the course UI and call the view/function **from that client
+   session** (the request must carry the signed-in user's JWT — the bare anon key
+   is not enough, and the Supabase SQL editor does not carry a user JWT, so
+   `auth.jwt()` there is `{}` and the admin view correctly returns zero rows):
    ```sql
-   select * from public.progress_admin_view;   -- now visible to you via the anon key
-   select * from public.cohort_pass_rate('quantum_mechanics_intro');
+   select * from public.progress_admin_view;   -- visible only to the admin user; rows filtered by app_metadata.role.course_admin
+   select * from public.cohort_pass_rate('quantum_mechanics_intro'); -- aggregates for admins, zero rows for non-admins
    ```
+   To test the SQL directly without the browser, set request.jwt.claims in psql:
+   `select set_config('request.jwt.claims', '{"sub":"<uuid>","role":"authenticated","app_metadata":{"role":{"course_admin":true}}}', true);`
+   (with a matching `auth.jwt()` stub read by your Supabase project).
 
 The claim persists across sessions. To revoke, set `course_admin` back to `'false'::jsonb` for that row.
 

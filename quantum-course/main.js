@@ -101,6 +101,25 @@ class QuantumCourse {
             }
         }
 
+        // Progress export/import (Dec 2026 review Phase 0).
+        var exportBtn = document.getElementById('exportProgressBtn');
+        if (exportBtn) {
+            exportBtn.addEventListener('click', () => this.exportProgress());
+        }
+        var importBtn = document.getElementById('importProgressBtn');
+        var importFile = document.getElementById('importProgressFile');
+        if (importBtn && importFile) {
+            importBtn.addEventListener('click', () => importFile.click());
+            importFile.addEventListener('change', () => {
+                var file = importFile.files && importFile.files[0];
+                if (!file) return;
+                var reader = new FileReader();
+                reader.onload = () => this.importProgressJSON(String(reader.result));
+                reader.readAsText(file);
+                importFile.value = '';
+            });
+        }
+
         // Build navigation
         this.buildNavigation();
 
@@ -188,26 +207,35 @@ class QuantumCourse {
                 return;  // not signed in -> local cache is the truth; no merge
             }
             const cloud = await window.quantumAuth.loadProgressFromCloud();
-            if (cloud && cloud.completedLessons) {
-                // Simple merge rule: prefer cloud (it's authoritative across
-                // devices). If the learner's most-recent quiz pass was on
-                // this device, this OVERWRITES local with cloud. For more
-                // elaborate merge-on-conflict logic, add an `updated_at` in
-                // localStorage and union per-lesson scores across both.
-                this.completedLessons = new Set(cloud.completedLessons || []);
-                this.scores = cloud.scores || {};
-                this.weakAreas = cloud.weakAreas || [];
-                this.timeSpent = cloud.timeSpent || 0;
-                this.confidenceLevels = cloud.confidenceLevels || {};
+            if (cloud) {
+                // Dec 2026 review fix: merge instead of overwrite. The signup
+                // trigger auto-creates an EMPTY cloud row; the old code treated
+                // any truthy completedLessons (including []) as authoritative
+                // and wiped real local progress on first sign-in. Merge rule
+                // lives in progress-merge.js (unit-tested).
+                var localBlob = {
+                    completedLessons: Array.from(this.completedLessons),
+                    scores: this.scores,
+                    weakAreas: this.weakAreas,
+                    timeSpent: this.timeSpent,
+                    confidenceLevels: this.confidenceLevels
+                };
+                var merged = (typeof window.mergeProgress === 'function')
+                    ? window.mergeProgress(localBlob, cloud)
+                    : localBlob;
+                this.completedLessons = new Set(merged.completedLessons || []);
+                this.scores = merged.scores || {};
+                this.weakAreas = merged.weakAreas || [];
+                this.timeSpent = merged.timeSpent || 0;
+                this.confidenceLevels = merged.confidenceLevels || {};
 
-                // Write-through so localStorage catches up; next offline
-                // launch picks up where the cloud session left off.
+                // Write-through so localStorage catches up.
                 this._writeLocalStorage();
 
                 // Refresh the visible surfaces (nav check-marks, sidebar counts).
                 this.updateNavigation();
                 this.updateProgress();
-                console.log('Progress merged from cloud:', { completed: cloud.completedLessons.length });
+                console.log('Progress merged from cloud:', { completed: this.completedLessons.size });
             }
         } catch (e) {
             console.warn('Cloud progress load failed; using local cache.', e);
@@ -661,32 +689,14 @@ class QuantumCourse {
     updateProgress() {
         if (!this.progressFill || !this.progressText) return;
         
-        // Calculate total progress
-        let totalLessons = 0;
-        let completedLessons = 0;
-        
-        const levelOrder = ['beginner', 'intermediate', 'advanced', 'expert', 'phd'];
-        
-        for (const levelKey of levelOrder) {
-            const level = this.courseData.levels[levelKey];
-            if (!level || !level.lessons) continue;
-            
-            for (const [lessonId, lesson] of Object.entries(level.lessons)) {
-                // Count only unlocked lessons
-                const isUnlocked = lesson.prerequisites.length === 0 || 
-                    lesson.prerequisites.every(prereq => this.completedLessons.has(prereq));
-                
-                if (isUnlocked) {
-                    totalLessons++;
-                }
-                
-                if (this.completedLessons.has(lessonId)) {
-                    completedLessons++;
-                }
-            }
-        }
-        
-        const progress = totalLessons > 0 ? (completedLessons / totalLessons) * 100 : 0;
+        // Calculate total progress over ALL lessons (not only unlocked ones —
+        // the old denominator let the bar hit 100% while most of the course
+        // was still locked; Dec 2026 review §2a).
+        const prog = (typeof window.computeProgressPercent === 'function')
+            ? window.computeProgressPercent(this.courseData, this.completedLessons)
+            : { total: 0, completed: this.completedLessons.size, percent: 0 };
+        const completedLessons = prog.completed;
+        const progress = Math.min(100, prog.percent);
         
         this.progressFill.style.width = `${progress}%`;
         
@@ -912,18 +922,131 @@ class QuantumCourse {
     }
     
     restartCourse() {
-        // Reset all progress
+        // Dec 2026 review fix: destructive + cloud-wide. Confirm first, keep a
+        // recoverable backup, and wait for the cloud upsert to settle before
+        // reloading (page navigation used to cancel the in-flight save and the
+        // old cloud row came back on the next load).
+        var self = this;
+        if (typeof window.resetProgressFlow === 'function') {
+            return window.resetProgressFlow({
+                storage: localStorage,
+                auth: window.quantumAuth,
+                confirmFn: function (msg) { return window.confirm(msg); },
+                reload: function () { location.reload(); },
+                onCleared: function () {
+                    self.completedLessons = new Set();
+                    self.scores = {};
+                    self.weakAreas = [];
+                    self.timeSpent = 0;
+                    self.confidenceLevels = {};
+                }
+            });
+        }
+        // Fallback (progress-merge.js not loaded): old guarded local reset.
+        var ok = window.confirm(
+            'Start over? This clears ALL progress on this device and in your cloud save. ' +
+            'A backup copy is kept in this browser (console: course.restoreBackup()).'
+        );
+        if (!ok) return;
+        try {
+            var prev = localStorage.getItem('quantumCourseProgress');
+            if (prev) localStorage.setItem('quantumCourseProgress_backup', prev);
+        } catch (e) { /* backup is best-effort */ }
         this.completedLessons.clear();
         this.scores = {};
         this.weakAreas = [];
         this.timeSpent = 0;
         this.confidenceLevels = {};
-        
-        // Save cleared progress
         this.saveProgress();
-        
-        // Reload course
         location.reload();
+    }
+
+    // Escape hatch for the backup written by restartCourse().
+    restoreBackup() {
+        if (typeof window.restoreProgressFlow === 'function') {
+            return window.restoreProgressFlow({
+                storage: localStorage,
+                auth: window.quantumAuth,
+                reload: function () { location.reload(); }
+            }).then(function (ok) {
+                console.log(ok ? 'Backup restored. Reloading...' : 'No backup found.');
+                return ok;
+            });
+        }
+        try {
+            var backup = localStorage.getItem('quantumCourseProgress_backup');
+            if (!backup) { console.log('No backup found.'); return; }
+            localStorage.setItem('quantumCourseProgress', backup);
+            console.log('Backup restored. Reloading...');
+            location.reload();
+        } catch (e) {
+            console.error('Restore failed:', e);
+        }
+    }
+
+    exportProgress() {
+        var payload = JSON.stringify({
+            app: 'quantum-course',
+            version: 1,
+            exportedAt: new Date().toISOString(),
+            progress: {
+                completedLessons: Array.from(this.completedLessons),
+                scores: this.scores,
+                weakAreas: this.weakAreas,
+                timeSpent: this.timeSpent,
+                confidenceLevels: this.confidenceLevels
+            }
+        }, null, 2);
+        var blob = new Blob([payload], { type: 'application/json' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'quantum-progress-' + new Date().toISOString().slice(0, 10) + '.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        this.logActivity('Exported progress');
+    }
+
+    importProgressJSON(text) {
+        var parsed;
+        try { parsed = JSON.parse(text); } catch (e) {
+            window.alert('Import failed: not valid JSON.');
+            return false;
+        }
+        if (!parsed || parsed.app !== 'quantum-course' || !parsed.progress) {
+            window.alert('Import failed: not a Quantum Course progress file.');
+            return false;
+        }
+        var p = parsed.progress;
+        var incoming = {
+            completedLessons: Array.isArray(p.completedLessons) ? p.completedLessons : [],
+            scores: (p.scores && typeof p.scores === 'object') ? p.scores : {},
+            weakAreas: Array.isArray(p.weakAreas) ? p.weakAreas : [],
+            timeSpent: typeof p.timeSpent === 'number' ? p.timeSpent : 0,
+            confidenceLevels: (p.confidenceLevels && typeof p.confidenceLevels === 'object') ? p.confidenceLevels : {}
+        };
+        var localBlob = {
+            completedLessons: Array.from(this.completedLessons),
+            scores: this.scores,
+            weakAreas: this.weakAreas,
+            timeSpent: this.timeSpent,
+            confidenceLevels: this.confidenceLevels
+        };
+        var merged = (typeof window.mergeProgress === 'function')
+            ? window.mergeProgress(localBlob, incoming)
+            : incoming;
+        this.completedLessons = new Set(merged.completedLessons || []);
+        this.scores = merged.scores || {};
+        this.weakAreas = merged.weakAreas || [];
+        this.timeSpent = merged.timeSpent || 0;
+        this.confidenceLevels = merged.confidenceLevels || {};
+        this.saveProgress();
+        this.buildNavigation();
+        this.updateProgress();
+        this.logActivity('Imported progress');
+        return true;
     }
     
     completeCourse() {

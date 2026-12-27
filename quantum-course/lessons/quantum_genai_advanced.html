@@ -24,22 +24,22 @@
             </div>
             
             <div class="lesson-section">
-                <h3>uD83D಻ Frameworks <em>(as of 2026-07; verify before production use)</em></h3>
+                <h3>🧩 Frameworks <em>(as of 2026-07; verify before production use)</em></h3>
                 <ul>
-                    <li><strong>TensorFlow Quantum (TFQ):</strong> Google's framework, quantum circuits as Keras layers (<code>tfq.layers.PQC</code>, <code>tfq.layers.State</code>)</li>
-                    <li><strong>PennyLane:</strong> Xanadu's framework, multi-backend (Qiskit, Cirq, Braket, lightning.qubit) with PyTorch / TensorFlow / JAX / autograd interfaces</li>
+                    <li><strong>TensorFlow Quantum (TFQ):</strong> Google's framework, quantum circuits as Keras layers (<code>tfq.layers.PQC</code>, <code>tfq.layers.State</code>). <em>Status (2026): community-maintained legacy, not an officially supported Google product; requires legacy Keras 2.</em></li>
+                    <li><strong>PennyLane:</strong> Xanadu's framework, multi-backend (Qiskit, Cirq, Braket, lightning.qubit) with PyTorch / JAX / autograd interfaces (the TensorFlow interface was deprecated in v0.43 and dropped in v0.44, Jan 2026)</li>
                     <li><strong>Qiskit Machine Learning:</strong> IBM's <code>qiskit-machine-learning</code> package, provides VQC, QSVM, and other QML building blocks on top of Qiskit</li>
                 </ul>
-                <p><em>API surfaces change fast  the descriptions above reflect state as of July 2026. Always check each framework's docs for the current PQC/QNode/primitive API before adapting examples.</em></p>
+                <p><em>API surfaces change fast — the descriptions above reflect state as of July 2026. Always check each framework's docs for the current PQC/QNode/primitive API before adapting examples.</em></p>
             </div>
 
             <div class="lesson-section">
-                <h3>u26A0ฏ Errors youu2019ll hit in hybrid QML</h3>
+                <h3>⚠️ Errors you'll hit in hybrid QML</h3>
                 <ul>
-                    <li><strong>Barren plateaus (L13):</strong> gradients shrink as 1/2^n with qubit count  monitor <code>np.var(grads)</code> early before wasting GPU hours; pick a structured ansatz, not random layers.</li>
+                    <li><strong>Barren plateaus (L13):</strong> gradients shrink as 1/2^n with qubit count — monitor <code>np.var(grads)</code> early before wasting GPU hours; pick a structured ansatz, not random layers.</li>
                     <li><strong>Parameter-shift vs finite-difference:</strong> PennyLane/Qiskit give both. Finite-difference is cheaper per call but fails on shot noise; parameter-shift is exact for Pauli generators and shot-noise-aware, so prefer it.</li>
-                    <li><strong>Shot noise vs gradient noise:</strong> at low shots, measurement noise drowns gradients. Increase shots cost-effectively by averaging fewer-unbiased gradients rather than many noisy ones.</li>
-                    <li><strong>Interface mismatch:</strong> PennyLane's <code>interface='torch'</code>, TFQ's Keras integration, and Qiskit ML all steal the autograd main thread. Pick <em>one</em> ML backend per training run and keep classical + quantum parameters in the same interface.</li>
+                    <li><strong>Shot noise vs gradient noise:</strong> at low shots, measurement noise drowns gradients. Increase shots cost-effectively by averaging many noisy gradient samples rather than trusting few.</li>
+                    <li><strong>Interface mismatch:</strong> Qiskit ML, PennyLane and TFQ each bring their own autodiff expectations — mixing interfaces in one workflow causes backend conflicts; pick <em>one</em> interface (autograd/NumPy, PyTorch, or JAX) per PennyLane workflow and keep classical + quantum parameters in the same interface. (TFQ requires legacy Keras 2.)</li>
                 </ul>
             </div>
 <div class="lesson-section"><h3>⛔ Common misconception</h3><p>More qubits/parameters does <strong>not</strong> mean better QML. Barren plateaus flatten gradients, and QRAM loading can erase speedups end-to-end.</p></div><div class="lesson-section"><h3>🚀 Why this matters</h3><p>L26 revisits kernels and variational training with proofs; this lesson sets the vocabulary so that revisit is technical, not introductory.</p></div>
