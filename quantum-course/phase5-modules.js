@@ -303,11 +303,11 @@
                     type: "ordering",
                     question: "Arrange the steps for auditing an 'AI × quantum' claim from first to last:",
                     options: [
-                        { text: "Identify the direction: quantum→AI or AI→quantum?", order: 0 },
-                        { text: "Pin down the metric and classical baseline (accuracy, latency, speed-up, energy)", order: 1 },
                         { text: "Check hidden overheads: data loading, state preparation, mitigation, verification", order: 2 },
-                        { text: "Check feasibility constraints such as real-time latency, noise, or resource estimates", order: 3 },
-                        { text: "Ask what would falsify the claim and assign a verdict", order: 4 }
+                        { text: "Identify the direction: quantum→AI or AI→quantum?", order: 0 },
+                        { text: "Ask what would falsify the claim and assign a verdict", order: 4 },
+                        { text: "Pin down the metric and classical baseline (accuracy, latency, speed-up, energy)", order: 1 },
+                        { text: "Check feasibility constraints such as real-time latency, noise, or resource estimates", order: 3 }
                     ],
                     explanation: "Direction → metric/baseline → overheads → feasibility (latency/noise/resources) → falsifier/verdict. This mirrors the L29 claims-ledger discipline and catches the common failure of comparing a QML result against a weak classical baseline or ignoring decoder latency.",
                     difficulty: 3,
@@ -455,7 +455,8 @@
             "cuQuantum",
             "Transpilation",
             "Error Mitigation",
-            "Simulation Backends"
+            "Simulation Backends",
+            "Qiskit Primitives"
         ],
 
         quiz: {
@@ -569,12 +570,12 @@
                     type: "ordering",
                     question: "Order a GPU-accelerated hybrid workflow from first to last:",
                     options: [
-                        { text: "Write the hybrid quantum-classical kernel (e.g. CUDA-Q)", order: 0 },
-                        { text: "Compile/transpile to the target or IR (QIR/OpenQASM 3 or framework backend)", order: 1 },
-                        { text: "Choose and configure the simulation backend (statevector vs tensor-network, cuQuantum GPU)", order: 2 },
                         { text: "Run shots or expectation-value sweeps (mqpu parallelism for parameter sets)", order: 3 },
+                        { text: "Write the hybrid quantum-classical kernel (e.g. CUDA-Q)", order: 0 },
+                        { text: "Analyse results with uncertainty/sampling error and transpiled metrics", order: 5 },
+                        { text: "Choose and configure the simulation backend (statevector vs tensor-network, cuQuantum GPU)", order: 2 },
                         { text: "Apply error mitigation where hardware noise is simulated", order: 4 },
-                        { text: "Analyse results with uncertainty/sampling error and transpiled metrics", order: 5 }
+                        { text: "Compile/transpile to the target or IR (QIR/OpenQASM 3 or framework backend)", order: 1 }
                     ],
                     explanation: "Kernel → compile/transpile → backend choice → run shots/sweeps → mitigate noise where relevant → analyse with uncertainty. This is the modern HPC quantum workflow: CUDA-Q/cuQuantum at the simulation layer, QIR/OpenQASM 3 for portability.",
                     difficulty: 4,
@@ -592,7 +593,7 @@
                     ],
                     explanation: "Qiskit 1.0 removed execute and top-level Aer. In 2026 Qiskit 2.x, local primitives are StatevectorSampler/StatevectorEstimator, and noisy work uses qiskit_aer.AerSimulator. Don't pin ancient versions for new code.",
                     difficulty: 2,
-                    concept: "Transpilation"
+                    concept: "Qiskit Primitives"
                 },
                 {
                     id: "q10",
@@ -785,7 +786,7 @@
                 {
                     id: "q6",
                     type: "multiple-choice",
-                    question: "Which technology is described as the near-term way every roadmap scales past a single chip, per review §4.7?",
+                    question: "According to 2026 industry roadmaps, which technology is the near-term way to scale past a single chip?",
                     options: [
                         { text: "Modular interconnects — e.g. IBM l-couplers joining Nighthawk modules and the ORNL/AMD co-design platform", isCorrect: true },
                         { text: "Room-temperature superconducting qubits on a single die", isCorrect: false },
@@ -815,14 +816,14 @@
                     type: "ordering",
                     question: "Order the steps to build an end-to-end entangled link across a repeater chain:",
                     options: [
+                        { text: "Purify/distil noisy pairs at each segment to raise fidelity", order: 2 },
                         { text: "Distribute entangled pairs between adjacent nodes (fibre links)", order: 0 },
-                        { text: "Purify/distil noisy pairs at each segment to raise fidelity", order: 1 },
-                        { text: "Store qubits in quantum memories while waiting for link-level success", order: 2 },
-                        { text: "Perform Bell-state measurements at intermediate nodes (entanglement swapping)", order: 3 },
+                        { text: "Use the link for a distributed protocol (gate, sensing, blind QC)", order: 5 },
+                        { text: "Store qubits in quantum memories while waiting for link-level success", order: 1 },
                         { text: "Obtain an end-to-end entangled pair between distant endpoints", order: 4 },
-                        { text: "Use the link for a distributed protocol (gate, sensing, blind QC)", order: 5 }
+                        { text: "Perform Bell-state measurements at intermediate nodes (entanglement swapping)", order: 3 }
                     ],
-                    explanation: "Adjacent-pair distribution → purification → memory storage → swapping across segments → end-to-end pair → distributed protocol. No-cloning forces this memory+purification approach instead of simple amplification.",
+                    explanation: "Adjacent-pair distribution → store in quantum memories while links succeed → purify/distil to raise fidelity → swapping across segments → end-to-end pair → distributed protocol. No-cloning forces this memory+purification approach instead of simple amplification.",
                     difficulty: 4,
                     concept: "Entanglement Swapping"
                 },
@@ -874,7 +875,7 @@
         unlocked: false,
         lastReviewed: "2026-12",
         sources: [
-            "QED-C 2026 roadmap and learner-profile insights (mentorship, career clarity, multiple entry points)",
+            "QED-C 2026 roadmap; QED-C Q-LEAP learner-profile work (2025: mentorship, career clarity, multiple entry points)",
             "Dec 2026 PQC migration workforce demand (EO 14412 / OMB M-26-15, NIST IR 8547, NSA/CISA/ONCD advisory; L28)",
             "Course roles/skills synthesis across hardware, algorithms, software/SDK, sales engineering, policy/compliance, technician paths (review §6 M8)"
         ],
@@ -925,7 +926,7 @@
 
             <div class="lesson-section">
                 <h3>🎓 Learner pathways and portfolio evidence</h3>
-                <p>QED-C's 2026 learner-profile work highlights <strong>mentorship</strong>, <strong>career clarity</strong> and <strong>multiple entry points</strong> as the biggest needs — learners come from physics, CS, security, policy and technician backgrounds. Use the course's three tracks (Physics math-forward, Computer Science code-forward, Executive concepts + implications) to choose depth. What proves you can do the job is <em>evidence</em>:</p>
+                <p>QED-C's Q-LEAP learner-profile work (2025) highlights <strong>mentorship</strong>, <strong>career clarity</strong> and <strong>multiple entry points</strong> as the biggest needs — learners come from physics, CS, security, policy and technician backgrounds. Use the course's three tracks (Physics math-forward, Computer Science code-forward, Executive concepts + implications) to choose depth. What proves you can do the job is <em>evidence</em>:</p>
                 <ul>
                     <li>A public repo with the <strong>Capstone Tier 1</strong> project (simulator → noisy Qiskit → writeup), plus the M5 stack lab code.</li>
                     <li>A written <strong>PQC migration plan</strong> for a fictional organisation using Mosca's theorem.</li>
@@ -1038,7 +1039,7 @@
                         { text: "Learners need no portfolio, only quiz scores", isCorrect: false },
                         { text: "One SDK certification guarantees a job", isCorrect: false }
                     ],
-                    explanation: "QED-C's 2026 learner-profile work highlights mentorship, career clarity and multiple entry points (physics, CS, security, policy, technician paths). Portfolio evidence and clear role targeting matter more than a single credential.",
+                    explanation: "QED-C's Q-LEAP learner-profile work (2025) highlights mentorship, career clarity and multiple entry points (physics, CS, security, policy, technician paths). Portfolio evidence and clear role targeting matter more than a single credential.",
                     difficulty: 2,
                     concept: "Learner Pathways"
                 },
@@ -1062,12 +1063,12 @@
                     type: "ordering",
                     question: "Order a 90-day quantum career evidence plan from first to last:",
                     options: [
-                        { text: "Pick a target role family and read 5 real job postings", order: 0 },
                         { text: "Extract must-haves vs nice-to-haves and map them to a skills matrix", order: 1 },
+                        { text: "Iterate after interviews and update the plan", order: 5 },
+                        { text: "Pick a target role family and read 5 real job postings", order: 0 },
                         { text: "Self-assess gaps and choose targeted lessons (e.g. L28, L30-L32)", order: 2 },
-                        { text: "Build and publish portfolio evidence (capstone, code, writeups)", order: 3 },
                         { text: "Ask a practitioner/mentor for feedback and tailor applications", order: 4 },
-                        { text: "Iterate after interviews and update the plan", order: 5 }
+                        { text: "Build and publish portfolio evidence (capstone, code, writeups)", order: 3 }
                     ],
                     explanation: "Target role → read postings → map skills/gaps → targeted learning → build inspectable evidence → mentorship/application → iterate. This converts coursework into a career plan.",
                     difficulty: 2,

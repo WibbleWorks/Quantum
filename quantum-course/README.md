@@ -132,37 +132,37 @@ The course is organized into **5 progressive levels** (lesson numbers are non-li
 **Prerequisites**: Level 2 completion
 7. Entanglement & Bell States
 8. Quantum Algorithms I
-9. Hands-on Qiskit *(Lab Track)*
-10. Hands-on Cirq *(Lab Track)*
-11. Quantum Error Correction
-33. Careers in Quantum
+9. Hands-on Qiskit *(Lab Track)* *(last reviewed 2026-12)*
+10. Hands-on Cirq *(Lab Track)* *(last reviewed 2026-12)*
+11. Quantum Error Correction *(last reviewed 2026-12)*
+33. Careers in Quantum *(last reviewed 2026-12)*
 
 ### 🚀 Level 4: Quantum Algorithms and Protocols (Expert)
 **Prerequisites**: Level 3 completion
-12. Shor’s Algorithm
-13. Quantum Meets GenAI
-14. Advanced Quantum GenAI
-15. Hands-on PennyLane *(Lab Track)*
-16. Hands-on TensorFlow Quantum *(Lab Track)*
-17. Hands-on Amazon Braket *(Lab Track)*
-21. Quantum Fourier Transform
-22. Quantum Phase Estimation
-27. Fault Tolerance & Magic States
-28. Post-Quantum Cryptography & the Migration Playbook
-29. Reading Quantum Claims Critically
-30. AI × Quantum: Both Directions
-31. The Quantum Software Stack Lab *(Lab Track)*
+12. Shor’s Algorithm *(last reviewed 2026-12)*
+13. Quantum Meets GenAI *(last reviewed 2026-12)*
+14. Advanced Quantum GenAI *(last reviewed 2026-12)*
+15. Hands-on PennyLane *(Lab Track)* *(last reviewed 2026-12)*
+16. Hands-on TensorFlow Quantum *(Lab Track)* *(last reviewed 2026-12)*
+17. Hands-on Amazon Braket *(Lab Track)* *(last reviewed 2026-12)*
+21. Quantum Fourier Transform *(last reviewed 2026-12)*
+22. Quantum Phase Estimation *(last reviewed 2026-12)*
+27. Fault Tolerance & Magic States *(last reviewed 2026-12)*
+28. Post-Quantum Cryptography & the Migration Playbook *(last reviewed 2026-12)*
+29. Reading Quantum Claims Critically *(last reviewed 2026-12)*
+30. AI × Quantum: Both Directions *(last reviewed 2026-12)*
+31. The Quantum Software Stack Lab *(Lab Track)* *(last reviewed 2026-12)*
 
 ### 🎓 Level 5: Research Frontiers (PhD)
 **Prerequisites**: Level 4 completion
-18. Societal Impact of Quantum Computing
-19. Economic Impact of Quantum Technologies
-20. Cloud Quantum Computing *(Lab Track)*
-23. Quantum Complexity Theory
-24. Topological Quantum Computing
-25. Adiabatic Quantum Computing & QAOA
-26. Advanced Quantum Machine Learning
-32. Quantum Networking & Distributed Quantum Computing
+18. Societal Impact of Quantum Computing *(last reviewed 2026-12)*
+19. Economic Impact of Quantum Technologies *(last reviewed 2026-12)*
+20. Cloud Quantum Computing *(Lab Track)* *(last reviewed 2026-12)*
+23. Quantum Complexity Theory *(last reviewed 2026-12)*
+24. Topological Quantum Computing *(last reviewed 2026-12)*
+25. Adiabatic Quantum Computing & QAOA *(last reviewed 2026-12)*
+26. Advanced Quantum Machine Learning *(last reviewed 2026-12)*
+32. Quantum Networking & Distributed Quantum Computing *(last reviewed 2026-12)*
 
 **33 lessons, 333 quiz questions** (multiple-choice: 262, multi-select: 34, ordering: 33, code-reading: 3, circuit-construction: 1), 5 levels + the hands-on Lab Track. Run `npm run validate` / `npm test` at the repo root to verify the curriculum invariants.
 
@@ -274,58 +274,51 @@ To add a new lesson to the course:
 ```javascript
 CourseRegistry.registerLesson('beginner', {
     id: "new_lesson_id",
-        id: "new_lesson_id",
-        title: "Lesson Title",
-        subtitle: "Lesson subtitle",
-        level: "beginner", // or intermediate, advanced, expert, phd
-        number: 4, // Lesson number in sequence
-        estimatedTime: 30, // Minutes
-        difficulty: 2, // 1-5 scale
-        prerequisites: ["prerequisite_lesson_id"],
-        unlocked: false, // Start as locked
-        
-        content: `
-            <div class="lesson-section">
-                <h3>Section Title</h3>
-                <p>Lesson content here...</p>
-            </div>
-        `,
-        
-        concepts: ["Concept 1", "Concept 2"],
-        
-        quiz: {
-            id: "quiz_id",
-            title: "Quiz Title",
-            passingScore: 70,
-            timeLimit: 300, // seconds
-            
-            questions: [
-                {
-                    id: "q1",
-                    type: "multiple-choice",
-                    question: "Question text?",
-                    options: [
-                        { text: "Option 1", isCorrect: true, feedback: "Correct explanation" },
-                        { text: "Option 2", isCorrect: false, feedback: "Why this is wrong" }
-                    ],
-                    explanation: "Detailed explanation of the answer",
-                    difficulty: 2,
-                    concept: "Related Concept"
-                }
-            ]
-        },
-        
-        animation: {
-            type: "bloch-sphere", // or double-slit, gate-simulator
-            title: "Animation Title",
-            description: "Animation description",
-            controls: ["control1", "control2"]
-        }
+    title: "Lesson Title",
+    subtitle: "Lesson subtitle",
+    level: "beginner", // or intermediate, advanced, expert, phd
+    number: 4, // Lesson number in sequence
+    estimatedTime: 30, // Minutes
+    difficulty: 2, // 1-5 scale
+    prerequisites: ["prerequisite_lesson_id"],
+    unlocked: false, // Start as locked
+    lastReviewed: "2026-12", // include for time-sensitive lessons
+    sources: ["Source 1", "Source 2"],
+
+    content: `
+        <div class="lesson-section">
+            <h3>Section Title</h3>
+            <p>Lesson content here...</p>
+        </div>
+    `,
+
+    concepts: ["Concept 1", "Concept 2"],
+
+    quiz: {
+        id: "quiz_id",
+        title: "Quiz Title",
+        passingScore: 70,
+        timeLimit: 300, // seconds
+
+        questions: [
+            {
+                id: "q1",
+                type: "multiple-choice",
+                question: "Question text?",
+                options: [
+                    { text: "Option 1", isCorrect: true, feedback: "Correct explanation" },
+                    { text: "Option 2", isCorrect: false, feedback: "Why this is wrong" }
+                ],
+                explanation: "Detailed explanation of the answer",
+                difficulty: 2,
+                concept: "Related Concept"
+            }
+        ]
     }
-}
+});
 ```
 
-2. **Run the course** - The new lesson will appear in the navigation
+2. **Validate and run** - run `npm test`, `npm run validate`, and `npm run gen:readme` (regenerates the course overview above), then open the course; the new lesson appears in the navigation.
 
 ### Customizing Styling
 Edit `styles.css` to customize:

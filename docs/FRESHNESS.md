@@ -1,20 +1,20 @@
 # Content Freshness & Quarterly Refresh Ritual
 
-Quantum computing content decays quickly: the December 2026 review documented changes that landed in *months* (Qiskit 2.x API removals, PQC timeline shifts from the AI-cryptanalysis disclosures, new below-threshold QEC and magic-state results, TensorFlow Quantum going community-maintained legacy, CUDA-Q/cuQuantum updates, CUDA-Q/OpenQASM 3 evolution). Freshness is therefore tracked in data and shown to learners.
+Quantum computing content decays quickly: the December 2026 review documented changes that landed in *months* — Qiskit 2.x API removals, PQC timeline shifts after the AI-cryptanalysis disclosures, new below-threshold QEC and magic-state results, TensorFlow Quantum becoming community-maintained legacy, and fast-moving CUDA-Q/cuQuantum and QIR/OpenQASM 3 tooling. Freshness is therefore tracked in data and shown to learners.
 
 ## How freshness is recorded
 
-- Lessons that make version- or time-sensitive claims carry `lastReviewed: "YYYY-MM"` and a `sources: [...]` array in their lesson object (see `docs/AUTHORING_GUIDE.md` §1 and the framework/cloud/crypto lessons).
+- Time-sensitive lessons (framework/cloud labs, PQC/crypto, AI×quantum, fault-tolerance roadmaps, quantum networking, and other fast-moving content) carry `lastReviewed: "YYYY-MM"` and a `sources: [...]` array in their lesson object (see `docs/AUTHORING_GUIDE.md` §1 and §5.6). Foundational lessons that do not make version-specific claims may omit `lastReviewed`.
 - The lesson header renders a visible **`Last reviewed: YYYY-MM`** badge whenever `lesson.lastReviewed` is present (`main.js` shell + `.freshness-badge` in `styles.css`).
-- The generated README course overview is refreshed from `COURSE_DATA` (`npm run gen:readme`).
+- The generated README course overview includes `(last reviewed YYYY-MM)` for every dated lesson and is refreshed from `COURSE_DATA` with `npm run gen:readme`.
 
 ## Quarterly refresh ritual (every 3 months, or when a major shift is announced)
 
-1. **Snapshot the date** — target `lastReviewed` values within the last 6 months.
-2. **Run the guard rails**: `npm test`, `npm run validate`, `npm run check:readme`.
-3. **Audit time-sensitive lessons** (framework/cloud lessons L9, L10, L15, L16, L17, L20, M1–M6, PQC, networking, AI×quantum):
+1. **Snapshot the date** — target `lastReviewed` values within the last 6 months of the current review month.
+2. **Run the guard rails**: `npm test`, `npm run validate`, `npm run check:readme`, `npm run test:smoke`.
+3. **Audit time-sensitive lessons** — framework/cloud labs (L9, L10, L15, L16, L17, L20), phase-3 modules M1–M3, and phase-5 modules M4–M6 + M8 where relevant:
    - check current releases/APIs against the pinned versions in `sources` and `scripts/verify-samples.py`;
-   - check standards/deadlines (FIPS 203/204/205, HQC, NIST IR 8547, EO 14412 / OMB M-26-15, treasury deadlines, roadmap targets);
+   - check standards/deadlines (FIPS 203/204/205, HQC, NIST IR 8547, EO 14412 / OMB M-26-15, CNSA 2.0, UK NCSC / Singapore dates, PQC roadmap targets);
    - check advantage claims against the claims ledger (L29) and resource-estimate updates;
    - update deprecated names, dates, vendor targets and code snippets.
 4. **Update metadata**: set `lastReviewed: "YYYY-MM"` and add/adjust `sources` on every lesson whose body was revised (do not bump the date without reading the body).
@@ -24,6 +24,6 @@ Quantum computing content decays quickly: the December 2026 review documented ch
 
 ## Current snapshot
 
-- All 33 lessons were reviewed in **December 2026** (Phase 2 framework rebuild + Phase 3/5 modules); time-sensitive lessons carry `lastReviewed: "2026-12"`.
-- The course's pinned verification environment is documented in `docs/plans/2026-12-27-phase-2-framework-rebuild.md` (`/tmp/qcourse-venv`: Qiskit 2.6.3, qiskit-aer 0.18.4, Cirq 1.8.0, PennyLane 0.45.1, Braket SDK 1.129.0).
+- All **33 lessons** were reviewed for the December 2026 remediation (framework rebuild in Phase 2; modules in Phases 3 and 5). Time-sensitive lessons carry `lastReviewed: "2026-12"` (or an earlier 2026 date where already reviewed); foundational lessons rely on the curriculum review rather than a per-lesson date.
+- Pinned verification environment (see `docs/plans/2026-12-27-phase-2-framework-rebuild.md`): Qiskit 2.6.3, qiskit-aer 0.18.4, Cirq 1.8.0, PennyLane 0.45.1, Braket SDK 1.129.0 (Python venv at `/tmp/qcourse-venv` in the maintainer environment).
 - Next scheduled refresh: **March 2027** (or immediately after a material change such as a cryptanalysis result, standards update, or major framework release).

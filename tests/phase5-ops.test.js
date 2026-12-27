@@ -124,7 +124,8 @@ test('freshness: time-sensitive lessons carry a recent lastReviewed date and sou
     for (const id of required) {
         const row = rows.find(r => r.id === id);
         assert.ok(row, id + ' should carry lastReviewed');
-        assert.ok(/^2026-(07|08|09|10|11|12)$/.test(row.lr), id + ' lastReviewed must be within 6 months of Dec 2026: ' + row.lr);
+        assert.ok(/^\d{4}-(0[1-9]|1[0-2])$/.test(row.lr), id + ' lastReviewed must be YYYY-MM: ' + row.lr);
+        assert.ok(row.lr >= '2026-07', id + ' lastReviewed older than the 6-month window starting 2026-07: ' + row.lr);
         assert.ok(row.sources >= 1, id + ' should carry sources');
     }
 });
@@ -156,6 +157,15 @@ test('legacy distractor upgrade: banned filler phrases are gone from all quiz op
         });
         return out;
     })()`);
+    const questionStems = evalJSON(ctx, `(function(){
+        var out = [];
+        Object.values(COURSE_DATA.levels).forEach(function (lv) {
+            Object.values(lv.lessons || {}).forEach(function (l) {
+                (l.quiz.questions || []).forEach(function (q) { if (typeof q.question === 'string') out.push(q.question); });
+            });
+        });
+        return out;
+    })()`);
     const banned = [
         'All office software uniformly', 'Video playback', 'Web browsing',
         'To make qubits faster', 'To use less power', 'To run faster',
@@ -176,6 +186,25 @@ test('legacy distractor upgrade: banned filler phrases are gone from all quiz op
         }
     }
     assert.deepStrictEqual(hits, [], 'filler distractors still present: ' + hits.join(' | '));
+    // Generic filler regexes (exact-match patterns only, so legitimate short
+    // technical answers such as '16 MiB' still pass).
+    const fillerPatterns = [
+        /^(all|none) of the above\.?$/i,
+        /^it depends\.?$/i,
+        /^nothing\.?$/i,
+        /^no effect\.?$/i,
+        /^impossible\.?$/i,
+        /^never\.?$/i,
+        /^always\.?$/i,
+        /^both a and b\.?$/i
+    ];
+    const regexHits = [];
+    for (const text of options.concat(questionStems)) {
+        for (const p of fillerPatterns) {
+            if (p.test(text.trim())) regexHits.push(p + ' :: ' + text);
+        }
+    }
+    assert.deepStrictEqual(regexHits, [], 'generic filler patterns present: ' + regexHits.join(' | '));
 });
 
 test('legacy PQC quiz item uses FIPS names (ML-KEM / ML-DSA / SLH-DSA)', () => {
@@ -186,4 +215,67 @@ test('legacy PQC quiz item uses FIPS names (ML-KEM / ML-DSA / SLH-DSA)', () => {
         return q ? JSON.stringify(q) : null;
     })()`);
     assert.ok(q9 && /ML-KEM/.test(q9) && /ML-DSA/.test(q9) && /SLH-DSA/.test(q9), 'L18 q9 should use FIPS names');
+});
+
+
+test('README authoring snippet is valid JS (no duplicate id / closing brace typo)', () => {
+    const readme = read('quantum-course/README.md');
+    const start = readme.indexOf("CourseRegistry.registerLesson('beginner', {");
+    assert.ok(start >= 0, 'README should show registerLesson example');
+    const blockStart = readme.indexOf('```javascript', start - 40);
+    const blockEnd = readme.indexOf('```', start);
+    const code = readme.slice(blockStart + '```javascript'.length, blockEnd).trim();
+    assert.ok(!/id: "new_lesson_id",\s*id: "new_lesson_id"/.test(code), 'duplicate id line in README snippet');
+    assert.ok(/\}\);\s*$/.test(code), 'README snippet must close with });');
+    // It must be syntactically valid JS.
+    assert.doesNotThrow(() => new Function(code));
+});
+
+test('validator script fails loudly on missing data files (no silent skip)', () => {
+    const src = read('scripts/validate-curriculum.js');
+    assert.ok(src.includes('Missing data file:'), 'validator should throw on missing data files');
+    assert.ok(!/existsSync\(full\)\) continue/.test(src), 'validator must not silently skip missing files');
+    for (const f of ['course-data.js', 'course-registry.js', 'core-curriculum.js', 'phase3-curriculum.js',
+        'quantum-modules.js', 'phase5-modules.js', 'genai-extensions.js', 'practical-examples.js']) {
+        assert.ok(fs.existsSync(path.join(ROOT, 'quantum-course', f)), 'missing data file ' + f);
+    }
+});
+
+test('README generator includes freshness metadata for dated lessons', () => {
+    const readme = read('quantum-course/README.md');
+    assert.ok(readme.includes('(last reviewed 2026-12)'), 'generated README should show per-lesson last reviewed date');
+});
+
+test('freshness badge uses AA-contrast text colour (text-secondary on surface-light)', () => {
+    const css = read('quantum-course/styles.css');
+    const badge = css.match(/\.freshness-badge\s*\{([^}]*)\}/);
+    assert.ok(badge, '.freshness-badge rule missing');
+    assert.ok(/color:\s*var\(--text-secondary\)/.test(badge[1]), 'badge must use --text-secondary (6.97:1), not --text-muted (4.04:1)');
+    // verify variable values still produce >= 4.5 contrast
+    const vars = {};
+    for (const m of css.matchAll(/(--[a-z-]+):\s*(#[0-9a-fA-F]{6})/g)) vars[m[1]] = m[2];
+    function lum(hex) {
+        const n = hex.slice(1);
+        const rgb = [0, 2, 4].map(i => parseInt(n.slice(i, i + 2), 16) / 255)
+            .map(c => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)));
+        return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+    }
+    const fg = vars['--text-secondary'], bg = vars['--surface-light'];
+    assert.ok(fg && bg, 'CSS variables missing');
+    const l1 = lum(fg), l2 = lum(bg);
+    const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    assert.ok(ratio >= 4.5, 'badge contrast ' + ratio.toFixed(2) + ' < 4.5');
+});
+
+test('validator surfaces CourseRegistry registration errors in-browser/CI', () => {
+    const { loadScripts } = require('./helpers/load-course');
+    const ctx = loadScripts(['course-data.js', 'course-registry.js', 'core-curriculum.js']);
+    // Simulate a bad extension file that registers a duplicate lesson id.
+    const reg = ctx.window.CourseRegistry;
+    const res1 = reg.registerLesson('expert', { id: 'multi_qubit_gates', number: 99, level: 'expert' });
+    assert.strictEqual(res1, null, 'duplicate id should be rejected by registry');
+    const vm = require('node:vm');
+    const out = JSON.parse(vm.runInContext('JSON.stringify(validateCurriculum(COURSE_DATA))', ctx));
+    assert.ok(out.errors.some(e => /Duplicate lesson id "multi_qubit_gates"/.test(e)),
+        'validator should include registry duplicate errors: ' + JSON.stringify(out.errors.slice(0, 5)));
 });

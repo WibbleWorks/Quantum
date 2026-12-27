@@ -2,7 +2,7 @@
   "name": "quantum-course",
   "private": true,
   "version": "1.0.0",
-  "description": "Quantum Computing Mastery course \u2014 test harness (zero dependencies)",
+  "description": "Quantum Computing Mastery course \u2014 unit tests, validator, README generator, and Playwright smoke suite",
   "scripts": {
     "test": "node --test",
     "validate": "node scripts/validate-curriculum.js",

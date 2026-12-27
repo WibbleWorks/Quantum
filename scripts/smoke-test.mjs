@@ -32,10 +32,15 @@ const MIME = {
 function startServer() {
     return new Promise((resolve) => {
         const server = http.createServer((req, res) => {
-            let rel = decodeURIComponent((req.url || '/').split('?')[0]);
+            let rel;
+            try {
+                rel = decodeURIComponent((req.url || '/').split('?')[0]);
+            } catch (e) {
+                res.writeHead(400); res.end('bad request'); return;
+            }
             if (rel === '/') rel = '/index.html';
             const full = path.resolve(COURSE_DIR, '.' + rel);
-            if (!full.startsWith(COURSE_DIR)) { res.writeHead(403); res.end('forbidden'); return; }
+            if (full !== COURSE_DIR && !full.startsWith(COURSE_DIR + path.sep)) { res.writeHead(403); res.end('forbidden'); return; }
             fs.readFile(full, (err, data) => {
                 if (err) { res.writeHead(404); res.end('not found'); return; }
                 res.writeHead(200, { 'Content-Type': MIME[path.extname(full)] || 'application/octet-stream' });
@@ -51,10 +56,13 @@ function startServer() {
 
 async function main() {
     const { server, baseUrl } = await startServer();
-    const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
+    let browser = null;
     const results = [];
     let failed = false;
     try {
+        // Launch inside try so a missing browser/Playwright install still closes
+        // the HTTP server and exits non-zero instead of hanging CI.
+        browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
         const context = await browser.newContext();
         const page = await context.newPage();
         const pageErrors = [];
@@ -206,11 +214,28 @@ async function main() {
             await page.waitForFunction(() => typeof window.course !== 'undefined');
         });
 
+        await check('freshness badge renders only for lessons with lastReviewed', async () => {
+            await page.goto(baseUrl + '/index.html', { waitUntil: 'load' });
+            await page.waitForFunction(() => typeof window.course !== 'undefined');
+            const out = await page.evaluate(async () => {
+                await window.course.showLesson('practical_qiskit');
+                const withBadge = document.querySelector('.freshness-badge');
+                const withText = withBadge ? withBadge.textContent : null;
+                await window.course.showLesson('quantum_mechanics_intro');
+                const withoutBadge = document.querySelector('.freshness-badge');
+                return { withText, without: !!withoutBadge };
+            });
+            assert.ok(out.withText && /Last reviewed: 2026-12/.test(out.withText), 'badge missing: ' + out.withText);
+            assert.equal(out.without, false, 'lesson without lastReviewed must not render a badge');
+        });
+
         await check('no uncaught page errors during smoke run', async () => {
             assert.deepEqual(pageErrors, []);
         });
     } finally {
-        await browser.close();
+        if (browser) {
+            try { await browser.close(); } catch (e) { /* ignore */ }
+        }
         server.close();
     }
     const failedCount = results.filter(r => !r.ok).length;

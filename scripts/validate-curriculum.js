@@ -55,14 +55,23 @@ function loadCourseInVm() {
     ctx.window = ctx;
     for (const file of DATA_FILES) {
         const full = path.join(COURSE_DIR, file);
-        if (!fs.existsSync(full)) continue;
+        if (!fs.existsSync(full)) {
+            throw new Error('Missing data file: ' + full);
+        }
         vm.runInContext(fs.readFileSync(full, 'utf8'), ctx, { filename: file });
     }
     return ctx;
 }
 
 function main() {
-    const ctx = loadCourseInVm();
+    let ctx;
+    try {
+        ctx = loadCourseInVm();
+    } catch (err) {
+        console.error('Curriculum validation FAILED: ' + (err && err.message || err));
+        process.exitCode = 1;
+        return;
+    }
     const result = vm.runInContext(
         'JSON.stringify({ validation: validateCurriculum(COURSE_DATA), registry: (typeof CourseRegistry !== "undefined" ? CourseRegistry.getErrors() : []), meta: (function(){ var n=0,q=0; Object.values(COURSE_DATA.levels).forEach(function(lv){ Object.values(lv.lessons||{}).forEach(function(l){ n++; q += l.quiz.questions.length; }); }); return { lessons: n, questions: q }; })() })',
         ctx, { filename: 'validator-run' }

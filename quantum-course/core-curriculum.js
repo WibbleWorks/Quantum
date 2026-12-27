@@ -32,10 +32,16 @@
     function validateCurriculum(data) {
         var errors = [];
         var warnings = [];
-        var seenNumbers = {};      // number -> lessonId
-        var seenIds = {};
-        var prereqsById = {};
+        var seenNumbers = Object.create(null);      // number -> lessonId
+        var seenIds = Object.create(null);
+        var prereqsById = Object.create(null);
         var levelOrder = ['beginner', 'intermediate', 'advanced', 'expert', 'phd'];
+        // Surface registration errors (duplicate ids/numbers rejected by the
+        // loader) so the browser console and CI report them as fatal.
+        if (typeof CourseRegistry !== 'undefined' && typeof CourseRegistry.getErrors === 'function') {
+            var regErrors = CourseRegistry.getErrors() || [];
+            for (var re = 0; re < regErrors.length; re++) errors.push(regErrors[re]);
+        }
 
         levelOrder.forEach(function (levelKey) {
             var level = data.levels[levelKey];
@@ -95,7 +101,7 @@
                     if (!q.questions || q.questions.length < 4) {
                         warnings.push('Lesson "' + lessonId + '" quiz has only ' + (q.questions ? q.questions.length : 0) + ' questions (minimum 4 recommended)');
                     }
-                    var seenQuestionIds = {};
+                    var seenQuestionIds = Object.create(null);
                     (q.questions || []).forEach(function (question, idx) {
                         var qType = question.type || 'multiple-choice';
                         var knownTypes = ['multiple-choice', 'multi-select', 'ordering', 'code-reading', 'circuit-construction'];
@@ -113,11 +119,10 @@
                             errors.push('Lesson "' + lessonId + '" question ' + idx + ' has no concept tag');
                         }
                         if (question.id !== undefined) {
-                            if (!seenQuestionIds[question.id]) seenQuestionIds[question.id] = [];
-                            if (seenQuestionIds[question.id].indexOf('(current)') !== -1) {
+                            if (seenQuestionIds[question.id]) {
                                 errors.push('Lesson "' + lessonId + '" has duplicate question id "' + question.id + '"');
                             } else {
-                                seenQuestionIds[question.id].push('(current)');
+                                seenQuestionIds[question.id] = true;
                             }
                         }
                         var optionList = question.options || [];
@@ -205,7 +210,7 @@
         });
 
         // prerequisite cycle detection (DFS; self-refs already reported above)
-        var visitState = {}; // id -> 1 visiting, 2 done
+        var visitState = Object.create(null); // id -> 1 visiting, 2 done
         function visit(id, stack) {
             if (visitState[id] === 2) return;
             if (visitState[id] === 1) {
@@ -217,7 +222,8 @@
             visitState[id] = 1;
             stack.push(id);
             (prereqsById[id] || []).forEach(function (p) {
-                if (prereqsById[p] !== undefined) visit(p, stack);
+                // self-references are already reported above; skip in DFS
+                if (p !== id && prereqsById[p] !== undefined) visit(p, stack);
             });
             stack.pop();
             visitState[id] = 2;

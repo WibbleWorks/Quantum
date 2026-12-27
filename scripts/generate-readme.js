@@ -61,7 +61,8 @@ function buildCourseOverview(data) {
                 typeCounts[t] = (typeCounts[t] || 0) + 1;
             });
             const lab = LAB_TRACK_IDS.indexOf(lesson.id) !== -1 ? ' *(Lab Track)*' : '';
-            lines.push(`${lesson.number}. ${lesson.title}${lab}`);
+            const reviewed = lesson.lastReviewed ? ` *(last reviewed ${lesson.lastReviewed})*` : '';
+            lines.push(`${lesson.number}. ${lesson.title}${lab}${reviewed}`);
         });
         sections.push(lines.join('\n'));
     });
@@ -99,6 +100,15 @@ function applyOverviewToReadme(readmeText, block) {
 }
 
 function main() {
+    try {
+        runMain();
+    } catch (err) {
+        console.error('README generation FAILED: ' + (err && err.message || err));
+        process.exitCode = 1;
+    }
+}
+
+function runMain() {
     const args = process.argv.slice(2);
     const check = args.indexOf('--check') !== -1;
     const fileIdx = args.indexOf('--file');
