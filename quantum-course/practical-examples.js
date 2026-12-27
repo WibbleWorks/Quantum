@@ -119,13 +119,11 @@ print("Expectation value:", outputs.numpy())
 from braket.circuits import Circuit
 from braket.devices import LocalSimulator
 
-# Create circuit
-circuit = Circuit()
-circuit.h(0)
-circuit.cnot(0, 1)
-circuit.measure([0, 1], basis=["Z", "Z"], target=[0, 1])
+# Create circuit: H on q0, CNOT(0 -> 1) = Bell pair
+circuit = Circuit().h(0).cnot(0, 1)
+circuit.measure([0, 1])   # measure(target_qubits) — no basis=/target= kwargs
 
-# Simulate
+# Simulate locally (free, no AWS account needed)
 device = LocalSimulator()
 task = device.run(circuit, shots=1024)
 result = task.result()
@@ -172,20 +170,20 @@ print(result[0].data.c.get_counts())
             setup: `
                 <h4>AWS Braket Setup</h4>
                 <pre>pip install amazon-braket-sdk
-# Configure AWS credentials first</pre>
-                <p><strong>Providers:</strong> D-Wave, IonQ, Rigetti, OQC, Xanadu, Amazon SV1</p>
+# Configure AWS credentials first (aws configure); S3 bucket for results is auto-created if permitted</pre>
+                <p><strong>Current fleet (Dec 2026):</strong> IQM (Garnet, Emerald — superconducting), AQT (IBEX-Q1 — trapped ion), QuEra (Aquila — neutral-atom analog), Rigetti (Cepheus-1-108Q — superconducting), IonQ (Forte family — trapped ion), plus Amazon SV1 simulator. D-Wave and Xanadu are no longer directly on Braket; check <code>AwsDevice.get_devices()</code> for the live lineup.</p>
             `,
             example: createCodeBlock(`
 from braket.circuits import Circuit
 from braket.aws import AwsDevice
 
-circuit = Circuit()
-circuit.h(0)
-circuit.cnot(0, 1)
-circuit.measure([0, 1], basis=["Z", "Z"], target=[0, 1])
+circuit = Circuit().h(0).cnot(0, 1)
+circuit.measure([0, 1])   # target qubits only
+# Start with the managed SV1 simulator; swap in a QPU ARN from AwsDevice.get_devices()
 device = AwsDevice("arn:aws:braket:::device/quantum-simulator/amazon/sv1")
 task = device.run(circuit, shots=1024)
 result = task.result()
+print("Results:", result.measurement_counts)
             `, 'python', 'Run on AWS Braket')
         },
         azure: {
@@ -1378,27 +1376,25 @@ print("Forward pass:", model(x).numpy())
         estimatedTime: 60,
         difficulty: 4,
         prerequisites: ["practical_qiskit"],
-        lastReviewed: "2026-09",
-        sources: ["Amazon Braket docs"],
+        lastReviewed: "2026-12",
+        sources: ["Amazon Braket SDK 1.129 docs", "AWS Braket device list (verified 2026-12)"],
         unlocked: false,
         
         content: `
-            <div class="lesson-section" style="border-left: 4px solid #f97316; padding: 0.75rem 1rem; background: rgba(249,115,22,0.08);">
-                <strong>⚠️ Being rebuilt (Dec 2026 review):</strong> code samples in this lesson may reference outdated APIs or provider lineups and are being rewritten against current releases (Qiskit 2.x, Cirq 1.x, PennyLane 0.45, current Braket fleet). The concepts, troubleshooting intent, and quiz logic remain valid; verify any code against the framework's current docs before running it.
-            </div>
             <div class="lesson-section">
                 <h3>☁️ Amazon Braket Overview</h3>
-                <p><strong>Amazon Braket</strong> provides access to multiple quantum hardware providers:</p>
+                <p><strong>Amazon Braket</strong> provides one SDK and API across multiple quantum hardware providers. Current fleet (verified Dec 2026):</p>
                 <ul>
-                    <li><strong>D-Wave:</strong> Quantum annealing (5000+ qubits)</li>
-                    <li><strong>IonQ:</strong> Trapped ions (20-32 qubits)</li>
-                    <li><strong>Rigetti:</strong> Superconducting (80 qubits)</li>
-                    <li><strong>OQC:</strong> Superconducting (17 qubits)</li>
-                    <li><strong>Xanadu:</strong> Photonic (216 qubits)</li>
-                    <li><strong>Amazon SV1:</strong> Simulator</li>
+                    <li><strong>IQM Garnet</strong> and <strong>IQM Emerald:</strong> Superconducting gate-model QPUs (20 / 54 qubits)</li>
+                    <li><strong>AQT IBEX-Q1:</strong> Trapped-ion gate-model QPU</li>
+                    <li><strong>QuEra Aquila:</strong> Neutral-atom analog quantum processor (Hamiltonian simulation, not a gate-model QPU)</li>
+                    <li><strong>Rigetti Cepheus-1-108Q:</strong> Superconducting gate-model QPU (108 qubits)</li>
+                    <li><strong>IonQ Forte / Forte-Enterprise:</strong> Trapped-ion gate-model QPUs (36 qubits; all-to-all connectivity)</li>
+                    <li><strong>Amazon SV1:</strong> Managed statevector simulator (TN1 retired Jul 2026)</li>
                 </ul>
+                <p><em>Departed/retired: D-Wave (left Nov 2022), Xanadu (left 2023), OQC Lucy (retired Jun 2024), IonQ Harmony/Aria (retired 2024–26), Rigetti Ankaa-3 (retired Dec 2026). Always call <code>AwsDevice.get_devices()</code> before coding against a device.</em></p>
                 <p><strong>Installation:</strong></p>
-                <pre style="background: var(--code-bg); padding: 1rem; border-radius: 4px;">pip install amazon-braket-sdk</pre>
+                <pre style="background: var(--code-bg); padding: 1rem; border-radius: 4px;">pip install amazon-braket-sdk   # verified with 1.129.0 (Dec 2026)</pre>
             </div>
             
             <div class="lesson-section">
@@ -1416,7 +1412,7 @@ print("Forward pass:", model(x).numpy())
             <div class="lesson-section">
                 <h3>\u26A0\uFE0F Errors you\u2019ll hit</h3>
                 <ul>
-                    <li><strong>Bigger Braket bill than expected:</strong> you forgot <code>shots=</code> on <code>device.run()</code> \u2014 the SDK uses a high default (often 1024). Set <code>shots=</code> explicitly to the statistical resolution you actually need.</li>
+                    <li><strong>Unexpected Braket bill:</strong> hardware tasks are priced per shot and per task. Set <code>shots=</code> explicitly to the statistical resolution you need and check the device's current pricing/queue before submitting; <code>LocalSimulator</code> is free.</li>
                     <li><strong><code>AccessDeniedException</code> on <code>AwsDevice</code>:</strong> your AWS account lacks <code>braket:Get*</code> / <code>braket:CreateQuantumTask</code> IAM perms and/or the S3 bucket for results isn\u2019t configured. Run <code>aws configure</code> + attach the Braket managed policy.</li>
                     <li><strong><code>LocalSimulator</code> vs <code>AwsDevice</code> mistake:</strong> only <code>AwsDevice</code> bill and queue. Verify which one your code instantiates before committing to a long batch run.</li>
                     <li><strong>Hardware runs gated / cancelled:</strong> hardware queues can be hours long. Use <code>task.cancel()</code> early if you spot a bug; persist <code>task.arn</code> so you can <code>QuantumTask(arn)</code> reload a long-running task across sessions.</li>
@@ -1477,14 +1473,14 @@ print("Forward pass:", model(x).numpy())
                 {
                     id: "q4",
                     type: "multiple-choice",
-                    question: "Braket bill shows you charged for ~1000x more shots than you intended. What config corner did you most likely miss?",
+                    question: "You call `circuit.measure([0, 1], basis=['Z', 'Z'], target=[0, 1])` in Braket and get a TypeError. What is the correct call?",
                     options: [
-                        { text: "You didn't set `shots=` on `device.run()\`, so the SDK used the backend's default shot count which is high (often 1024+); always set `shots=` explicitly", isCorrect: true },
-                        { text: "Braket rounds up every shot to the next 1000", isCorrect: false },
-                        { text: "LocalSimulator also incurs shot billing", isCorrect: false },
-                        { text: "Hardware tasks cannot be cancelled but simulators can", isCorrect: false }
+                        { text: "circuit.measure([0, 1]) \u2014 measure(target_qubits) takes only target qubits; use a ResultType/expectation for arbitrary-basis readout", isCorrect: true },
+                        { text: "circuit.measure(qubits=[0, 1], basis=['Z', 'Z'])", isCorrect: false },
+                        { text: "circuit.measure([0, 1], observables=[cirq.Z])", isCorrect: false },
+                        { text: "circuit.measure([0, 1], target=[0, 1])", isCorrect: false }
                     ],
-                    explanation: "Braket hardware is priced per shot. If you omit `shots=` on `device.run()`, the default is per-backend (often 1024 or higher). Always set `shots=` explicitly to match your statistical need \u2014 e.g. `shots=400` for a probability estimate of \u00b15%. LocalSimulator is free; only `AwsDevice(...)` incurs billing. Use `task.cancel()` early on runaway submissions.",
+                    explanation: "The Braket SDK's `Circuit.measure(target_qubits)` records a computational-basis (Z) measurement on the listed target qubits \u2014 there are no `basis=`/`target=` keyword arguments. For arbitrary-basis expectations attach a result type such as `Expectation(observable=...)` via `circuit.expectation(...)` (or run with result types).",
                     difficulty: 2,
                     concept: "AWS Integration"
                 },
@@ -1507,12 +1503,12 @@ print("Forward pass:", model(x).numpy())
                     type: "multi-select",
                     question: "Select all TRUE statements about Braket cost/queue hygiene (select all that apply):",
                     options: [
-                        { text: "Set shots= explicitly; defaults (often 1024) inflate bills", isCorrect: true },
-                        { text: "LocalSimulator is free; AwsDevice bills + queues", isCorrect: true },
+                        { text: "Set shots= explicitly and check device pricing/queue; hardware tasks bill per shot/task", isCorrect: true },
+                        { text: "LocalSimulator is free; AwsDevice tasks bill and queue", isCorrect: true },
                         { text: "Hardware queues are always instant", isCorrect: false },
                         { text: "task.arn persistence is useless", isCorrect: false }
                     ],
-                    explanation: "Verify device + shots before long batches; persist arn to reload across sessions.",
+                    explanation: "Verify device, shots and current pricing before long hardware batches; LocalSimulator is free, and persisting task.arn lets you reload across sessions.",
                     difficulty: 3,
                     concept: "AWS Integration"
                 },
