@@ -614,7 +614,8 @@ body {
 }
 
 .quiz-option.selected {
-    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    /* Dec 2026 Phase 4: darker indigo/violet endpoints so white text clears AA */
+    background: linear-gradient(135deg, #4f46e5, #6d28d9);
     border-color: var(--primary-color);
     color: white;
 }

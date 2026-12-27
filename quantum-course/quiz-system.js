@@ -176,6 +176,11 @@ class QuizSystem {
         const totalQuestions = this.currentQuiz.questions.length;
         const progress = ((this.currentQuestionIndex) / totalQuestions * 100).toFixed(0);
         var qType = question.type || 'multiple-choice';
+        // Unknown/misspelled types fall back to the multiple-choice renderer
+        // (the validator also flags unknown types as errors).
+        var KNOWN_Q_TYPES = ['multiple-choice', 'multi-select', 'ordering', 'code-reading', 'circuit-construction'];
+        if (KNOWN_Q_TYPES.indexOf(qType) === -1) qType = 'multiple-choice';
+        var focusSpec = this._captureQuizFocus();
         var self = this;
         // A11y: maps each option to its correct aria role + checked state so
         // screen readers + keyboard users can navigate the question. Multiple-
@@ -235,7 +240,7 @@ class QuizSystem {
             });
             html += '</div>';
             if (answered) {
-                html += '<div class="quiz-feedback" role="status" aria-live="polite"><p><strong>' + (this._isMultiSelectCorrect(question, ans) ? '\u2713 Correct!' : '\u2717 Incorrect') + '</strong></p><p>' + (question.explanation || '') + '</p></div>';
+                html += '<div class="quiz-feedback show" role="status" aria-live="polite"><p><strong>' + (this._isMultiSelectCorrect(question, ans) ? '\u2713 Correct!' : '\u2717 Incorrect') + '</strong></p><p>' + (question.explanation || '') + '</p></div>';
             } else {
                 var msDisabled = selectedSet.length === 0 ? ' disabled' : '';
                 html += '<div style="margin-top: 0.75rem; color: var(--text-muted); font-size: 0.85rem;">Select all that apply, then click Submit.</div>'
@@ -283,7 +288,7 @@ class QuizSystem {
                 var partialText = (orderResult && !orderCorrect)
                     ? ' <span style="color: var(--text-secondary);">(' + Math.round(orderResult.credit * 100) + '% partial credit)</span>'
                     : '';
-                html += '<div class="quiz-feedback" role="status" aria-live="polite"><p><strong>' + (orderCorrect ? '\u2713 Correct!' : '\u2717 Incorrect' + partialText) + '</strong></p><p>' + (question.explanation || '') + '</p></div>';
+                html += '<div class="quiz-feedback show" role="status" aria-live="polite"><p><strong>' + (orderCorrect ? '\u2713 Correct!' : '\u2717 Incorrect' + partialText) + '</strong></p><p>' + (question.explanation || '') + '</p></div>';
             } else {
                 var allPlaced = chosenOrder.length === question.options.length;
                 html += '<div style="margin-top: 0.5rem; color: var(--text-muted); font-size: 0.85rem;">'
@@ -320,7 +325,7 @@ class QuizSystem {
                 `;
             });
             html += `</div>
-                <div class="quiz-feedback" id="quizFeedback" role="status" aria-live="polite">`;
+                <div class="quiz-feedback${this.userAnswers[this.currentQuestionIndex] !== undefined ? ' show' : ''}" id="quizFeedback" role="status" aria-live="polite">`;
 
             if (this.userAnswers[this.currentQuestionIndex] !== undefined) {
                 const selectedOption = question.options[this.userAnswers[this.currentQuestionIndex]];
@@ -338,6 +343,9 @@ class QuizSystem {
             var cAnswered = !!cAns;
             var cGates = cAnswered ? (cAns.gates || []) : (this._pendingCircuit || []);
             var nQubits = question.qubits || 2;
+            if (typeof self._circuitTargetQubit !== 'number' || self._circuitTargetQubit < 0 || self._circuitTargetQubit >= nQubits) {
+                self._circuitTargetQubit = 0;
+            }
             var allowed = (question.allowedGates || ['H', 'X', 'Y', 'Z', 'S', 'T', 'CNOT']).slice();
             var twoQ = ['CNOT', 'CZ', 'SWAP'];
             html += '<div class="quiz-circuit-builder" role="group" aria-label="Circuit builder">';
@@ -384,7 +392,7 @@ class QuizSystem {
                 + '</div></div>';
             if (cAnswered) {
                 var fidPct = (typeof cAns.fidelity === 'number') ? (cAns.fidelity * 100).toFixed(1) + '% fidelity' : '';
-                html += '<div class="quiz-feedback" role="status" aria-live="polite"><p><strong>'
+                html += '<div class="quiz-feedback show" role="status" aria-live="polite"><p><strong>'
                     + (cAns.correct ? '\u2713 Correct!' : '\u2717 Incorrect')
                     + '</strong>' + (fidPct ? ' <span style="color: var(--text-secondary);">(' + fidPct + ')</span>' : '') + '</p><p>'
                     + (question.explanation || '') + '</p></div>';
@@ -507,6 +515,10 @@ class QuizSystem {
         // option set. Once-per-render, after the click handlers.
         this.attachKeyboardNavToOptions();
 
+        // Phase 4 a11y: re-rendering replaces the DOM, so restore focus to the
+        // equivalent control (option / gate / submit) for keyboard users.
+        this._restoreQuizFocus(focusSpec);
+
         // Header logo "Score: X%" — show PERCENTAGE, not raw correct-answer
         // count. The display is labelled "Score: X%" so showing the raw
         // count (e.g. 5) read as "5%". Convert to percentage of the
@@ -520,6 +532,57 @@ class QuizSystem {
             : 0;
         var scoreEl = document.getElementById('currentScore');
         if (scoreEl) scoreEl.textContent = String(pct);
+    }
+
+    // ---- Phase 4 a11y: focus retention across full re-renders ----
+    _captureQuizFocus() {
+        if (typeof document === 'undefined' || !document.activeElement) return null;
+        var ae = document.activeElement;
+        if (!ae || ae === document.body) return null;
+        if (!this.quizContainer || typeof this.quizContainer.contains !== 'function') return null;
+        try { if (!this.quizContainer.contains(ae)) return null; } catch (e) { return null; }
+        function attr(name) { return (ae.getAttribute && ae.getAttribute(name) !== null) ? ae.getAttribute(name) : null; }
+        var gate = attr('data-circuit-gate');
+        if (gate) return { type: 'gate', gate: gate, two: attr('data-circuit-two') };
+        if (attr('data-circuit-target') !== null) return { type: 'target', value: attr('data-circuit-target') };
+        if (attr('data-circuit-remove') !== null) return { type: 'remove' };
+        if (attr('data-index') !== null) return { type: 'option', index: attr('data-index'), question: attr('data-question') };
+        if (ae.id) return { type: 'id', id: ae.id };
+        return null;
+    }
+
+    _restoreQuizFocus(spec) {
+        if (!spec || typeof document === 'undefined') return;
+        var container = this.quizContainer;
+        function q(sel) {
+            if (container && typeof container.querySelector === 'function') return container.querySelector(sel);
+            if (typeof document.querySelector === 'function') return document.querySelector(sel);
+            return null;
+        }
+        var target = null;
+        if (spec.type === 'id') {
+            target = document.getElementById(spec.id);
+        } else if (spec.type === 'option') {
+            target = q('.quiz-option[data-index="' + spec.index + '"][data-question="' + spec.question + '"]');
+        } else if (spec.type === 'gate') {
+            target = spec.two
+                ? q('[data-circuit-gate="' + spec.gate + '"][data-circuit-two="' + spec.two + '"]')
+                : q('[data-circuit-gate="' + spec.gate + '"]:not([data-circuit-two])');
+        } else if (spec.type === 'target') {
+            target = q('[data-circuit-target="' + spec.value + '"]');
+        } else if (spec.type === 'remove') {
+            target = q('.circuit-gate-list') || q('[data-circuit-gate="H"]');
+        }
+        if (!target && spec.type === 'id' && (spec.id === 'msSubmit' || spec.id === 'ordSubmit' || spec.id === 'circuitSubmit')) {
+            var fb = q('.quiz-feedback');
+            if (fb) {
+                try { fb.setAttribute('tabindex', '-1'); } catch (e) { /* ignore */ }
+                target = fb;
+            }
+        }
+        if (target && typeof target.focus === 'function') {
+            try { target.focus(); } catch (e) { /* ignore */ }
+        }
     }
 
     // ---- multi-select + ordering commit / scoring hooks ----
@@ -894,9 +957,7 @@ class QuizSystem {
             }
             var skipBtn = this.quizContainer.querySelector('[data-action="skip-placement"]');
             if (skipBtn) {
-                skipBtn.addEventListener('click', () => {
-                    this.quizContainer.innerHTML = '<p style="color: var(--text-secondary);">Select a lesson to begin a quiz...</p>';
-                });
+                skipBtn.addEventListener('click', () => this.skipPlacement());
             }
         }
     }
@@ -904,6 +965,20 @@ class QuizSystem {
     applyPlacementFromResults(levelKey) {
         if (window.course && typeof window.course.applyPlacement === 'function') {
             window.course.applyPlacement(levelKey);
+        }
+    }
+
+    skipPlacement() {
+        if (this.quizContainer) {
+            this.quizContainer.innerHTML = '<p style="color: var(--text-secondary);">Select a lesson to begin a quiz...</p>';
+        }
+        this.currentQuiz = null;
+        if (window.course && typeof window.course.showLesson === 'function') {
+            if (typeof window.course.isMobileViewport === 'function' && window.course.isMobileViewport() &&
+                typeof window.course.setMobileTab === 'function') {
+                window.course.setMobileTab('learn');
+            }
+            window.course.showLesson('quantum_mechanics_intro');
         }
     }
     
@@ -1093,7 +1168,7 @@ class QuizSystem {
         var question = this.currentQuiz ? this.currentQuiz.questions[questionIndex] : null;
         if (!question) return;
         var qType = question.type || 'multiple-choice';
-        if (qType === 'multiple-choice') {
+        if (qType === 'multiple-choice' || qType === 'code-reading') {
             this.selectAnswer(questionIndex, optionIndex);
         } else if (qType === 'multi-select') {
             // Toggle the pending selection then re-render

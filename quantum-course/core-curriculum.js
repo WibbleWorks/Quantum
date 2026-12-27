@@ -81,6 +81,10 @@
                     }
                     (q.questions || []).forEach(function (question, idx) {
                         var qType = question.type || 'multiple-choice';
+                        var knownTypes = ['multiple-choice', 'multi-select', 'ordering', 'code-reading', 'circuit-construction'];
+                        if (knownTypes.indexOf(qType) === -1) {
+                            errors.push('Lesson "' + lessonId + '" question ' + idx + ' has unknown type "' + qType + '"');
+                        }
                         var correctCount = (question.options || []).filter(function (o) { return o.isCorrect; }).length;
                         if (qType === 'multi-select') {
                             // Multi-select is correct iff the user picks EXACTLY
@@ -126,8 +130,15 @@
                             } else if (typeof window !== 'undefined' && window.QS && window.QS.CIRCUIT_TARGETS && !window.QS.CIRCUIT_TARGETS[question.target]) {
                                 errors.push('Lesson "' + lessonId + '" question ' + idx + ' (circuit-construction) references unknown target "' + question.target + '"');
                             }
-                        } else {
-                            // multiple-choice (default): exactly 1 correct option
+                            if (question.allowedGates !== undefined) {
+                                var allowedCircuitGates = ['I', 'X', 'Y', 'Z', 'H', 'S', 'T', 'CNOT', 'CZ', 'SWAP'];
+                                var badGates = !Array.isArray(question.allowedGates) || question.allowedGates.some(function (g) { return allowedCircuitGates.indexOf(g) === -1; });
+                                if (badGates) {
+                                    errors.push('Lesson "' + lessonId + '" question ' + idx + ' (circuit-construction) has invalid `allowedGates` (allowed: ' + allowedCircuitGates.join(', ') + ')');
+                                }
+                            }
+                        } else if (qType === 'multiple-choice') {
+                            // multiple-choice: exactly 1 correct option
                             if (correctCount !== 1) {
                                 errors.push('Lesson "' + lessonId + '" question ' + idx + ' has ' + correctCount + ' correct options (must be exactly 1)');
                             }

@@ -295,6 +295,15 @@ test('recommendPlacement: first level below 60% is recommended; all strong -> ph
     ['beginner', 'intermediate', 'advanced', 'expert', 'phd'].forEach(l => { allStrong[l] = { correct: 2, total: 2 }; });
     assert.strictEqual(plain(ST.recommendPlacement(allStrong)).recommendedLevel, 'phd');
     assert.strictEqual(plain(ST.recommendPlacement({})).recommendedLevel, 'beginner');
+
+    // Partial results (e.g. timer expiry) must NOT jump to phd: the first
+    // unassessed level is the recommendation.
+    const partial = plain(ST.recommendPlacement({ beginner: { correct: 1, total: 1 } }));
+    assert.strictEqual(partial.recommendedLevel, 'intermediate', 'partial results should recommend first unassessed level');
+    const twoLevels = plain(ST.recommendPlacement({
+        beginner: { correct: 2, total: 2 }, intermediate: { correct: 2, total: 2 }
+    }));
+    assert.strictEqual(twoLevels.recommendedLevel, 'advanced');
 });
 
 // ---------------------------------------------------------------------------
@@ -326,6 +335,17 @@ test('certificates: earned per fully completed level plus overall; deterministic
     assert.strictEqual(ST.verifyCertificate({ ...payload, date: '2026-12-28' }, code), false);
     assert.strictEqual(ST.verifyCertificate({ ...payload, levelKey: 'phd' }, code), false);
     assert.strictEqual(ST.verifyCertificate({ ...payload, lessonCount: 3 }, code), false);
+
+    // Placement-skipped lessons unlock levels but must not earn certificates.
+    const skippedProgress = {
+        completedLessons: allIds.slice(),
+        placementSkipped: ['beginner_0', 'beginner_1']
+    };
+    const earnedSkipped = plain(ST.computeEarnedCertificates(skippedProgress, data));
+    const skippedScopes = earnedSkipped.map(c => c.levelKey);
+    assert.ok(!skippedScopes.includes('beginner'), 'skipped level must not earn a certificate');
+    assert.ok(!skippedScopes.includes('all'), 'overall certificate requires every level credited');
+    assert.ok(skippedScopes.includes('intermediate'), 'non-skipped level still earns its certificate');
 });
 
 // ---------------------------------------------------------------------------
@@ -361,5 +381,8 @@ test('QS circuit grading: Bell / flip / plus / GHZ targets and fidelity phase-in
         const bad = plain(ST.gradeCircuit(2, [{ type: 'X', qubit: 0 }], 'bell'));
         assert.strictEqual(bad.correct, false);
         assert.ok(bad.fidelity < 0.5);
+        // Odd/invalid gate types fail gracefully rather than throwing.
+        const weird = plain(ST.gradeCircuit(2, [{ type: 'NOT_A_GATE', qubit: 0 }], 'bell'));
+        assert.strictEqual(weird.correct, false);
     }
 });

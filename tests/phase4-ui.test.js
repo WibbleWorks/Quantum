@@ -3,6 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
+const { loadScripts } = require('./helpers/load-course');
 
 const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
@@ -39,7 +40,7 @@ test('index.html: study tools, mobile tabs, progressbar semantics, dialog markup
 
 test('styles.css: AA contrast on correct/incorrect options, mobile tabs, hide-math, reduced motion', () => {
     const css = read('quantum-course/styles.css');
-    for (const [cls, label] of [['correct', 'green'], ['incorrect', 'red']]) {
+    for (const [cls, label] of [['correct', 'green'], ['incorrect', 'red'], ['selected', 'selected']]) {
         const rule = css.match(new RegExp('\\.quiz-option\\.' + cls + '\\s*\\{([^}]*)\\}'));
         assert.ok(rule, '.quiz-option.' + cls + ' rule missing');
         const bgLine = (rule[1].match(/background:[^;]*;/) || [''])[0];
@@ -67,6 +68,8 @@ test('main.js: spaced repetition, placement, tracks, certificates, modals, mobil
         'resolveTrackSettings', 'initTrackSettings', 'applyTrackSettings', 'setTrack', 'setShowMath',
         'computeEarnedCertificates', 'updateCertificateHint', 'setMobileTab', 'isMobileViewport',
         'openModal', 'closeModal', 'handleModalKeydown', 'getModalFocusable',
+        'ensureLabPanelVisible', "setMobileTab('lab')", 'placementSkipped',
+        'options.auto', 'auto: true',
         "setAttribute('aria-valuenow'", 'animations.resize', 'data-mobile-tab',
         "setAttribute('role', 'status')", "setAttribute('aria-live', 'polite')",
         'startQuiz(lessonId, options)', 'this.quiz.startQuiz(lesson.quiz, options)'
@@ -75,6 +78,8 @@ test('main.js: spaced repetition, placement, tracks, certificates, modals, mobil
     }
     const reviewCount = (js.match(/reviewSchedule/g) || []).length;
     assert.ok(reviewCount >= 8, 'reviewSchedule should be persisted/loaded/merged/exported (found ' + reviewCount + ' refs)');
+    const skippedCount = (js.match(/placementSkipped/g) || []).length;
+    assert.ok(skippedCount >= 8, 'placementSkipped should be persisted/loaded/merged/exported (found ' + skippedCount + ' refs)');
     assert.ok(js.includes("modal.classList.add('show')") && js.includes("modal.classList.remove('show')"));
     assert.ok(js.includes("e.key === 'Escape'"), 'Escape should close modals');
 });
@@ -90,10 +95,11 @@ test('certificate.html: earned certificates, verification link mode, print, hone
     for (const marker of [
         'styles.css', 'study-tools.js', 'computeEarnedCertificates', 'verifyCertificate', 'certificateCode',
         'learnerName', 'quantumCourseLearnerName', 'quantumCourseCertificateDates', 'window.print()',
-        'quiz_attempts', 'progress_admin_view', 'cohort_pass_rate'
+        'quiz_attempts', 'progress_admin_view', 'cohort_pass_rate', 'escapeHtml'
     ]) {
         assert.ok(html.includes(marker), 'certificate.html missing: ' + marker);
     }
+    assert.ok(!html.includes(".replace(/[<>&]/g, '')"), 'verification banner should use escapeHtml, not strip characters');
     assert.ok(/params\.get\('verify'\)/.test(html), 'verification query mode missing');
     assert.ok(/id="certificateList"/.test(html) && /id="verifyBanner"/.test(html));
 });
@@ -111,4 +117,51 @@ test('README: Phase 4 features and links documented', () => {
     assert.ok(/certificate\.html/i.test(md), 'README should link certificate.html');
     assert.ok(/spaced repetition|Due for Review/i.test(md), 'README should mention spaced repetition');
     assert.ok(/placement diagnostic/i.test(md), 'README should mention the placement diagnostic');
+});
+
+
+test('supabase: cloud progress round-trips reviewSchedule and placementSkipped through the blob', async () => {
+    let row = null;
+    const fakeClient = {
+        auth: {
+            getSession: async () => ({ data: { session: { user: { id: 'u1', email: 'a@b' } } } }),
+            onAuthStateChange() {},
+            signOut: async () => {}
+        },
+        from() {
+            return {
+                select() { return this; },
+                eq() { return this; },
+                limit() { return this; },
+                maybeSingle: async () => ({ data: row, error: null }),
+                upsert: async (r) => { row = r; return { error: null }; },
+                insert: async () => ({ error: null })
+            };
+        }
+    };
+    const ctx = loadScripts(['supabase.js'], {
+        QUANTUM_SUPABASE_CONFIG: { url: 'https://example.supabase.co', anonKey: 'test-key', providers: {} },
+        supabase: { createClient: () => fakeClient }
+    });
+    const auth = ctx.window.quantumAuth;
+    assert.strictEqual(auth.isConfigured(), true);
+    // supabase.js kicks off an initial getSession() on load; let it settle.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.strictEqual(auth.isSignedIn(), true, 'fake session should be active');
+    const blob = {
+        completedLessons: ['a'], scores: { a: 90 }, weakAreas: [], timeSpent: 10, confidenceLevels: { a: 90 },
+        reviewSchedule: { A: { lessonId: 'l1', due: 123, step: 0, lastReviewed: 100 } },
+        placementSkipped: ['b']
+    };
+    await auth.saveProgressToCloud(blob);
+    assert.ok(row && row.blob && row.blob.reviewSchedule && row.blob.reviewSchedule.A,
+        'save must include reviewSchedule in the stored blob');
+    const loaded = await auth.loadProgressFromCloud();
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(loaded.reviewSchedule)), blob.reviewSchedule);
+    assert.deepStrictEqual(Array.from(loaded.placementSkipped), ['b']);
+    // Old rows without the newer blob fields still load gracefully.
+    row = { completed_lessons: [], scores: {}, weak_areas: [], time_spent_seconds: 0, confidence_levels: {}, blob: {} };
+    const old = await auth.loadProgressFromCloud();
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(old.reviewSchedule)), {});
+    assert.deepStrictEqual(Array.from(old.placementSkipped), []);
 });

@@ -219,13 +219,17 @@
                     return null;
                 }
                 if (!res.data) return null;
+                var blob = (res.data.blob && typeof res.data.blob === 'object') ? res.data.blob : {};
                 // Translate back to the shape localStorage uses.
                 return {
                     completedLessons: res.data.completed_lessons || [],
                     scores:           res.data.scores || {},
                     weakAreas:        res.data.weak_areas || [],
                     timeSpent:        res.data.time_spent_seconds || 0,
-                    confidenceLevels: res.data.confidence_levels || {}
+                    confidenceLevels: res.data.confidence_levels || {},
+                    // Phase 4: newer fields live in the verbatim blob envelope.
+                    reviewSchedule: (blob.reviewSchedule && typeof blob.reviewSchedule === 'object') ? blob.reviewSchedule : {},
+                    placementSkipped: Array.isArray(blob.placementSkipped) ? blob.placementSkipped : []
                 };
             } catch (e) {
                 console.warn('loadProgressFromCloud failed', e);

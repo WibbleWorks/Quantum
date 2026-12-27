@@ -28,9 +28,11 @@ function courseStub() {
         recorded: null,
         applied: null,
         completed: [],
+        shownLesson: null,
         recordReviewOutcome(blob) { this.recorded = blob; },
         applyPlacement(levelKey) { this.applied = levelKey; },
         markLessonComplete(id) { this.completed.push(id); },
+        showLesson(id) { this.shownLesson = id; },
         updateStats() {},
         completeCourse() {}
     };
@@ -59,6 +61,7 @@ test('ordering: partial credit is positionsCorrect/n; concept credit is fraction
     assert.strictEqual(qs.conceptStats.C.correct, 0.5);
     assert.strictEqual(qs.conceptStats.C.total, 1);
     assert.ok(Array.isArray(qs.userAnswers[0]));
+    assert.ok(qs.quizContainer.innerHTML.includes('quiz-feedback show'), 'ordering feedback must be visible (show class)');
 });
 
 test('ordering: full order earns 1; _isOrderingCorrect true', () => {
@@ -107,6 +110,7 @@ test('multi-select: Submit disabled with no selection; enabled once >=1 selected
     qs._pendingMultiSelect = [0, 2];
     qs.commitMultiSelect(0);
     assert.strictEqual(qs.score, 1);
+    assert.ok(qs.quizContainer.innerHTML.includes('quiz-feedback show'), 'MS feedback must be visible');
 });
 
 // ---------------------------------------------------------------------------
@@ -211,6 +215,22 @@ test('validator: circuit-construction validates qubits 2..4 and target present',
     }
 });
 
+test('validator: rejects unknown question types and invalid allowedGates', () => {
+    const unknown = {
+        id: 'u1', type: 'mystery-type', question: 'Q?',
+        options: [{ text: 'a', isCorrect: true }, { text: 'b', isCorrect: false }],
+        explanation: 'e', concept: 'C'
+    };
+    const r = validateOne(unknown);
+    assert.ok(r.errors.some(e => /unknown type/.test(e)), 'unknown type must error: ' + JSON.stringify(r.errors));
+    const goodCircuit = {
+        id: 'cc2', type: 'circuit-construction', question: 'Build Bell', qubits: 2, target: 'bell',
+        explanation: 'e', concept: 'C'
+    };
+    const badGates = { ...goodCircuit, allowedGates: ['H', 'RX'] };
+    assert.ok(validateOne(badGates).errors.some(e => /allowedGates/.test(e)), 'RX in allowedGates must error');
+});
+
 test('validator: real curriculum stays 0 errors / 0 warnings', () => {
     const ctx = loadCourse();
     const res = evalJSON(ctx, 'validateCurriculum(COURSE_DATA)');
@@ -241,6 +261,7 @@ test('code-reading: renders escaped code block with radio options and grades via
     assert.strictEqual(qs.score, 1);
     html = qs.quizContainer.innerHTML;
     assert.ok(/role="status"/.test(html) && /aria-live="polite"/.test(html), 'feedback must be a live region');
+    assert.ok(html.includes('quiz-feedback show'), 'code-reading feedback must be visible');
 });
 
 test('circuit-construction: renders builder controls and grades by final statevector', () => {
@@ -269,6 +290,7 @@ test('circuit-construction: renders builder controls and grades by final stateve
     assert.strictEqual(qs.userAnswers[0].correct, true);
     assert.ok(qs.userAnswers[0].fidelity > 0.999);
     assert.ok(/role="status"/.test(qs.quizContainer.innerHTML));
+    assert.ok(qs.quizContainer.innerHTML.includes('quiz-feedback show'), 'circuit feedback must be visible');
 });
 
 // ---------------------------------------------------------------------------
@@ -338,13 +360,13 @@ test('placement mode tallies levelStats, renders recommendation, and calls cours
     assert.ok(/intermediate/i.test(html), 'recommended level should appear in results');
     assert.ok(html.includes('data-action="apply-placement"'));
     assert.ok(!course.completed.length, 'placement must not mark lessons complete before apply');
-    // trigger the apply action via the bound handler
-    const btn = { addEventListener(evt, fn) { this._fn = fn; } };
-    // showResults queries the button from quizContainer; emulate minimal DOM lookup for the click
-    ctx.document.querySelector = () => btn;
-    // Re-run results wiring check directly via the helper method if exposed:
     qs.applyPlacementFromResults('intermediate');
     assert.strictEqual(course.applied, 'intermediate');
+    assert.strictEqual(course.recorded, null, 'placement must not record a lesson review/quiz outcome');
+
+    // "Start from the beginning instead" navigates to the first lesson.
+    qs.skipPlacement();
+    assert.strictEqual(course.shownLesson, 'quantum_mechanics_intro');
 });
 
 test('normal quiz completion notifies course.recordReviewOutcome with weak + mastered concepts', () => {
@@ -421,4 +443,46 @@ test('content: total quiz question count is 293 after adding the Phase 4 items',
         return n;
     })()`);
     assert.strictEqual(total, 293);
+});
+
+
+test('code-reading: keyboard dispatch (_dispatchOptionClick) selects the focused option', () => {
+    const ctx = quizCtx();
+    const qs = freshQuiz(ctx);
+    const q = {
+        id: 'ck', type: 'code-reading', question: 'out?', code: 'print(2)',
+        options: [{ text: '2', isCorrect: true }, { text: '3', isCorrect: false }],
+        explanation: 'prints 2', concept: 'C'
+    };
+    qs.startQuiz({ id: 'q', title: 'Code', passingScore: 70, questions: [q] }, { shuffle: false });
+    const idx = qs.currentQuiz.questions[0].options.findIndex(o => o.isCorrect);
+    qs._dispatchOptionClick(0, idx);
+    assert.strictEqual(qs.score, 1, 'keyboard dispatch must select code-reading options');
+    assert.strictEqual(qs.userAnswers[0], idx);
+});
+
+test('a11y: focus is restored to the equivalent option after re-render', () => {
+    const ctx = quizCtx();
+    const qs = freshQuiz(ctx);
+    const ms = {
+        id: 'm1', type: 'multi-select', question: 'Pick:',
+        options: [{ text: 'A', isCorrect: true }, { text: 'B', isCorrect: false }],
+        explanation: 'A.', concept: 'C'
+    };
+    qs.startQuiz({ id: 'q', title: 'MS', passingScore: 70, questions: [ms] }, { shuffle: false });
+    let focused = 0;
+    const target = { focus() { focused++; } };
+    qs.quizContainer.contains = () => true;
+    qs.quizContainer.querySelector = () => target;
+    ctx.document.activeElement = {
+        getAttribute(name) {
+            if (name === 'data-index') return '0';
+            if (name === 'data-question') return '0';
+            return null;
+        },
+        id: ''
+    };
+    qs._pendingMultiSelect = [0];
+    qs.renderQuestion();
+    assert.strictEqual(focused, 1, 'renderQuestion should restore focus to the option after re-render');
 });

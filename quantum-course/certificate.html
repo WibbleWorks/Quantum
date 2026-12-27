@@ -116,11 +116,11 @@
                 verifyBanner.className = 'cert-verify-banner ' + (ok ? 'valid' : 'invalid');
                 verifyBanner.innerHTML =
                     '<h2>' + (ok ? '✅ Certificate verified' : '❌ Certificate not valid') + '</h2>' +
-                    '<p style="color: var(--text-secondary);">Code: <code>' + String(params.get('verify')).replace(/[<>&]/g, '') + '</code> &middot; ' +
-                    'Name: ' + String(payload.name).replace(/[<>&]/g, '') + ' &middot; ' +
-                    'Scope: ' + String(payload.levelKey).replace(/[<>&]/g, '') + ' &middot; ' +
-                    'Date: ' + String(payload.date).replace(/[<>&]/g, '') + ' &middot; ' +
-                    'Lessons: ' + String(payload.lessonCount) + '</p>';
+                    '<p style="color: var(--text-secondary);">Code: <code>' + escapeHtml(params.get('verify')) + '</code> &middot; ' +
+                    'Name: ' + escapeHtml(payload.name) + ' &middot; ' +
+                    'Scope: ' + escapeHtml(payload.levelKey) + ' &middot; ' +
+                    'Date: ' + escapeHtml(payload.date) + ' &middot; ' +
+                    'Lessons: ' + escapeHtml(payload.lessonCount) + '</p>';
             }
 
             // ---- Name persistence ----
@@ -174,11 +174,12 @@
                     card.className = 'cert-card';
                     var kicker = cert.scope === 'course' ? 'Certificate of Course Completion' : 'Certificate of Level Completion';
                     var title = cert.scope === 'course' ? 'Quantum Computing Mastery — All Levels' : ('Quantum Computing Mastery — ' + cert.title);
+                    title = escapeHtml(title);
                     card.innerHTML =
                         '<div class="cert-kicker">' + kicker + '</div>' +
                         '<h3>' + title + '</h3>' +
                         '<div class="cert-recipient">' + escapeHtml(displayName) + '</div>' +
-                        '<p>Completed ' + cert.lessonCount + ' lessons in this ' + (cert.scope === 'course' ? 'course' : 'level') + ' &middot; Issued ' + date + '</p>' +
+                        '<p>Completed ' + cert.lessonCount + ' lessons in this ' + (cert.scope === 'course' ? 'course' : 'level') + ' &middot; Issued ' + escapeHtml(date) + '</p>' +
                         '<p class="cert-code">' + code + '</p>' +
                         '<div class="cert-links">' +
                             '<a class="cert-btn secondary" href="certificate.html?' + verifyParams + '">Verify this certificate</a>' +

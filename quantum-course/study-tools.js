@@ -268,15 +268,20 @@
 
     function recommendPlacement(levelStats) {
         var scores = {};
+        // Walk levels in order. The first level that is unassessed (e.g. timer
+        // expired before reaching it) or below 60% is the recommendation. Only
+        // when all five levels were assessed at >= 60% do we recommend phd.
         var recommended = null;
         var any = false;
         LEVEL_ORDER.forEach(function (levelKey) {
             var s = levelStats && levelStats[levelKey];
-            if (!s || !s.total) return;
-            any = true;
-            var pct = Math.round((s.correct / s.total) * 100);
-            scores[levelKey] = pct;
-            if (recommended === null && pct < 60) recommended = levelKey;
+            if (s && s.total) {
+                any = true;
+                scores[levelKey] = Math.round((s.correct / s.total) * 100);
+                if (recommended === null && scores[levelKey] < 60) recommended = levelKey;
+            } else if (recommended === null) {
+                recommended = levelKey;
+            }
         });
         if (!any) return { recommendedLevel: 'beginner', scores: scores };
         return { recommendedLevel: recommended || 'phd', scores: scores };
@@ -286,6 +291,12 @@
     function computeEarnedCertificates(progress, courseData) {
         var completed = {};
         ((progress && progress.completedLessons) || []).forEach(function (id) { completed[id] = true; });
+        // Lessons skipped via the placement diagnostic are marked complete so
+        // they unlock later levels, but they are NOT quiz-passed and must not
+        // earn a certificate. Exclude them from certificate credit.
+        var skipped = {};
+        ((progress && progress.placementSkipped) || []).forEach(function (id) { skipped[id] = true; });
+        function credited(id) { return !!completed[id] && !skipped[id]; }
         var out = [];
         var totalLessons = 0;
         var allDone = true;
@@ -295,7 +306,7 @@
             var ids = Object.keys(level.lessons);
             if (!ids.length) return;
             totalLessons += ids.length;
-            var done = ids.filter(function (id) { return completed[id]; }).length;
+            var done = ids.filter(credited).length;
             if (done !== ids.length) allDone = false;
             if (done === ids.length) {
                 out.push({
@@ -347,9 +358,14 @@
         if (!QS || typeof QS.circuitFidelity !== 'function') {
             return { correct: false, fidelity: 0 };
         }
-        var f = QS.circuitFidelity(qubits, gates, targetName);
-        if (f === null) return { correct: false, fidelity: null };
-        return { correct: f >= 0.999, fidelity: f };
+        try {
+            var f = QS.circuitFidelity(qubits, gates, targetName);
+            if (f === null) return { correct: false, fidelity: null };
+            return { correct: f >= 0.999, fidelity: f };
+        } catch (e) {
+            // Invalid gate names/types must fail the check, never crash the quiz.
+            return { correct: false, fidelity: 0, error: String(e && e.message || e) };
+        }
     }
 
     global.StudyTools = {

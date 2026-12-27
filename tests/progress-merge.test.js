@@ -94,3 +94,11 @@ test('merge: missing reviewSchedule defaults to empty object; tie keeps earlier 
     const tie = mergeIn(ctx, local, cloud);
     assert.strictEqual(tie.reviewSchedule.A.due, 1000, 'earlier due wins on lastReviewed tie');
 });
+
+test('merge: placementSkipped unions across devices', () => {
+    const ctx = ctxWithMerge();
+    const local = { ...blob(['a']), placementSkipped: ['a'] };
+    const cloud = { ...blob([]), placementSkipped: ['b', 'a'] };
+    const merged = mergeIn(ctx, local, cloud);
+    assert.deepStrictEqual(merged.placementSkipped.slice().sort(), ['a', 'b']);
+});

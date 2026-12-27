@@ -37,6 +37,13 @@
             confidence[k] = Math.max(confidence[k] || 0, c.confidenceLevels[k] || 0);
         });
 
+        // placementSkipped: lessons marked complete by the placement
+        // diagnostic (unlocked for prerequisites but not quiz-passed, so they
+        // do not earn certificates). Union across devices.
+        var skipped = {};
+        (l.placementSkipped || []).forEach(function (id) { skipped[id] = true; });
+        (c.placementSkipped || []).forEach(function (id) { skipped[id] = true; });
+
         // reviewSchedule: concept-keyed object. Union concepts; when both
         // sides have an entry, keep the one reviewed most recently (tie:
         // the earlier due date is the more urgent one).
@@ -64,7 +71,8 @@
             weakAreas: Object.keys(weak).map(function (k) { return weak[k]; }),
             timeSpent: Math.max(l.timeSpent || 0, c.timeSpent || 0),
             confidenceLevels: confidence,
-            reviewSchedule: mergeReviewSchedule(l.reviewSchedule, c.reviewSchedule)
+            reviewSchedule: mergeReviewSchedule(l.reviewSchedule, c.reviewSchedule),
+            placementSkipped: Object.keys(skipped)
         };
     }
 
@@ -112,10 +120,13 @@
             if (prev) storage.setItem('quantumCourseProgress_backup', prev);
         } catch (e) { /* backup is best-effort */ }
         var cleared = {
-            completedLessons: [], scores: {}, weakAreas: [], timeSpent: 0, confidenceLevels: {}, reviewSchedule: {}
+            completedLessons: [], scores: {}, weakAreas: [], timeSpent: 0,
+            confidenceLevels: {}, reviewSchedule: {}, placementSkipped: []
         };
         try {
             storage.setItem('quantumCourseProgress', JSON.stringify(cleared));
+            // Certificate issue dates reference old completions; reset them too.
+            storage.setItem('quantumCourseCertificateDates', '{}');
         } catch (e) { /* local write best-effort */ }
         if (typeof opts.onCleared === 'function') opts.onCleared(cleared);
 
