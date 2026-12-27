@@ -56,3 +56,17 @@ test('M1 Fault Tolerance & Magic States (L27): structure, content, calculator he
     assert.strictEqual(budget.attempts, 1250000);
     assert.ok(budget.factorySecondsAt1PerMicrosecond > 0);
 });
+
+test('M2 PQC & Migration Playbook (L28): structure, content, scenario quiz', () => {
+    const ctx = loadCourse();
+    const l = assertLessonBasics(lessonData(ctx, 'pqc_migration'), {
+        id: 'pqc_migration', number: 28, prereq: ['shors_algorithm']
+    });
+    for (const term of ['Harvest-Now-Decrypt-Later', 'Mosca', 'FIPS 203', 'FIPS 204', 'FIPS 205', 'HQC',
+        'CNSA 2.0', 'EO 14412', 'OMB M-26-15', '2030', '2031', '2035', 'Anthropic', 'Lean 4',
+        'Cloudflare', 'cryptographic agility']) {
+        assert.ok(l.content.includes(term), 'M2 missing term: ' + term);
+    }
+    assert.ok(l.questions.some(q => /medical records|records|your org/i.test(q.question)),
+        'M2 should include at least one scenario-based question');
+});

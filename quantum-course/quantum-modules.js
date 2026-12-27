@@ -294,4 +294,264 @@
         }
     };
 
+    // =====================================================================
+    // LESSON 28 — M2: PQC & Migration Playbook (Expert)
+    // =====================================================================
+    COURSE_DATA.levels.expert.lessons.pqc_migration = {
+        id: "pqc_migration",
+        title: "Post-Quantum Cryptography & the Migration Playbook",
+        subtitle: "HNDL, Mosca's theorem, FIPS 203/204/205, deadlines, and a concrete migration plan",
+        level: "expert",
+        number: 28,
+        estimatedTime: 80,
+        difficulty: 4,
+        prerequisites: ["shors_algorithm"],
+        unlocked: false,
+        lastReviewed: "2026-12",
+        sources: [
+            "NIST FIPS 203 (ML-KEM), FIPS 204 (ML-DSA), FIPS 205 (SLH-DSA) (Aug 2024)",
+            "NIST IR 8547, Transition to Post-Quantum Cryptography Standards (Oct 2026)",
+            "Executive Order 14412 + OMB Memorandum M-26-15 (June 2026)",
+            "NSA CNSA 2.0 requirements",
+            "Anthropic theoretical cryptanalysis papers + NIST / NSA / CISA / ONCD December 2026 statements"
+        ],
+
+        content: `
+            <div class="lesson-section">
+                <h3>🔑 What you'll build in this lesson</h3>
+                <p>You will build a <strong>migration decision</strong>: apply Mosca's theorem to a concrete data-lifetime scenario, map the relevant standards (FIPS 203/204/205, HQC, CNSA 2.0) to the right use cases, read the 2026 deadline landscape (EO 14412 / OMB M-26-15, NIST IR 8547, UK NCSC), and walk through a step-by-step migration playbook. This is the workforce-relevant sequel to Shor's algorithm (L12) and connects directly to the fault-tolerance estimates in L27: the reason migration cannot wait for a quantum computer to exist is <strong>Harvest-Now-Decrypt-Later</strong>.</p>
+            </div>
+
+            <div class="lesson-section">
+                <h3>📦 Threat model: Harvest-Now-Decrypt-Later and Mosca's theorem</h3>
+                <p><strong>Harvest-Now-Decrypt-Later (HNDL)</strong> is the name for the threat: an adversary records encrypted traffic or stolen ciphertext today and stores it until a cryptographically relevant quantum computer (CRQC) can run Shor's algorithm against RSA or elliptic-curve keys. Data with a long confidentiality lifetime is already at risk even if the machine is a decade away.</p>
+                <p><strong>Mosca's theorem</strong> makes the timing precise. Let X = how long data must stay confidential, Y = how long migration of the protecting system will take, and Z = how long until a CRQC is credible. If <strong>X + Y &gt; Z</strong>, you already have a problem. Signatures are a different risk profile: they are not broken retroactively by harvesting, but forged signatures on firmware or certificates can break trust the moment a CRQC exists — and migrating PKI and signing infrastructure is slow, so signatures must be planned just as early.</p>
+                <p><strong>Symmetric cryptography is largely fine:</strong> Grover's algorithm gives a quadratic speed-up against AES and SHA-2, not an exponential break, so AES-256 (and SHA-384/SHA-512 where collision resistance matters) remains appropriate. The emergency is in public-key key establishment and signatures.</p>
+            </div>
+
+            <div class="lesson-section">
+                <h3>📜 Standards and deadlines (as of Dec 2026)</h3>
+                <ul>
+                    <li><strong>FIPS 203 — ML-KEM</strong> (formerly CRYSTALS-Kyber): module-lattice key encapsulation mechanism for key establishment.</li>
+                    <li><strong>FIPS 204 — ML-DSA</strong> (formerly CRYSTALS-Dilithium): module-lattice digital signatures.</li>
+                    <li><strong>FIPS 205 — SLH-DSA</strong> (formerly SPHINCS+): stateless hash-based signatures, based on different assumptions than lattices.</li>
+                    <li><strong>HQC</strong> (2025) selected as a backup KEM with code-based assumptions, giving diversity if lattice assumptions weaken.</li>
+                    <li><strong>CNSA 2.0</strong>: NSA's requirements for national security systems, requiring specific PQC algorithms and timelines, including ML-KEM-1024 and ML-DSA-87, SLH-DSA and stateful hash-based signatures for firmware, with symmetric keys at 256 bits.</li>
+                    <li><strong>NIST IR 8547</strong> (Oct 2026): quantum-vulnerable algorithms deprecated after <strong>2030</strong> and disallowed after <strong>2035</strong>.</li>
+                    <li><strong>US federal (EO 14412 + OMB M-26-15, June 2026):</strong> high-value systems must support PQC key establishment by <strong>Dec 31, 2030</strong> and PQC digital signatures by <strong>Dec 31, 2031</strong>, with TLS 1.3 required by <strong>Jan 2, 2030</strong>.</li>
+                    <li><strong>UK NCSC:</strong> highest-priority migration actions by <strong>Jan 1, 2031</strong>. <strong>Singapore CII:</strong> end-2031.</li>
+                </ul>
+                <p>Treat these as compliance floorboards, not finish lines: long-lived confidentiality data needs protection sooner.</p>
+            </div>
+
+            <div class="lesson-section">
+                <h3>🧮 Worked example: Let's compute a Mosca deadline</h3>
+                <p>A hospital stores encrypted patient records for <strong>X = 15 years</strong>. Its records and imaging systems will take <strong>Y = 4 years</strong> to migrate to PQC. Current assessments put a CRQC at roughly <strong>Z = 10 years</strong> from today (around 2036).</p>
+                <ul>
+                    <li>X + Y = 15 + 4 = <strong>19 years</strong>, versus Z = <strong>10 years</strong> → 19 &gt; 10, so the condition is already violated.</li>
+                    <li>Latest safe start for <em>new</em> data if migration took 4 years: Z − Y = 10 − 4 = <strong>6 years from now (2032)</strong> — but anything encrypted before migration finishes remains harvestable.</li>
+                    <li>With Z = 10, records encrypted today remain sensitive until 2041, but a CRQC may arrive around 2036 — roughly <strong>5 years of exposure</strong> if nothing changes.</li>
+                    <li>Therefore the right action is not to schedule migration for 2032; it is to begin <strong>now</strong>, prioritize the long-lived record systems, and deploy hybrid PQC for new sessions immediately so freshly collected data is protected as early as possible.</li>
+                </ul>
+            </div>
+
+            <div class="lesson-section">
+                <h3>⚡ December 2026 case study: how timelines move</h3>
+                <p>On <strong>Nov 30, 2026</strong>, Anthropic published four theoretical papers in which its Claude models discovered new quantum-attack techniques on structured lattices relevant to ML-KEM and ML-DSA parameter sizes; the arguments were machine-verified in <strong>Lean 4</strong>. A panel of <strong>21 cryptographers</strong> reviewed them and found <strong>no practical break</strong> — the attacks remain theoretical and would require enormous quantum resources — but the policy response was immediate:</p>
+                <ul>
+                    <li><strong>NIST (Dec 3)</strong> said it remained confident in the standards while preparing a more aggressive deprecation timeline.</li>
+                    <li><strong>NSA, CISA and ONCD (Dec 2)</strong> issued a joint advisory urging accelerated migration.</li>
+                    <li><strong>Cloudflare</strong> pulled its fully post-quantum target forward from 2029 to <strong>end-2027</strong>; <strong>Anthropic and OpenAI</strong> announced migration of their own systems by H1 2027.</li>
+                </ul>
+                <p>The takeaway is not that deployed cryptography is broken today — independent assessments said there is no immediate widespread threat. It is that the era of treating quantum risk as a decade-out issue is over: timelines can move, and <strong>cryptographic agility</strong> is what lets an organization respond quickly.</p>
+            </div>
+
+            <div class="lesson-section">
+                <h3>🛠️ The PQC migration playbook</h3>
+                <ol>
+                    <li><strong>Inventory:</strong> build a cryptographic bill of materials (CBOM) — where RSA/ECC/DH is used, which versions, protocols, certificates, and firmware.</li>
+                    <li><strong>Prioritize:</strong> rank by data lifetime and HNDL exposure (long-lived confidentiality first), plus high-value signing and critical availability.</li>
+                    <li><strong>Design for cryptographic agility:</strong> abstract algorithms behind configuration so swapping algorithms is a deployable change, not a rewrite.</li>
+                    <li><strong>Deploy hybrid modes first:</strong> combine ML-KEM with X25519/ECDH and hybrid signatures so you stay safe if either algorithm is later weakened.</li>
+                    <li><strong>Plan certificates and PKI:</strong> bigger keys and signatures change TLS chains, code signing, and device certificates — test early.</li>
+                    <li><strong>Handle firmware and roots of trust:</strong> embedded devices and HSMs are hardest to update; budget hardware refresh cycles now.</li>
+                    <li><strong>Test interoperability and performance:</strong> pilots, cross-vendor tests, protocol limits (record sizes, handshake latency).</li>
+                    <li><strong>Monitor and refresh:</strong> track standards changes and cryptanalysis; re-run the inventory as systems change.</li>
+                </ol>
+            </div>
+
+            <div class="lesson-section">
+                <h3>⛔ Common misconception: \"PQC is the same thing as QKD\"</h3>
+                <p>No. Post-quantum cryptography is classical software cryptography designed to resist quantum attacks, and it runs today on existing networks and hardware. QKD (quantum key distribution) needs dedicated quantum links and is complementary, not a replacement. Two related misconceptions: \"Shor breaks AES too\" — wrong, AES is only quadratically weakened by Grover, so AES-256 stays secure; and \"we can wait until a CRQC exists\" — wrong, because HNDL means the harvest has already begun and migration takes years.</p>
+            </div>
+
+            <div class="lesson-section">
+                <h3>🚀 Why this matters</h3>
+                <p>PQC migration is one of the largest and most job-rich infrastructure projects of the decade: every bank, hospital, government agency and cloud provider must inventory its cryptography and migrate on deadlines that are now codified in law and standards. Understanding Mosca's theorem, the FIPS algorithms, and the playbook is directly useful in security engineering, compliance, product management, and public policy — and it is the practical answer to the question Shor's algorithm raises in L12.</p>
+            </div>
+        `,
+
+        concepts: [
+            "Harvest-Now-Decrypt-Later",
+            "Mosca's Theorem",
+            "FIPS 203/204/205",
+            "CNSA 2.0",
+            "PQC Migration Playbook",
+            "Cryptographic Agility",
+            "AI-Assisted Cryptanalysis"
+        ],
+
+        quiz: {
+            id: "pqc_migration_quiz",
+            title: "Post-Quantum Cryptography & Migration Quiz",
+            passingScore: 85,
+            timeLimit: 480,
+            questions: [
+                {
+                    id: "q1",
+                    type: "multiple-choice",
+                    question: "Your org stores encrypted medical records for 10 years and estimates migration will take several years. What should you do FIRST?",
+                    options: [
+                        { text: "Build a cryptographic inventory, prioritize long-lived confidentiality data, and begin hybrid PQC migration now", isCorrect: true },
+                        { text: "Wait until a cryptographically relevant quantum computer is demonstrated, then begin", isCorrect: false },
+                        { text: "Replace AES-256 with a post-quantum symmetric cipher immediately", isCorrect: false },
+                        { text: "Switch to QKD infrastructure first and treat PQC as a later phase", isCorrect: false }
+                    ],
+                    explanation: "Long-lived data is already exposed to Harvest-Now-Decrypt-Later, and migration takes years. Inventory first, prioritize long-lived confidentiality systems, and start hybrid PQC now. AES-256 is fine (Grover gives only a quadratic speed-up), and QKD is complementary rather than a substitute.",
+                    difficulty: 3,
+                    concept: "PQC Migration Playbook"
+                },
+                {
+                    id: "q2",
+                    type: "multiple-choice",
+                    question: "What does 'Harvest-Now-Decrypt-Later' mean?",
+                    options: [
+                        { text: "An adversary captures encrypted data now and stores it to decrypt once a cryptographically relevant quantum computer exists", isCorrect: true },
+                        { text: "An attacker steals a quantum computer to decrypt current traffic in real time", isCorrect: false },
+                        { text: "Organizations delay encrypting old backups until quantum computers arrive", isCorrect: false },
+                        { text: "A quantum computer breaks symmetric encryption faster than classical computers", isCorrect: false }
+                    ],
+                    explanation: "HNDL is the core reason migration begins before any quantum computer can break RSA/ECC: ciphertext captured today can be stored until Shor's algorithm becomes practical. Long-lived confidential data is already at risk.",
+                    difficulty: 2,
+                    concept: "Harvest-Now-Decrypt-Later"
+                },
+                {
+                    id: "q3",
+                    type: "multiple-choice",
+                    question: "In Mosca's theorem, with X = data confidentiality lifetime, Y = migration time and Z = time until a CRQC, when are you already at risk?",
+                    options: [
+                        { text: "When X + Y > Z", isCorrect: true },
+                        { text: "When X + Y < Z only", isCorrect: false },
+                        { text: "When X > Z only, regardless of migration time", isCorrect: false },
+                        { text: "When Y > X, regardless of quantum timeline", isCorrect: false }
+                    ],
+                    explanation: "Mosca's inequality is X + Y > Z: if data must stay secret longer than the time until a CRQC minus migration time allows, migration is already late. Example: X = 15, Y = 4, Z = 10 gives 19 > 10.",
+                    difficulty: 3,
+                    concept: "Mosca's Theorem"
+                },
+                {
+                    id: "q4",
+                    type: "multiple-choice",
+                    question: "Which mapping of NIST post-quantum standards to algorithms is correct?",
+                    options: [
+                        { text: "FIPS 203 = ML-KEM (key encapsulation), FIPS 204 = ML-DSA (signatures), FIPS 205 = SLH-DSA (hash-based signatures)", isCorrect: true },
+                        { text: "FIPS 203 = ML-DSA, FIPS 204 = ML-KEM, FIPS 205 = HQC", isCorrect: false },
+                        { text: "FIPS 203 = RSA-PQC, FIPS 204 = Kyber, FIPS 205 = Dilithium", isCorrect: false },
+                        { text: "FIPS 203 = SLH-DSA, FIPS 204 = ML-KEM, FIPS 205 = ML-DSA", isCorrect: false }
+                    ],
+                    explanation: "FIPS 203 is ML-KEM (formerly CRYSTALS-Kyber), FIPS 204 is ML-DSA (formerly CRYSTALS-Dilithium), FIPS 205 is SLH-DSA (formerly SPHINCS+). HQC was selected in 2025 as a backup KEM, not a FIPS standard.",
+                    difficulty: 3,
+                    concept: "FIPS 203/204/205"
+                },
+                {
+                    id: "q5",
+                    type: "multiple-choice",
+                    question: "What does NIST IR 8547 (Oct 2026) say about quantum-vulnerable algorithms?",
+                    options: [
+                        { text: "They are deprecated after 2030 and disallowed after 2035", isCorrect: true },
+                        { text: "They remain acceptable indefinitely for non-federal users", isCorrect: false },
+                        { text: "They are disallowed immediately, starting 2026", isCorrect: false },
+                        { text: "They are deprecated after 2035 and disallowed after 2040", isCorrect: false }
+                    ],
+                    explanation: "NIST IR 8547 sets a deprecation date after 2030 and disallowance after 2035 for quantum-vulnerable algorithms. Federal high-value systems have earlier operational deadlines under EO 14412 and OMB M-26-15.",
+                    difficulty: 3,
+                    concept: "FIPS 203/204/205"
+                },
+                {
+                    id: "q6",
+                    type: "multiple-choice",
+                    question: "Under EO 14412 and OMB M-26-15, what are the US federal deadlines for high-value systems?",
+                    options: [
+                        { text: "PQC key establishment by Dec 31, 2030; PQC signatures by Dec 31, 2031; TLS 1.3 by Jan 2, 2030", isCorrect: true },
+                        { text: "All PQC requirements by Dec 31, 2026; TLS 1.3 by 2027", isCorrect: false },
+                        { text: "PQC key establishment by 2035; signatures by 2040", isCorrect: false },
+                        { text: "Signatures by 2030; key establishment by 2031; TLS 1.3 by 2035", isCorrect: false }
+                    ],
+                    explanation: "EO 14412 + OMB M-26-15 (June 2026) require PQC key establishment by Dec 31 2030, PQC signatures by Dec 31 2031, and TLS 1.3 by Jan 2 2030 for federal high-value systems. UK NCSC's deadline for highest-priority actions is Jan 1 2031.",
+                    difficulty: 3,
+                    concept: "PQC Migration Playbook"
+                },
+                {
+                    id: "q7",
+                    type: "multiple-choice",
+                    question: "What is CNSA 2.0?",
+                    options: [
+                        { text: "NSA's set of post-quantum algorithm requirements and timelines for national security systems", isCorrect: true },
+                        { text: "A NIST standard for quantum key distribution over fibre", isCorrect: false },
+                        { text: "A European Union cryptographic agility framework", isCorrect: false },
+                        { text: "A cloud provider's post-quantum TLS configuration guide", isCorrect: false }
+                    ],
+                    explanation: "CNSA 2.0 is the NSA's Commercial National Security Algorithm Suite 2.0 for national security systems, specifying approved PQC algorithms (including ML-KEM-1024, ML-DSA-87, SLH-DSA and stateful hash-based signatures) and transition timelines.",
+                    difficulty: 3,
+                    concept: "CNSA 2.0"
+                },
+                {
+                    id: "q8",
+                    type: "multiple-choice",
+                    question: "What is the accurate summary of the December 2026 AI-assisted cryptanalysis episode?",
+                    options: [
+                        { text: "Claude's theoretical lattice attacks were verified in Lean 4, a 21-cryptographer panel found no practical break, yet NIST promised a more aggressive timeline and Cloudflare moved its target to end-2027", isCorrect: true },
+                        { text: "A working quantum computer broke ML-KEM in practice, forcing immediate withdrawal of FIPS 203", isCorrect: false },
+                        { text: "The papers were rejected as incorrect and had no policy impact", isCorrect: false },
+                        { text: "Anthropic announced that RSA-2048 had been factored on classical hardware", isCorrect: false }
+                    ],
+                    explanation: "The Nov 30, 2026 papers described theoretical quantum attacks on structured lattices discovered by Claude and machine-verified in Lean 4. A 21-cryptographer panel found no practical break and enormous resource requirements, but NIST (Dec 3) pledged a more aggressive deprecation timeline, NSA/CISA/ONCD (Dec 2) urged acceleration, and Cloudflare pulled its fully-PQ target to end-2027. There was no immediate widespread threat — but timelines can move.",
+                    difficulty: 4,
+                    concept: "AI-Assisted Cryptanalysis"
+                },
+                {
+                    id: "q9",
+                    type: "ordering",
+                    question: "Order the steps of the PQC migration playbook from first to last:",
+                    options: [
+                        { text: "Build a cryptographic inventory (CBOM)", order: 0 },
+                        { text: "Prioritize long-lived data and high-value signing systems", order: 1 },
+                        { text: "Design for cryptographic agility", order: 2 },
+                        { text: "Deploy hybrid PQC modes in pilots", order: 3 },
+                        { text: "Migrate certificates, PKI, firmware and roots of trust", order: 4 },
+                        { text: "Monitor standards and re-run inventory", order: 5 }
+                    ],
+                    explanation: "Inventory → prioritize by lifetime/risk → design agility → pilot hybrid deployment → migrate PKI/certificates/firmware and roots of trust → monitor and refresh. Starting with certificates without an inventory often breaks systems or misses the highest-risk data.",
+                    difficulty: 3,
+                    concept: "PQC Migration Playbook"
+                },
+                {
+                    id: "q10",
+                    type: "multi-select",
+                    question: "Select all TRUE statements about cryptographic agility and hybrid PQC deployment (select all that apply):",
+                    options: [
+                        { text: "Cryptographic agility means algorithms are abstracted behind configuration so they can be swapped without rewriting systems", isCorrect: true },
+                        { text: "A hybrid mode combines ML-KEM with a classical algorithm such as X25519 so the connection remains safe if either later weakens", isCorrect: true },
+                        { text: "AES-256 remains appropriate under Grover because the speed-up is quadratic, not exponential", isCorrect: true },
+                        { text: "Firmware and hardware roots of trust are typically the easiest components to update quickly", isCorrect: false },
+                        { text: "Post-quantum cryptography requires a working quantum computer to run", isCorrect: false }
+                    ],
+                    explanation: "Agility, hybrid modes and AES-256's continued suitability are all true. Firmware/roots of trust are the hardest to update (they need long lead time and hardware refresh), and PQC runs on classical hardware today.",
+                    difficulty: 3,
+                    concept: "Cryptographic Agility"
+                }
+            ]
+        }
+    };
+
 })();
