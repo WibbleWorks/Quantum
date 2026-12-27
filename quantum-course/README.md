@@ -132,6 +132,9 @@ The course is organized into **5 progressive levels**:
 17. Hands-on Amazon Braket *(Lab Track)*
 21. Quantum Fourier Transform
 22. Quantum Phase Estimation
+27. Fault Tolerance & Magic States *(new, Dec 2026)*
+28. Post-Quantum Cryptography & the Migration Playbook *(new, Dec 2026)*
+29. Reading Quantum Claims Critically *(new, Dec 2026)*
 
 ### 🎓 Level 5: Research Frontiers (PhD)
 **Prerequisites**: Level 4 completion
@@ -143,7 +146,7 @@ The course is organized into **5 progressive levels**:
 25. Adiabatic Quantum Computing & QAOA
 26. Advanced Quantum Machine Learning
 
-**26 lessons, 260 quiz questions** (multiple-choice, multi-select and ordering), 5 levels + the hands-on Lab Track. Lesson numbers are non-linear across levels by design (Lab Track and GenAI lessons are interleaved in the data files); run `npm test` at the repo root to verify the curriculum invariants.
+**29 lessons, 290 quiz questions** (multiple-choice, multi-select and ordering), 5 levels + the hands-on Lab Track. Lesson numbers are non-linear across levels by design (Lab Track and GenAI lessons are interleaved in the data files); run `npm test` at the repo root to verify the curriculum invariants.
 
 ### 🏁 Capstone Project Track (Assessment)
 A project-based assessment track alongside the lessons, not a numbered lesson:
@@ -231,7 +234,7 @@ confidence = max(0, min(100, confidence))
 ### Adding New Lessons
 To add a new lesson to the course:
 
-1. **Edit course-data.js** (for Level 1/2 content), **genai-extensions.js** (for GenAI/Impact content), or **practical-examples.js** (for hands-on library lessons):
+1. **Edit course-data.js** (for Level 1/2 content), **quantum-modules.js** (for the Phase 3 expert modules L27-L29), **genai-extensions.js** (for GenAI/Impact content), or **practical-examples.js** (for hands-on library lessons):
 
 ```javascript
 // Add to the appropriate level
@@ -428,7 +431,7 @@ Planned features for future versions:
 6. **VR/AR**: Virtual reality quantum visualizations
 7. **Instructor cohort UI**: an auth-gated admin page on top of the existing cohort view/function
 
-*Already shipped: 26 lessons with 260 quiz questions, ~100 code examples (Qiskit, Cirq, PennyLane, TFQ, Braket — refreshed against Dec-2026 releases: Qiskit 2.6, Cirq 1.8, PennyLane 0.45, Braket SDK 1.129; TFQ kept as a legacy notice), real Bloch/double-slit/circuit simulations, a simulated interactive lab, export/import, optional cloud sync, Lighthouse-100 accessibility pass.*
+*Already shipped: 29 lessons with 290 quiz questions, the Capstone Tier 1 assessment track, ~100 code examples (Qiskit, Cirq, PennyLane, TFQ, Braket — refreshed against Dec-2026 releases: Qiskit 2.6, Cirq 1.8, PennyLane 0.45, Braket SDK 1.129; TFQ kept as a legacy notice), real Bloch/double-slit/circuit simulations, a simulated interactive lab, export/import, optional cloud sync, Lighthouse-100 accessibility pass.*
 
 ## 📞 Support
 

@@ -1,7 +1,7 @@
 # Authoring Guide — Adding & Editing Lessons
 
 **Date:** 2026-07-26
-**Scope:** The bars a new lesson must clear before it ships. Read this before editing `course-data.js`, `core-curriculum.js`, `phase3-curriculum.js`, `genai-extensions.js`, or `practical-examples.js`.
+**Scope:** The bars a new lesson must clear before it ships. Read this before editing `course-data.js`, `core-curriculum.js`, `phase3-curriculum.js`, `quantum-modules.js`, `genai-extensions.js`, or `practical-examples.js`.
 
 This guide exists because the original course shipped with thin stubs (1-2 question quizzes, joke distractors, fabricated acronyms, duplicate lesson numbers) that the `validateCurriculum()` guard now catches mechanically — but the guard only enforces the *floor*. The bars below are the *quality* standard that keeps the curriculum honest.
 
@@ -14,13 +14,14 @@ This guide exists because the original course shipped with thin stubs (1-2 quest
 | `course-data.js` | L1-L4 | Beginner + Intermediate foundation (the source of truth for `COURSE_DATA`) |
 | `core-curriculum.js` | L5-L8 | Tier 1 core curriculum (Phase 1). Also defines `validateCurriculum()`. |
 | `phase3-curriculum.js` | L11, L12, L21-L26 | Tier 1 overflow + Tier 2 PhD core (Phase 3) |
+| `quantum-modules.js` | L27-L29 | Phase 3 (2026-12) new modules: Fault Tolerance & Magic States, PQC & Migration Playbook, Reading Quantum Claims Critically. Also defines the M1 magic-state budget calculator (`window.computeMagicBudget`, `window.runMagicBudget`). |
 | `genai-extensions.js` | L13, L14, L18, L19 | GenAI + Impact modules (mutates `COURSE_DATA` at load) |
 | `practical-examples.js` | L9, L10, L15, L16, L17, L20 | Hands-on framework lessons (mutates `COURSE_DATA` at load) |
 
 **Load order** (must match `index.html`):
 ```
 course-data.js -> core-curriculum.js -> phase3-curriculum.js
-              -> genai-extensions.js -> practical-examples.js -> main.js
+              -> quantum-modules.js -> genai-extensions.js -> practical-examples.js -> main.js
 ```
 `main.js` calls `window.validateCurriculum(COURSE_DATA)` at the end of `init()` once everyone has registered, so any violation is logged to the console on every page load.
 
@@ -29,7 +30,7 @@ course-data.js -> core-curriculum.js -> phase3-curriculum.js
 A lesson body can be stored in one of two ways:
 
 - **Inline `content: \`<HTML>\``** — the body lives in the data file as a JS template literal. Use for lessons that need template interpolations (`${LIBRARY_GUIDES.x.example}`, `${createCodeBlock(...)}`, `${quantumLab.createInteractiveLab()}`), since those need JS evaluation at load time. **The practical-examples lessons (L9, L10, L15-L17, L20) MUST stay inline** because their bodies interpolate `LIBRARY_GUIDES`, `CLOUD_GUIDES`, `createCodeBlock`, and `createInteractiveLab`.
-- **External `contentUrl: 'lessons/<lesson_id>.html'`** — the body lives in a separate HTML partial under `lessons/`. Loaded by `fetch()` at view time, cached on the `course.lessonContentCache` map. Use for lessons whose body is pure static HTML — currently L1-L4, L13, L14, L18, L19. The core-curriculum and phase3 lessons (L5-L8, L11, L12, L21-L26) use `\` line-continuations and/or `[...].join('')` arrays-of-strings for historical nested-quote-avoidance reasons; they COULD be split but the syntactic indirection makes extraction more invasive, so they remain inline for now.
+- **External `contentUrl: 'lessons/<lesson_id>.html'`** — the body lives in a separate HTML partial under `lessons/`. Loaded by `fetch()` at view time, cached on the `course.lessonContentCache` map. Use for lessons whose body is pure static HTML — currently L1-L4, L13, L14, L18, L19. The core-curriculum, phase3 and quantum-modules lessons (L5-L8, L11, L12, L21-L29) use `\` line-continuations and/or `[...].join('')` arrays-of-strings for historical nested-quote-avoidance reasons; they COULD be split but the syntactic indirection makes extraction more invasive, so they remain inline for now.
 
 Rules:
 - **Inline `content` wins** — if both are present, `content` is used and `contentUrl` is ignored.
@@ -202,7 +203,7 @@ If you need a question type beyond `multiple-choice` / `multi-select` / `orderin
 
 ## 8. Where to put what
 
-- **Curriculum content** (lesson bodies, quizzes, concepts): the 5 data files in `quantum-course/`
+- **Curriculum content** (lesson bodies, quizzes, concepts): the 6 data files in `quantum-course/`
 - **Runtime behaviour** (quiz render, animation, navigation): `quiz-system.js`, `quantum-animations.js`, `main.js`
 - **Validator**: `core-curriculum.js` (`window.validateCurriculum`)
 - **Docs** (this file, the critical review, the roadmap): `docs/`
