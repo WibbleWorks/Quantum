@@ -17,6 +17,8 @@ test('L10 Cirq: seeded simulator, honest Google access, no fabricated Engine exa
     assert.ok(!html.includes('cirq.google import Engine'));
     assert.ok(!html.includes('rainbow'));
     assert.ok(!html.includes('Being rebuilt'), 'rebuild banner should be removed');
+    assert.ok(!html.includes('cirq.barrier'), 'cirq.barrier does not exist; Grover block must run');
+    assert.ok(html.includes('Grover results'), 'Grover exercise should remain');
     const meta = evalJSON(ctx, `(function(){ var l = COURSE_DATA.levels.advanced.lessons.practical_cirq; return { lastReviewed: l.lastReviewed, sources: l.sources }; })()`);
     assert.strictEqual(meta.lastReviewed, '2026-12');
     assert.ok(/Cirq 1\.8/.test(meta.sources.join(' ')));

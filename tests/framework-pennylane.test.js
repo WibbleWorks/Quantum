@@ -15,4 +15,8 @@ test('L15 PennyLane: qp alias, 0.45 note, TF-interface removal, relabelled exerc
     assert.ok(!html.includes('✅ Verified (2026-12)'), 'green banner should be replaced by normal note');
     const meta = evalJSON(ctx, `(function(){ var l = COURSE_DATA.levels.expert.lessons.practical_pennylane; return { lastReviewed: l.lastReviewed, sources: l.sources }; })()`);
     assert.strictEqual(meta.lastReviewed, '2026-12');
+    const quiz = evalJSON(ctx, 'JSON.stringify(COURSE_DATA.levels.expert.lessons.practical_pennylane.quiz)');
+    assert.ok(!/autograd\/Torch\/TF\/JAX/.test(quiz), 'quiz must not present TF as an active PennyLane interface');
+    assert.ok(!/interface \(autograd \/ Torch \/ TF \/ JAX\)/.test(quiz), 'q1 explanation still lists TF as active interface');
+    assert.ok(!/autograd \/ Torch \/ TF \/ JAX/.test(quiz), 'q5 explanation still lists TF as active interface');
 });

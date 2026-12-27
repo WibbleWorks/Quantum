@@ -29,4 +29,6 @@ test('L20 cloud comparison: Dec-2026 snapshot, logical qubits, current use-cases
     }
     assert.ok(src.includes('from azure.quantum.qiskit import AzureQuantumProvider'), 'fixed Azure provider import missing');
     assert.ok(src.includes('from azure.quantum import Workspace'), 'fixed Azure Workspace import missing');
+    assert.ok(src.includes('provider.backends()'), 'Azure provider must use backends()');
+    assert.ok(!src.includes('provider.get_backends'), 'nonexistent Azure provider.get_backends() remains');
 });

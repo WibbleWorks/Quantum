@@ -4,7 +4,7 @@
 
 **Goal:** Rebuild the five outdated framework/cloud lessons (L9, L10, L16, L17, L20) and update L15, L11/L12, L21–L26 against the December 2026 fact base, make every code sample executable against the pinned Dec-2026 libraries, and remove the Phase-0 rebuild banners so the course no longer carries stale/broken hands-on content.
 
-**Architecture:** All lesson bodies and `LIBRARY_GUIDES`/`CLOUD_GUIDES` live in `quantum-course/practical-examples.js` (template literals); QEC/Shor/QFT/QPE/QAOA/QML live in `quantum-course/phase3-curriculum.js`. A new static content-regression test (`tests/frameworks.test.js`) pins the verified facts and blocks regressions of the stale patterns. A Python verification script (`scripts/verify-samples.py`) extracts the Python sample blocks from `LIBRARY_GUIDES`/lesson code and executes the runnable ones against a temporary venv (Qiskit 2.6.3, qiskit-aer 0.18.4, Cirq 1.8.0, PennyLane 0.45.1, amazon-braket-sdk 1.129.0). TFQ remains an honest legacy lesson (not installed — samples are API-correct per TFQ 0.7.6 docs and not executed).
+**Architecture:** All lesson bodies and `LIBRARY_GUIDES`/`CLOUD_GUIDES` live in `quantum-course/practical-examples.js` (template literals); QEC/Shor/QFT/QPE/QAOA/QML live in `quantum-course/phase3-curriculum.js`. A new static content-regression test (`tests/framework-*.test.js + tests/frameworks-all.test.js`) pins the verified facts and blocks regressions of the stale patterns. A Python verification script (`scripts/verify-samples.py`) extracts the Python sample blocks from `LIBRARY_GUIDES`/lesson code and executes the runnable ones against a temporary venv (Qiskit 2.6.3, qiskit-aer 0.18.4, Cirq 1.8.0, PennyLane 0.45.1, amazon-braket-sdk 1.129.0). TFQ remains an honest legacy lesson (not installed — samples are API-correct per TFQ 0.7.6 docs and not executed).
 
 **Tech Stack:** Vanilla JS, Node `node:test` harness (`tests/`), Python 3.15 venv at `/tmp/qcourse-venv` for sample verification, `scripts/verify-samples.py` stdlib only.
 
@@ -27,11 +27,11 @@
 ## Task 2.1: Framework content guard + sample verification script
 
 **Files:**
-- Create: `tests/frameworks.test.js`
+- Create: `tests/framework-*.test.js + tests/frameworks-all.test.js`
 - Create: `scripts/verify-samples.py`
 - Create: `docs/plans/2026-12-27-phase-2-framework-rebuild.md` (this file)
 
-**Step 1: Create the static regression test** — `tests/frameworks.test.js` asserting on loaded `COURSE_DATA` content:
+**Step 1: Create the static regression test** — `tests/framework-*.test.js + tests/frameworks-all.test.js` asserting on loaded `COURSE_DATA` content:
 
 ```js
 'use strict';
@@ -131,7 +131,7 @@ test('L10 Cirq / L15 PennyLane / L16 TFQ / L17 Braket / L20 cloud content is cur
 - PennyLane: `import pennylane as qp`, `lightning.qubit`, qnode returns expectation.
 - Braket: `LocalSimulator`, `Circuit.measure([0,1])` (no basis kwargs), counts only 00/11.
 Use the exact code strings from the lesson (copy them into the script as constants synced with test expectations). Structure with `main()` running each snippet in its own namespace and asserting outputs; exit non-zero on failure. Print `verify-samples: all N samples passed`.
-Note: `scripts/verify-samples.py` is the runnable regression for the code blocks; `tests/frameworks.test.js` asserts the lesson text contains matching idioms.
+Note: `scripts/verify-samples.py` is the runnable regression for the code blocks; `tests/framework-*.test.js + tests/frameworks-all.test.js` asserts the lesson text contains matching idioms.
 
 **Step 4: Run `scripts/verify-samples.py`** against `/tmp/qcourse-venv/bin/python` → fails until snippets match; then commit when tasks below make it pass (script can initially target final code).
 
@@ -296,13 +296,11 @@ inputs = tfq.convert_to_tensor([cirq.Circuit()])
 outputs = layer(inputs)
 print("Expectation value:", outputs.numpy())
 ```
-Wait `tfq.layers.PQC(model_circuit, operators)` takes `operators` as `cirq.PauliSum` or list of `cirq.PauliString`; passing `[cirq.Z(qubit)]` likely accepted? API docs `tfq.layers.PQC(model_circuit, operators, ...)` where `operators` is `cirq.PauliSum` or list of `cirq.PauliString`? `cirq.Z(qubit)` is Gate not PauliString; should use `cirq.Z(qubit)`? Hmm TFQ docs example: `tfq.layers.PQC(expectation_circuit, cirq.Z(qubit))`? Let me recall TFQ PQC API: `tfq.layers.PQC(model_circuit, operators, repetitions=None, backend='noiseless', differentiator=None)` where `operators`: `cirq.PauliSum` or list of `cirq.PauliSum`. `cirq.Z(qubit)` returns `Gate`; `cirq.Z(qubit)` maybe accepted? Earlier Context7? We didn't query TFQ. Could check PyPI docs? We can pip install `tensorflow-quantum`? Linux only wheels? On macOS probably not available. Let's check PyPI? We can use websearch? Maybe network; but we can query tensorflow.org docs via webfetch or Context7. Let's use Context7 resolve/query for TensorFlow Quantum docs before writing PQC sample. Later during Task 2.5.
 Likely correct usage:
 ```
 observable = cirq.Z(qubit)
 layer = tfq.layers.PQC(model_circuit, observable)
 ```
-Docs example from TFQ README: `expectation_layer = tfq.layers.Expectation()`; `tfq.layers.PQC(model_circuit, readout_operators)`? Wait the audit said signature `PQC(model_circuit, operators, ...)`. In TFQ source `class PQC(keras.layers.Layer): def __init__(self, model_circuit, operators, *, repetitions=None, backend='noiseless', differentiator=None, **kwargs)`. And `operators` property maybe `PauliSum` list. Typically `tfq.layers.PQC(circuit, cirq.Z(q))` works? We'll confirm with docs search.
 4. L16 hybrid exercise: replace incoherent model with coherent classical+Keras pipeline or TFQ-only training loop:
 ```python
 # Labels -> expectation values: build a tf.data pipeline that maps
@@ -345,7 +343,6 @@ print("Results:", result.measurement_counts)
 ```
 2. `CLOUD_GUIDES.aws.setup`: current providers line: `<p><strong>Current fleet (Dec 2026):</strong> IQM (Garnet, Emerald), AQT (IBEX-Q1), QuEra (Aquila, analog), Rigetti (Cepheus-1-108Q), IonQ (Forte family), plus Amazon SV1 simulator. D-Wave and Xanadu are not on Braket.</p>`; example fix measure call; maybe use `AwsDevice("arn:aws:braket:us-east-1::device/qpu/ionq/Forte-1")`? Device ARN can vary; better use `AwsDevice("arn:aws:braket:us-east-1::device/qpu/iqm/Garnet")` or placeholder `AwsDevice("<your-device-arn>")` with comment; keep generic `AwsDevice("arn:aws:braket:us-east-1::device/qpu/ionq/Forte-1")` maybe platform; to avoid stale exact ARN use `AwsDevice("arn:aws:braket:::device/quantum-simulator/amazon/sv1")` known SV1 ARN and mention swap ARN for hardware. Good.
 3. L17 overview provider list replace with current fleet table/list; installation add `pip install amazon-braket-sdk`.
-4. Errors box billing bullet: remove "bigger bill because default 1024" claim; replace with accurate: "Shots and device billing: `device.run(circuit, shots=...)` requires shots explicitly in current SDK? Actually `shots` is required? In Braket `device.run(task_specification, shots=...)` default? I think shots is optional default 1000? Hmm plan review says "manufactured default 1024 shots billing scare". We can say: "Unexpected Braket bill: hardware tasks are priced per shot and per task; check `shots=`, device pricing and queue before submitting; LocalSimulator is free." Keep accurate general.
    Keep IAM/S3, LocalSimulator vs AwsDevice (fix "bill" wording "only AwsDevice tasks bill and queue"), queues bullet.
 5. Quiz: q4 currently billing "~1000x more shots" based on default 1024; plan says drop manufactured scare? Task 2.6 plan says "drop billing scare" in review? Wait review §5.1 L17 bullet: "drop the manufactured 'default 1024 shots' billing scare." Need rewrite q4 and q6 options that mention default 1024. Replace q4 with a real Braket scenario: e.g. "You call `circuit.measure([0,1], basis=['Z','Z'], target=[0,1])` and get TypeError. What's the fix?" correct: `circuit.measure([0,1])` only takes target qubits; arbitrary bases via ResultType expectation. q6 multi-select replace default shots option with "Hardware tasks are priced per shot/task; check device pricing and queue before submitting". Explanation update. Ensure concepts valid; pass validator.
    q1/q9 already rewritten in Phase 0; q2/q3 fine. q5 explanation mentions D-Wave as wrong tool; fine D-Wave exists but not on Braket; okay. q5 option "IonQ — trapped-ion all-to-all" correct.
@@ -400,7 +397,6 @@ class QuantumOrchestrator:
 pip install azure-quantum qiskit
 # azure-quantum provider via Qiskit: from azure.quantum.qiskit import AzureQuantumProvider
 ```
-Real API per review: `from azure.quantum import Workspace`; `from azure.quantum.qiskit import AzureQuantumProvider`; backend target `ionq.qpu.aria-1`? Audit said real target `ionq.qpu.aria-1` (though Aria retired 2025-26 per Braket; on Azure maybe Aria also retired? Could use `ionq.qpu.forte-1`? Risk; safer use `<provider>.qpu.<target>` placeholder e.g. `"ionq.qpu.<target>"` comment "inspect provider.get_backends()". Or `provider.get_backend("ionq.qpu.forte-1")` may be valid; we can't verify Azure. Use generic `provider.get_backend("ionq.qpu.<target>")`? Code then not runnable literally; better `backends = provider.get_backends(); print([b.name for b in backends]); backend = provider.get_backend(next(b.name for b in backends))`? Hmm `get_backends` returns backend objects; could do `backend = provider.get_backends()[0]` with comment. Keep illustrative. Use package `pip install azure-quantum qiskit`. Azure guide not used in any lesson currently? Check usage `CLOUD_GUIDES.azure` maybe none; fix anyway.
 7. Quiz updates:
    - q1 explanation Quantinuum H2 → Helios (98) maybe; change "last-verified 2026-07" → 2026-12.
    - q4 explanation "IBM heavy-hex" fine; no issue.
@@ -412,7 +408,7 @@ Real API per review: `from azure.quantum import Workspace`; `from azure.quantum.
 8. `sources`: `["IBM Quantum roadmap (Mar 2026)", "Google Quantum AI blog (Oct 2025/Oct 2026)", "Quantinuum press (Oct 2026)", "AWS Braket docs (Dec 2026)", "Azure Quantum docs"]`; `lastReviewed: "2026-12"`.
 9. Remove orange banner from L20.
 
-**Verification:** `tests/frameworks.test.js`; `npm test`; verify no stale strings.
+**Verification:** `tests/framework-*.test.js + tests/frameworks-all.test.js`; `npm test`; verify no stale strings.
 
 **Commit** `fix(content): refresh L20 cloud comparison to Dec-2026 logical-qubit snapshot and Azure guide`.
 
@@ -441,7 +437,6 @@ Real API per review: `from azure.quantum import Workspace`; `from azure.quantum.
 2. **L12 Shor** — already Gidney 2025 updated; add one sentence linking resource estimate to logical qubits/surface code (magic-state cultivation; ~1600 logical qubits, ~1M physical). Ensure no contradictions remain (grep multi-billion etc).
 3. **L21–L26 polish:**
    - Fix passing scores per level per AUTHORING_GUIDE §5.2: beginner 70, intermediate 75, advanced 80, expert 85, phd 90. Check current scores: run script to list per lesson; patch deviants (e.g. L11 advanced? currently maybe 80; L21/QFT expert 85; L22 85; L12 expert 85; L23-26 phd 90). Fix any mismatch.
-   - Dedupe near-duplicate questions Q9/Q10 in L22–L26? Audit noted Q9/Q10 re-ask Q3/Q4 with thinner explanations across phase3. Need inspect each lesson's questions; rewrite Q9/Q10 to distinct facets or remove duplicates if exact. Could automate check for high similarity? We'll inspect per lesson later; at minimum L21 already fixed; check L22-L26. Add content test asserting no two questions in a lesson share normalized question text and passing scores match level map. Hmm text differs; add test for passing scores and simple duplicate-token Jaccard threshold? Better test exact normalized question stems uniqueness only; plus passing scores.
    - Add test in validate.test.js: per-level passingScore expected → catches deviations.
 4. Update `lastReviewed`/`sources` for phase3 lessons? Add for framework/cloud only already in genai; conceptual lessons could add sources per review §5.2; add `sources`/`lastReviewed: "2026-12"` to all phase3 lessons maybe not necessary; add to L11/L12/L21-L26 sources list. This is content metadata; good.
 
@@ -453,12 +448,12 @@ Real API per review: `from azure.quantum import Workspace`; `from azure.quantum.
 
 ## Task 2.10: Remove banners, sync README/docs, final verification
 
-**Files:** `quantum-course/practical-examples.js`, `quantum-course/README.md`, `tests/frameworks.test.js`
+**Files:** `quantum-course/practical-examples.js`, `quantum-course/README.md`, `tests/framework-*.test.js + tests/frameworks-all.test.js`
 
 1. Remove the orange "Being rebuilt (Dec 2026 review)" banner from L9, L10, L17, L20; keep an updated "Legacy status" notice in L16; remove green banner from L15 (replaced by verified note).
 2. Add `lastReviewed: "2026-12"` to all framework/cloud lessons (L9,L10,L15,L16,L17,L20) and sources updated.
 3. README: update "several are being rebuilt" qualifier → "code samples refreshed against Qiskit 2.6, Cirq 1.8, PennyLane 0.45, Braket SDK 1.129 (Dec 2026); TFQ lesson kept as legacy notice"; maybe list framework lessons.
-4. `tests/frameworks.test.js` assert no "Being rebuilt" strings remain and all 6 framework lessons have lastReviewed 2026-12.
+4. `tests/framework-*.test.js + tests/frameworks-all.test.js` assert no "Being rebuilt" strings remain and all 6 framework lessons have lastReviewed 2026-12.
 5. Run `npm test` (expect ≥41), `node scripts/verify-samples.py` with `/tmp/qcourse-venv/bin/python`, browser validator smoke (optional local server), `git diff --check`.
 
 **Commit** `docs/content: close Phase 2 — remove rebuild banners, sync README, final verification`.

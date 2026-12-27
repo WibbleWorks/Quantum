@@ -574,7 +574,7 @@
                 '<p>QEC <em>suppresses</em> errors below the logical error rate needed for algorithms, provided the <em>physical</em> error rate is below a <em>threshold</em> (the fault-tolerance threshold). Above the threshold, more physical qubits make the logical error <em>worse</em>; below it, more qubits make it <em>better</em>. For the surface code this threshold is ~1% per two-qubit gate. The entire industry race is to get physical error rates below ~10^{-3} so surface-code QEC becomes viable at scale.</p>'
             ),
             '<div class="lesson-section">',
-            '<h3>\uD83D\uDD52 2026 status: below threshold on three modalities</h3>',
+            '<h3>\uD83D\uDD52 2026 status: below threshold in three experiments across two modalities</h3>',
             '<p><strong>2026 status (verified 2026-12):</strong> below-threshold operation has been demonstrated in three independent experiments across two hardware modalities \u2014 superconducting (Google Willow, Dec 2024), neutral-atom (Harvard/MIT/QuEra, Nov 2025, Nature-confirmed), and superconducting at another lab (USTC, Dec 2025). Quantinuum\u2019s Helios reached 99.9995% logical fidelity (Oct 2026, distance-7 colour code; ~5 errors per million operations) with error suppression improving ~12\u00d7 per code-distance step. Google demonstrated magic-state cultivation at 99.99% T-state fidelity (Oct 2026). IBM\u2019s roadmap targets the Starling fault-tolerant system (~200 logical qubits) in 2029; Quantinuum targets Sol (2027) and Apollo (2029). The question has shifted from \u201cdoes error correction work?\u201d to \u201chow cheaply can it run?\u201d</p>',
             '</div>',
             '<div class="lesson-section">',
@@ -594,7 +594,7 @@
 
             '<div class="lesson-section">',
             '<h3>\uD83D\uDDD8\uFE0F qLDPC codes and the 2029\u20132030 roadmaps</h3>',
-            '<p><strong>Quantum LDPC codes</strong> promise asymptotically constant overhead per logical qubit versus the surface code\u2019s ~1000:1. IBM\u2019s 2026 qLDPC improvements reduced connections per qubit from six to five and cut Josephson-junction count from ~5,000 to ~2,000 while lowering logical errors 20\u2013100\u00d7. Roadmaps to first fault-tolerant machines cluster around 2029\u20132030: IBM <strong>Starling</strong> (2029, ~200 logical qubits, ~100M operations), Quantinuum <strong>Sol</strong> (2027, ~100 logical qubits) and <strong>Apollo</strong> (2029), and DARPA\u2019s Quantum Benchmarking Initiative test (2033). Vendor logical-qubit counts are defined differently and are not directly comparable \u2014 compare error rates, code distances, cycle times, and which operations are demonstrated.</p>',
+            '<p><strong>Quantum LDPC codes</strong> promise asymptotically constant overhead per logical qubit versus the surface code\u2019s ~1000:1. IBM\u2019s 2026 qLDPC improvements reduced connections per qubit from six to five and cut Josephson-junction count from ~5,000 to ~2,000 while lowering logical errors 20\u2013100\u00d7. Roadmaps to first fault-tolerant machines cluster around 2029\u20132030: IBM <strong>Starling</strong> (2029, ~200 logical qubits, ~100M operations), Quantinuum <strong>Sol</strong> (2027, ~100 logical qubits) and <strong>Apollo</strong> (2029), IonQ (company target 800 logical qubits in 2027), and DARPA\u2019s Quantum Benchmarking Initiative test (2033). Vendor logical-qubit counts are defined differently and are not directly comparable \u2014 compare error rates, code distances, cycle times, and which operations are demonstrated.</p>',
             '</div>',
 
 
@@ -1023,7 +1023,7 @@
             '<p>P \u2286 NP \u2286 PP \u2286 PSPACE</p>',
             '<p>BQP \u2286 PP (the relation of BQP to NP is open and widely believed to be one of incomparability \u2014 neither BQP \u2286 NP nor NP \u2286 BQP is known or expected)</p>',
             '</div>',
-            '<p>BQP is the natural class for "what quantum computers do well": factoring (Shor), unstructured search with quadratic speedup (Grover), and quantum simulation. The big open question: is BQP \u2286 NP? Equivalently, can every efficiently verifiable problem be solved efficiently by a quantum computer? Most complexity theorists believe not, but it is open.</p>',
+            '<p>BQP is the natural class for "what quantum computers do well": factoring (Shor), unstructured search with quadratic speedup (Grover), and quantum simulation. The big open question: how do BQP and NP relate? Is NP \u2286 BQP (can every efficiently verifiable problem be solved efficiently by a quantum computer)? Most complexity theorists expect the classes to be incomparable, but neither separation is proven.</p>',
             '</div>',
 
             '<div class="lesson-section">',

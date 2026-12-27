@@ -5,14 +5,14 @@ Run with the pinned venv (see docs/plans/2026-12-27-phase-2-framework-rebuild.md
     /tmp/qcourse-venv/bin/python scripts/verify-samples.py
 
 Samples mirror the code blocks in quantum-course/practical-examples.js
-(LIBRARY_GUIDES + lesson exercises). tests/frameworks.test.js asserts the lesson
-text carries the matching idioms; this script proves the snippets actually run
+(LIBRARY_GUIDES + lesson exercises). tests/framework-*.test.js / tests/frameworks-all.test.js assert the
+lesson text carries the matching idioms; this script proves the snippets actually run
 on Qiskit 2.6.3, qiskit-aer 0.18.4, Cirq 1.8.0, PennyLane 0.45.1 and the
 Amazon Braket SDK 1.129.0.
 
 TensorFlow Quantum is community-maintained legacy (TF 2.18.1 + legacy Keras 2)
 and is intentionally not installed/executed here; its samples are static-checked
-by tests/frameworks.test.js.
+by tests/frameworks-all.test.js.
 """
 from __future__ import annotations
 
@@ -65,7 +65,10 @@ SAMPLES = {
         counts = AerSimulator().run(qc, shots=1024).result().get_counts()
         # Printed key format is "<bob> <alice>": every outcome has bob = 1.
         print("Teleportation results (bob alice):", counts)
-        print("Bob's outcomes:", dict(Counter(k.split()[0] for k in counts)))
+        bob_counts = Counter()
+        for outcome, shots in counts.items():
+            bob_counts[outcome.split()[0]] += shots
+        print("Bob's outcomes:", dict(bob_counts))
     ''',
     "cirq-bell": '''
         import cirq
@@ -95,6 +98,49 @@ SAMPLES = {
         result = circuit(np.array([0.5], requires_grad=True))
         print("Expectation value:", result)
     ''',
+    "cirq-grover": '''
+        import cirq
+
+        qubits = cirq.LineQubit.range(2)
+        circuit = cirq.Circuit(
+            cirq.H(qubits[0]),
+            cirq.H(qubits[1]),
+            cirq.CZ(qubits[0], qubits[1]),
+            cirq.H(qubits[0]),
+            cirq.H(qubits[1]),
+            cirq.X(qubits[0]),
+            cirq.X(qubits[1]),
+            cirq.CZ(qubits[0], qubits[1]),
+            cirq.X(qubits[0]),
+            cirq.X(qubits[1]),
+            cirq.H(qubits[0]),
+            cirq.H(qubits[1]),
+            cirq.measure(*qubits, key="result"),
+        )
+        result = cirq.Simulator().run(circuit, repetitions=1024)
+        print("Grover results:", result.histogram(key="result"))
+    ''',
+    "pennylane-exercise": '''
+        import pennylane as qp
+        from pennylane import numpy as np
+
+        dev = qp.device("default.qubit", wires=4)
+
+        @qp.qnode(dev, interface="autograd")
+        def circuit(inputs, weights):
+            for i in range(2):
+                qp.RY(np.pi * inputs[i], wires=i)
+            for i in range(2):
+                qp.RY(weights[i], wires=i)
+            qp.CNOT(wires=[0, 1])
+            qp.CNOT(wires=[1, 2])
+            return [qp.expval(qp.PauliZ(i)) for i in range(2)]
+
+        weights = np.array([0.1, 0.2], requires_grad=True)
+        inputs = np.array([0.3, 0.4])
+        result = circuit(inputs, weights)
+        print("Circuit expectation values:", result)
+    ''',
     "braket-bell": '''
         from braket.circuits import Circuit
         from braket.devices import LocalSimulator
@@ -107,6 +153,77 @@ SAMPLES = {
         result = task.result()
         print("Results:", result.measurement_counts)
     ''',
+}
+
+
+# Cloud snippets that cannot run without accounts/credentials: compile-check only.
+CLOUD_SNIPPETS = {
+    "ibm-example": """
+from qiskit import QuantumCircuit, transpile
+from qiskit_ibm_runtime import QiskitRuntimeService, Sampler
+
+service = QiskitRuntimeService()
+backend = service.least_busy(operational=True, simulator=False)
+qc = QuantumCircuit(2, 2)
+qc.h(0)
+qc.cx(0, 1)
+qc.measure([0, 1], [0, 1])
+isa_circuit = transpile(qc, backend)
+job = Sampler(mode=backend).run([isa_circuit], shots=1024)
+result = job.result()
+print(result[0].data.c.get_counts())
+""",
+    "aws-example": """
+from braket.circuits import Circuit
+from braket.aws import AwsDevice
+
+circuit = Circuit().h(0).cnot(0, 1)
+circuit.measure([0, 1])
+device = AwsDevice("arn:aws:braket:::device/quantum-simulator/amazon/sv1")
+task = device.run(circuit, shots=1024)
+result = task.result()
+print("Results:", result.measurement_counts)
+""",
+    "azure-example": """
+from azure.quantum import Workspace
+from azure.quantum.qiskit import AzureQuantumProvider
+from qiskit import QuantumCircuit, transpile
+
+workspace = Workspace(subscription_id="YOUR_SUBSCRIPTION_ID", resource_group="YOUR_RESOURCE_GROUP", name="YOUR_WORKSPACE", location="eastus")
+provider = AzureQuantumProvider(workspace)
+backend = provider.backends()[0]
+qc = QuantumCircuit(2, 2)
+qc.h(0)
+qc.cx(0, 1)
+qc.measure([0, 1], [0, 1])
+isa_circuit = transpile(qc, backend)
+job = backend.run(isa_circuit, shots=1024)
+result = job.result()
+print(result.get_counts())
+""",
+    "orchestrator": """
+from qiskit import QuantumCircuit, transpile
+from qiskit_ibm_runtime import QiskitRuntimeService, Sampler
+
+class QuantumOrchestrator:
+    def __init__(self):
+        self.service = QiskitRuntimeService()
+
+    def run_on_ibm(self, circuit, shots=1024):
+        backend = self.service.least_busy(operational=True, simulator=False)
+        isa_circuit = transpile(circuit, backend)
+        job = Sampler(mode=backend).run([isa_circuit], shots=shots)
+        return job.result()[0].data.c.get_counts()
+
+    def run_on_braket(self, circuit, device_arn, shots=1024):
+        from braket.aws import AwsDevice
+        task = AwsDevice(device_arn).run(circuit, shots=shots)
+        return task.result().measurement_counts
+
+qc = QuantumCircuit(2, 2)
+qc.h(0); qc.cx(0, 1); qc.measure([0, 1], [0, 1])
+orchestrator = QuantumOrchestrator()
+""",
 }
 
 
@@ -141,8 +258,10 @@ def main() -> int:
     def qiskit_teleport():
         ns = run_sample("qiskit-teleport")
         counts = ns["counts"]
+        assert sum(counts.values()) == 1024, counts
         bob_bits = {k.split()[0] for k in counts if " " in k}
         assert bob_bits == {"1"}, f"bob should always be 1, got keys {list(counts)[:5]}"
+        assert dict(ns["bob_counts"]) == {"1": 1024}, ns["bob_counts"]
         alice_patterns = {k.split()[1] for k in counts if " " in k}
         assert len(alice_patterns) >= 3, f"alice outcomes should be random, got {alice_patterns}"
 
@@ -160,6 +279,17 @@ def main() -> int:
         val = float(ns["result"])
         assert abs(val - math.cos(0.5)) < 1e-6, val
 
+    def cirq_grover():
+        ns = run_sample("cirq-grover")
+        h = dict(ns["result"].histogram(key="result"))
+        assert set(h) == {3}, f"2-qubit Grover should mark |11> (3), got {h}"
+        assert sum(h.values()) == 1024
+
+    def pennylane_exercise():
+        ns = run_sample("pennylane-exercise")
+        vals = [float(x) for x in ns["result"]]
+        assert len(vals) == 2 and all(math.isfinite(v) and -1.0 <= v <= 1.0 for v in vals), vals
+
     def braket_bell():
         ns = run_sample("braket-bell")
         counts = ns["result"].measurement_counts
@@ -170,13 +300,22 @@ def main() -> int:
     check("qiskit-bell", qiskit_bell)
     check("qiskit-teleport", qiskit_teleport)
     check("cirq-bell", cirq_bell)
+    check("cirq-grover", cirq_grover)
     check("pennylane-circuit", pennylane_circuit)
+    check("pennylane-exercise", pennylane_exercise)
     check("braket-bell", braket_bell)
+    for name, code in CLOUD_SNIPPETS.items():
+        try:
+            compile(textwrap.dedent(code), f"cloud:{name}", "exec")
+            print(f"  PASS cloud-syntax {name}")
+        except SyntaxError as exc:
+            failures.append((f"cloud-syntax-{name}", exc))
+            print(f"  FAIL cloud-syntax {name}: {exc}")
 
     if failures:
         print(f"\n{len(failures)} sample(s) FAILED")
         return 1
-    print("\nverify-samples: all 5 executable samples passed")
+    print(f"\nverify-samples: all 7 executable samples + {len(CLOUD_SNIPPETS)} cloud syntax checks passed")
     return 0
 
 

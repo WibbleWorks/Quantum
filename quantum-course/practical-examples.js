@@ -193,7 +193,7 @@ print("Results:", result.measurement_counts)
                 <h4>Azure Quantum Setup</h4>
                 <pre>pip install azure-quantum qiskit
 # Then authenticate with the Azure CLI (az login) or a connection string</pre>
-                <p><strong>Providers:</strong> Microsoft (neutral-atom/Quantinuum/IonQ/Rigetti/Pasqal targets vary by workspace); list live targets with <code>provider.get_backends()</code>.</p>
+                <p><strong>Providers:</strong> IonQ, Quantinuum, Rigetti, and Pasqal (targets vary by workspace); list live targets with <code>provider.backends()</code>.</p>
             `,
             example: createCodeBlock(`
 from azure.quantum import Workspace
@@ -207,7 +207,7 @@ workspace = Workspace(
     location="eastus",
 )
 provider = AzureQuantumProvider(workspace)
-backend = provider.get_backends()[0]        # inspect names with get_backends()
+backend = provider.backends()[0]        # inspect names with backends()
 
 qc = QuantumCircuit(2, 2)
 qc.h(0)
@@ -262,6 +262,11 @@ print("Results:", result.histogram(key="result"))
                 return {
                     success: true,
                     output: banner + "\n\nIllustrative Qiskit preview: Bell circuit would print ~{'00': 500, '11': 524} (StatevectorSampler, 1024 shots)."
+                };
+            } else if (code.includes('tensorflow_quantum') || code.includes('tfq')) {
+                return {
+                    success: true,
+                    output: banner + "\n\nIllustrative TensorFlow Quantum preview: legacy TFQ 0.7.6 (Keras 2) — PQC layers return expectation values; nothing was executed."
                 };
             } else if (code.includes('cirq')) {
                 return {
@@ -445,7 +450,10 @@ qc.measure(qr[2], bob[0])
 counts = AerSimulator().run(qc, shots=1024).result().get_counts()
 # Printed key format is "<bob> <alice>": every outcome has bob = 1.
 print("Teleportation results (bob alice):", counts)
-print("Bob's outcomes:", dict(Counter(k.split()[0] for k in counts)))
+bob_counts = Counter()
+for outcome, shots in counts.items():
+    bob_counts[outcome.split()[0]] += shots
+print("Bob's outcomes:", dict(bob_counts))
             `, 'python', 'Quantum Teleportation Circuit')}
             </div>
             
@@ -680,12 +688,8 @@ circuit = cirq.Circuit(
     # Initialize superposition
     cirq.H(qubits[0]),
     cirq.H(qubits[1]),
-    cirq.barrier(),
-
     # Oracle for |11>: marks the target state with a phase flip
     cirq.CZ(qubits[0], qubits[1]),
-    cirq.barrier(),
-
     # Diffusion (inversion about the mean) operator:
     #   H^n -> (2|0...0><0...0| - I) -> H^n
     # For 2 qubits the central reflection (2|00><00| - I) = X^X · CZ · X^X,
@@ -999,7 +1003,7 @@ print("Circuit expectation values:", result)
                         { text: "An alias for the classical simulator backend", isCorrect: false },
                         { text: "A compiled C-extension that runs circuits faster", isCorrect: false }
                     ],
-                    explanation: "A QNode (quantum node) binds a quantum function (the circuit) to a device (simulator or hardware) and declares which parameters are trainable, so PennyLane can compute gradients via parameter-shift or the chosen interface (autograd / Torch / TF / JAX). It is the bridge from circuit to ML.",
+                    explanation: "A QNode (quantum node) binds a quantum function (the circuit) to a device (simulator or hardware) and declares which parameters are trainable, so PennyLane can compute gradients via parameter-shift or the chosen interface (autograd / Torch / JAX; the TensorFlow interface was dropped in v0.44). It is the bridge from circuit to ML.",
                     difficulty: 2,
                     concept: "QNode"
                 },
@@ -1055,7 +1059,7 @@ print("Circuit expectation values:", result)
                         { text: "The weights must be Python floats, not numpy arrays", isCorrect: false },
                         { text: "You must call `weights.train()` first", isCorrect: false }
                     ],
-                    explanation: "PennyLane's autograd, like PyTorch, needs the trainable flag. The idiomatic PennyLane pattern is `from pennylane import numpy as np; weights = np.array([0.1, 0.2], requires_grad=True)`. Without `requires_grad=True`, autograd treats weights as constants and never updates them \u2014 a silent no-train bug. Use the relevant interface flag in Torch / TF / JAX backends instead.",
+                    explanation: "PennyLane's autograd, like PyTorch, needs the trainable flag. The idiomatic PennyLane pattern is `from pennylane import numpy as np; weights = np.array([0.1, 0.2], requires_grad=True)`. Without `requires_grad=True`, autograd treats weights as constants and never updates them \u2014 a silent no-train bug. Use the relevant interface flag in Torch / JAX backends instead (the TensorFlow interface was dropped in v0.44).",
                     difficulty: 3,
                     concept: "QNode"
                 },
@@ -1064,7 +1068,7 @@ print("Circuit expectation values:", result)
                     type: "multi-select",
                     question: "Select all TRUE statements about QNodes (select all that apply):",
                     options: [
-                        { text: "QNode binds a circuit + device + interface (autograd/Torch/TF/JAX)", isCorrect: true },
+                        { text: "QNode binds a circuit + device + interface (autograd/Torch/JAX)", isCorrect: true },
                         { text: "Parameters need requires_grad=True to train under autograd", isCorrect: true },
                         { text: "QNode executes without a device", isCorrect: false },
                         { text: "Mixing interfaces in one run gives silently correct gradients", isCorrect: false }
@@ -1411,9 +1415,9 @@ print("Forward pass:", model(x).numpy())
                     <li><strong>QuEra Aquila:</strong> Neutral-atom analog quantum processor (Hamiltonian simulation, not a gate-model QPU)</li>
                     <li><strong>Rigetti Cepheus-1-108Q:</strong> Superconducting gate-model QPU (108 qubits)</li>
                     <li><strong>IonQ Forte / Forte-Enterprise:</strong> Trapped-ion gate-model QPUs (36 qubits; all-to-all connectivity)</li>
-                    <li><strong>Amazon SV1:</strong> Managed statevector simulator (TN1 retired Jul 2026)</li>
+                    <li><strong>Amazon SV1:</strong> Managed statevector simulator (TN1 retired Jun 2026)</li>
                 </ul>
-                <p><em>Departed/retired: D-Wave (left Nov 2022), Xanadu (left 2023), OQC Lucy (retired Jun 2024), IonQ Harmony/Aria (retired 2024–26), Rigetti Ankaa-3 (retired Dec 2026). Always call <code>AwsDevice.get_devices()</code> before coding against a device.</em></p>
+                <p><em>Departed/retired: D-Wave (left Nov 2022), Xanadu (left 2023), OQC Lucy (retired Jun 2024), IonQ Harmony/Aria (retired 2024–26), Rigetti Ankaa-3 (retired Nov 2026). Always call <code>AwsDevice.get_devices()</code> before coding against a device.</em></p>
                 <p><strong>Installation:</strong></p>
                 <pre style="background: var(--code-bg); padding: 1rem; border-radius: 4px;">pip install amazon-braket-sdk   # verified with 1.129.0 (Dec 2026)</pre>
             </div>
@@ -1570,7 +1574,7 @@ print("Forward pass:", model(x).numpy())
                         { text: "Xanadu photonic devices are available through Braket", isCorrect: false },
                         { text: "TN1 is Amazon's current cloud simulator", isCorrect: false }
                     ],
-                    explanation: "Braket's device lineup changes: D-Wave left in Nov 2022, Xanadu in 2023, and older QPUs/simulators (OQC Lucy, IonQ Harmony/Aria, TN1) have been retired. Check current devices via AwsDevice.get_devices() or the Braket console before writing code.",
+                    explanation: "Braket's device lineup changes: D-Wave left in Nov 2022, Xanadu in 2023, and older QPUs/simulators (OQC Lucy, IonQ Harmony/Aria, TN1 (retired Jun 2026)) have been retired. Check current devices via AwsDevice.get_devices() or the Braket console before writing code.",
                     difficulty: 2,
                     concept: "Amazon Braket"
                 },
