@@ -166,6 +166,10 @@ Mix types within a quiz where it adds value (e.g. an ordering question for "arra
 
 ---
 
+## 5.6 Freshness metadata and the refresh ritual
+
+Time-sensitive lessons (framework/cloud/crypto/AI×quantum/roadmap content) must carry `lastReviewed: "YYYY-MM"` and `sources: [...]`; the lesson header shows a visible "Last reviewed" badge. Follow the quarterly refresh ritual in [`docs/FRESHNESS.md`](FRESHNESS.md) and keep `quantum-course/README.md`'s generated course overview in sync with `npm run gen:readme`.
+
 ## 6. Adding a new lesson — checklist
 
 Before commit, verify:

@@ -76,3 +76,55 @@ test('CI validator script: exits 0 and reports 0 errors/0 warnings on the real c
     assert.ok(/0 errors, 0 warnings/.test(r.stdout), r.stdout);
     assert.ok(/29 lessons, 293 questions/.test(r.stdout), r.stdout);
 });
+
+test('README generator: check passes on repo; detects drift on a modified copy; generated block matches data', () => {
+    const { spawnSync } = require('node:child_process');
+    const os = require('node:os');
+    const check = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'generate-readme.js'), '--check'], { encoding: 'utf8' });
+    assert.strictEqual(check.status, 0, check.stdout + check.stderr);
+    const readme = read('quantum-course/README.md');
+    assert.ok(readme.includes('<!-- COURSE_OVERVIEW:START -->') && readme.includes('<!-- COURSE_OVERVIEW:END -->'));
+    assert.ok(readme.includes('**29 lessons, 293 quiz questions**'), 'generated counts present');
+    assert.ok(readme.includes('capstone.html') && readme.includes('certificate.html'));
+    // drift detection on a temp copy
+    const tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'qreadme-')), 'README.md');
+    fs.writeFileSync(tmp, readme.replace('**29 lessons, 293 quiz questions**', '**1 lessons, 1 quiz questions**'));
+    const bad = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'generate-readme.js'), '--check', '--file', tmp], { encoding: 'utf8' });
+    assert.notStrictEqual(bad.status, 0, 'drifted README should fail --check');
+    // generator write mode repairs the copy
+    const fix = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'generate-readme.js'), '--file', tmp], { encoding: 'utf8' });
+    assert.strictEqual(fix.status, 0, fix.stdout + fix.stderr);
+    assert.ok(fs.readFileSync(tmp, 'utf8').includes('**29 lessons, 293 quiz questions**'));
+});
+
+test('freshness: lesson header renders Last reviewed badge; CSS + FRESHNESS.md ritual present', () => {
+    const js = read('quantum-course/main.js');
+    assert.ok(js.includes('freshness-badge') && js.includes("Last reviewed: ${lesson.lastReviewed}"), 'main.js badge missing');
+    assert.ok(read('quantum-course/styles.css').includes('.freshness-badge'));
+    const doc = read('docs/FRESHNESS.md');
+    for (const marker of ['Quarterly refresh ritual', 'lastReviewed', 'npm run validate', 'npm run check:readme', '6 months']) {
+        assert.ok(doc.includes(marker), 'FRESHNESS.md missing: ' + marker);
+    }
+    assert.ok(read('docs/AUTHORING_GUIDE.md').includes('docs/FRESHNESS.md'));
+});
+
+test('freshness: time-sensitive lessons carry a recent lastReviewed date and sources', () => {
+    const ctx = loadCourse();
+    const rows = evalJSON(ctx, `(function(){
+        var out = [];
+        Object.entries(COURSE_DATA.levels).forEach(function (kv) {
+            Object.values(kv[1].lessons || {}).forEach(function (l) {
+                if (l.lastReviewed) out.push({ id: l.id, lr: l.lastReviewed, sources: (l.sources || []).length });
+            });
+        });
+        return out;
+    })()`);
+    const required = ['practical_qiskit', 'practical_cirq', 'practical_pennylane', 'practical_tfq', 'practical_braket', 'cloud_comparison',
+        'fault_tolerance_magic_states', 'pqc_migration', 'reading_quantum_claims'];
+    for (const id of required) {
+        const row = rows.find(r => r.id === id);
+        assert.ok(row, id + ' should carry lastReviewed');
+        assert.ok(/^2026-(07|08|09|10|11|12)$/.test(row.lr), id + ' lastReviewed must be within 6 months of Dec 2026: ' + row.lr);
+        assert.ok(row.sources >= 1, id + ' should carry sources');
+    }
+});

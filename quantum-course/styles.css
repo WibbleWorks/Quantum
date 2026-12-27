@@ -1549,3 +1549,16 @@ body.hide-math .math-display {
         scroll-behavior: auto !important;
     }
 }
+
+/* Phase 5: visible content-freshness badge in the lesson header. */
+.freshness-badge {
+    align-self: flex-start;
+    background: var(--surface-light);
+    border: 1px solid var(--border-color);
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    white-space: nowrap;
+}

@@ -5,6 +5,8 @@
   "description": "Quantum Computing Mastery course \u2014 test harness (zero dependencies)",
   "scripts": {
     "test": "node --test",
-    "validate": "node scripts/validate-curriculum.js"
+    "validate": "node scripts/validate-curriculum.js",
+    "gen:readme": "node scripts/generate-readme.js",
+    "check:readme": "node scripts/generate-readme.js --check"
   }
 }

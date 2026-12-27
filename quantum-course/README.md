@@ -100,9 +100,12 @@ If `supabase-config.js` is left as-shipped (blank URL / blank key), the bar show
 small "Cloud sync off" grey pill and everything else keeps working — the offline
 path is fully preserved.
 
+<!-- COURSE_OVERVIEW:START -->
+<!-- Generated from COURSE_DATA by `node scripts/generate-readme.js` — do not edit by hand; run `npm run gen:readme` after changing lessons. -->
+
 ## 🎓 Course Structure
 
-The course is organized into **5 progressive levels**:
+The course is organized into **5 progressive levels** (lesson numbers are non-linear across data files by design; lessons below are sorted by number within each level):
 
 ### 🎓 Level 1: Quantum Computing 101 (Beginner)
 **Prerequisites**: None
@@ -110,45 +113,49 @@ The course is organized into **5 progressive levels**:
 2. Wave-Particle Duality
 3. Quantum Superposition and Qubits
 
-### 🔧 Level 2: Quantum Foundations (Intermediate)
+### 🔧 Level 2: Quantum Gates and Circuits (Intermediate)
 **Prerequisites**: Level 1 completion
-4. Single Qubit Gates (X, Y, Z, H, S, T)
-5. Multi-Qubit Gates (CNOT, SWAP, controlled-U, Toffoli, CZ)
+4. Single Qubit Gates
+5. Multi-Qubit Gates
 6. Quantum Circuits
 
 ### 🔬 Level 3: Advanced Quantum Concepts (Advanced)
 **Prerequisites**: Level 2 completion
 7. Entanglement & Bell States
-8. Quantum Algorithms I (Deutsch-Jozsa, Grover)
+8. Quantum Algorithms I
 9. Hands-on Qiskit *(Lab Track)*
 10. Hands-on Cirq *(Lab Track)*
 11. Quantum Error Correction
 
-### 🚀 Level 4: Quantum Algorithms & Frameworks (Expert)
+### 🚀 Level 4: Quantum Algorithms and Protocols (Expert)
 **Prerequisites**: Level 3 completion
-12. Shor's Algorithm
+12. Shor’s Algorithm
 13. Quantum Meets GenAI
 14. Advanced Quantum GenAI
 15. Hands-on PennyLane *(Lab Track)*
-16. Hands-on TensorFlow Quantum *(Lab Track — legacy notice; TFQ is community-maintained)*
+16. Hands-on TensorFlow Quantum *(Lab Track)*
 17. Hands-on Amazon Braket *(Lab Track)*
 21. Quantum Fourier Transform
 22. Quantum Phase Estimation
-27. Fault Tolerance & Magic States *(new, Dec 2026)*
-28. Post-Quantum Cryptography & the Migration Playbook *(new, Dec 2026)*
-29. Reading Quantum Claims Critically *(new, Dec 2026)*
+27. Fault Tolerance & Magic States
+28. Post-Quantum Cryptography & the Migration Playbook
+29. Reading Quantum Claims Critically
 
 ### 🎓 Level 5: Research Frontiers (PhD)
 **Prerequisites**: Level 4 completion
 18. Societal Impact of Quantum Computing
 19. Economic Impact of Quantum Technologies
-20. Cloud Quantum Computing
+20. Cloud Quantum Computing *(Lab Track)*
 23. Quantum Complexity Theory
 24. Topological Quantum Computing
 25. Adiabatic Quantum Computing & QAOA
 26. Advanced Quantum Machine Learning
 
-**29 lessons, 293 quiz questions** (multiple-choice, multi-select, ordering, code-reading and circuit-construction), 5 levels + the hands-on Lab Track. Lesson numbers are non-linear across levels by design (Lab Track and GenAI lessons are interleaved in the data files); run `npm test` at the repo root to verify the curriculum invariants.
+**29 lessons, 293 quiz questions** (multiple-choice: 231, multi-select: 30, ordering: 29, code-reading: 2, circuit-construction: 1), 5 levels + the hands-on Lab Track. Run `npm run validate` / `npm test` at the repo root to verify the curriculum invariants.
+
+Assessment & credentials: **Capstone Tier 1** ([capstone.html](capstone.html)) · **Certificates** ([certificate.html](certificate.html)). Lessons carrying a `lastReviewed` date show a visible **Last reviewed: YYYY-MM** badge in the lesson header — see [docs/FRESHNESS.md](../docs/FRESHNESS.md) for the quarterly refresh ritual.
+
+<!-- COURSE_OVERVIEW:END -->
 
 ### 🧭 Study Tools, Spaced Repetition & Certificates
 - **Spaced repetition**: quiz results schedule weak concepts for 1/3/7-day reviews (SM-2-lite). Due concepts appear in the sidebar under "Due for Review"; clicking one starts a concept re-quiz. The schedule is stored in your progress blob and merged across devices.
