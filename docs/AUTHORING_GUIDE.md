@@ -193,6 +193,8 @@ Before commit, verify:
 
 ## 7. Adding a new question type
 
+> **Phase 4 note:** the existing renderer now supports `code-reading` and `circuit-construction` in addition to `multiple-choice` / `multi-select` / `ordering`. For `circuit-construction`, target states live in `quantum-sim.js` → `QS.CIRCUIT_TARGETS`; add a target there (with `qubits` and a normalised `sv`) and reference its name from the question. Partial credit / option shuffling / selection helpers live in `study-tools.js`.
+
 If you need a question type beyond `multiple-choice` / `multi-select` / `ordering`:
 
 1. Add a branch in `quiz-system.js` `renderQuestion()` dispatch on `question.type`
@@ -207,7 +209,7 @@ If you need a question type beyond `multiple-choice` / `multi-select` / `orderin
 ## 8. Where to put what
 
 - **Curriculum content** (lesson bodies, quizzes, concepts): the 6 data files in `quantum-course/`
-- **Runtime behaviour** (quiz render, animation, navigation): `quiz-system.js`, `quantum-animations.js`, `main.js`
+- **Runtime behaviour** (quiz render, animation, navigation): `quiz-system.js`, `quantum-animations.js`, `main.js`, `study-tools.js` (pure study/assessment helpers: spaced repetition, placement, tracks, certificates, partial credit, shuffling)
 - **Validator**: `core-curriculum.js` (`window.validateCurriculum`)
 - **Docs** (this file, the critical review, the roadmap): `docs/`
 

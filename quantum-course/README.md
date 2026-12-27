@@ -446,7 +446,7 @@ Planned features for future versions:
 6. **VR/AR**: Virtual reality quantum visualizations
 7. **Instructor cohort UI**: an auth-gated admin page on top of the existing cohort view/function
 
-*Already shipped: 29 lessons with 293 quiz questions, the Capstone Tier 1 assessment track, ~100 code examples (Qiskit, Cirq, PennyLane, TFQ, Braket — refreshed against Dec-2026 releases: Qiskit 2.6, Cirq 1.8, PennyLane 0.45, Braket SDK 1.129; TFQ kept as a legacy notice), real Bloch/double-slit/circuit simulations, a simulated interactive lab, export/import, optional cloud sync, Lighthouse-100 accessibility pass.*
+*Already shipped: 29 lessons with 293 quiz questions, the Capstone Tier 1 assessment track, spaced repetition, placement diagnostic, audience tracks, certificates, mobile tabs, ~100 code examples (Qiskit, Cirq, PennyLane, TFQ, Braket — refreshed against Dec-2026 releases: Qiskit 2.6, Cirq 1.8, PennyLane 0.45, Braket SDK 1.129; TFQ kept as a legacy notice), real Bloch/double-slit/circuit simulations, a simulated interactive lab, export/import, optional cloud sync, Lighthouse-100 accessibility pass.*
 
 ## 📞 Support
 
