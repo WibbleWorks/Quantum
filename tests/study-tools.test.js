@@ -194,6 +194,16 @@ test('spaced repetition: mastered due concept advances; non-due or fresh mastere
     // Fresh concept mastered with no schedule -> not added
     const fresh = plain(ST.recordQuizOutcome({}, { lessonId: 'l1', weakConcepts: [], masteredConcepts: ['NEW'] }, T0));
     assert.deepStrictEqual(fresh, {});
+
+    // Middling result (60-84%: neither weak nor mastered) on a due review
+    // counts as reviewed-not-mastered: same step, rescheduled from now.
+    const middling = plain(ST.recordQuizOutcome(s1, {
+        lessonId: 'l1', weakConcepts: [], masteredConcepts: [], concepts: ['A']
+    }, T0 + 1 * DAY));
+    assert.strictEqual(middling.A.step, 0);
+    assert.strictEqual(middling.A.due, T0 + 2 * DAY, 'due entry should reschedule instead of staying permanently due');
+    assert.strictEqual(middling.A.lastReviewed, T0 + 1 * DAY);
+    assert.strictEqual(ST.getDueReviews(middling, T0 + 1 * DAY + 12 * 60 * 60 * 1000).length, 0);
 });
 
 test('getDueReviews sorts by due date then concept name', () => {

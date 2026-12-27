@@ -44,6 +44,13 @@
         (l.placementSkipped || []).forEach(function (id) { skipped[id] = true; });
         (c.placementSkipped || []).forEach(function (id) { skipped[id] = true; });
 
+        // passedLessons: explicit record of lessons passed by quiz (added by
+        // markLessonComplete; failed attempts record a score but never add
+        // here). Used to reconcile placementSkipped across devices.
+        var passed = {};
+        (l.passedLessons || []).forEach(function (id) { passed[id] = true; });
+        (c.passedLessons || []).forEach(function (id) { passed[id] = true; });
+
         // reviewSchedule: concept-keyed object. Union concepts; when both
         // sides have an entry, keep the one reviewed most recently (tie:
         // the earlier due date is the more urgent one).
@@ -72,7 +79,12 @@
             timeSpent: Math.max(l.timeSpent || 0, c.timeSpent || 0),
             confidenceLevels: confidence,
             reviewSchedule: mergeReviewSchedule(l.reviewSchedule, c.reviewSchedule),
-            placementSkipped: Object.keys(skipped)
+            // Reconcile: a lesson in passedLessons was genuinely passed by
+            // quiz somewhere, so it must not stay in placementSkipped (even
+            // if a stale device still lists it as skipped). Failed attempts
+            // write scores too, so scores alone are NOT a pass signal.
+            placementSkipped: Object.keys(skipped).filter(function (id) { return !passed[id]; }),
+            passedLessons: Object.keys(passed)
         };
     }
 
@@ -121,7 +133,7 @@
         } catch (e) { /* backup is best-effort */ }
         var cleared = {
             completedLessons: [], scores: {}, weakAreas: [], timeSpent: 0,
-            confidenceLevels: {}, reviewSchedule: {}, placementSkipped: []
+            confidenceLevels: {}, reviewSchedule: {}, placementSkipped: [], passedLessons: []
         };
         try {
             storage.setItem('quantumCourseProgress', JSON.stringify(cleared));

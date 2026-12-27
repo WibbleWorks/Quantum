@@ -80,6 +80,11 @@ test('main.js: spaced repetition, placement, tracks, certificates, modals, mobil
     assert.ok(reviewCount >= 8, 'reviewSchedule should be persisted/loaded/merged/exported (found ' + reviewCount + ' refs)');
     const skippedCount = (js.match(/placementSkipped/g) || []).length;
     assert.ok(skippedCount >= 8, 'placementSkipped should be persisted/loaded/merged/exported (found ' + skippedCount + ' refs)');
+    assert.ok(js.includes('placementSkipped: this.placementSkipped'),
+        'certificate hint must receive placementSkipped (parity with certificate page)');
+    assert.ok(js.includes('alreadyCompleted'), 'applyPlacement must preserve genuinely completed lessons');
+    const passedCount = (js.match(/passedLessons/g) || []).length;
+    assert.ok(passedCount >= 8, 'passedLessons should be persisted/loaded/merged/exported (found ' + passedCount + ' refs)');
     assert.ok(js.includes("modal.classList.add('show')") && js.includes("modal.classList.remove('show')"));
     assert.ok(js.includes("e.key === 'Escape'"), 'Escape should close modals');
 });
@@ -151,7 +156,7 @@ test('supabase: cloud progress round-trips reviewSchedule and placementSkipped t
     const blob = {
         completedLessons: ['a'], scores: { a: 90 }, weakAreas: [], timeSpent: 10, confidenceLevels: { a: 90 },
         reviewSchedule: { A: { lessonId: 'l1', due: 123, step: 0, lastReviewed: 100 } },
-        placementSkipped: ['b']
+        placementSkipped: ['b'], passedLessons: ['a']
     };
     await auth.saveProgressToCloud(blob);
     assert.ok(row && row.blob && row.blob.reviewSchedule && row.blob.reviewSchedule.A,
@@ -159,9 +164,11 @@ test('supabase: cloud progress round-trips reviewSchedule and placementSkipped t
     const loaded = await auth.loadProgressFromCloud();
     assert.deepStrictEqual(JSON.parse(JSON.stringify(loaded.reviewSchedule)), blob.reviewSchedule);
     assert.deepStrictEqual(Array.from(loaded.placementSkipped), ['b']);
+    assert.deepStrictEqual(Array.from(loaded.passedLessons), ['a']);
     // Old rows without the newer blob fields still load gracefully.
     row = { completed_lessons: [], scores: {}, weak_areas: [], time_spent_seconds: 0, confidence_levels: {}, blob: {} };
     const old = await auth.loadProgressFromCloud();
     assert.deepStrictEqual(JSON.parse(JSON.stringify(old.reviewSchedule)), {});
     assert.deepStrictEqual(Array.from(old.placementSkipped), []);
+    assert.deepStrictEqual(Array.from(old.passedLessons), []);
 });

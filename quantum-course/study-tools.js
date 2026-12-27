@@ -130,7 +130,10 @@
         outcome = outcome || {};
         var next = cloneSchedule(schedule);
         var lessonId = outcome.lessonId || null;
+        var weakSet = {};
+        var masteredSet = {};
         (outcome.weakConcepts || []).forEach(function (concept) {
+            weakSet[concept] = true;
             next[concept] = {
                 lessonId: lessonId,
                 due: now + REVIEW_INTERVALS_DAYS[0] * DAY_MS,
@@ -139,6 +142,7 @@
             };
         });
         (outcome.masteredConcepts || []).forEach(function (concept) {
+            masteredSet[concept] = true;
             var entry = next[concept];
             if (!entry) return;
             if (typeof entry.due === 'number' && entry.due <= now) {
@@ -151,6 +155,20 @@
                     entry.due = now + REVIEW_INTERVALS_DAYS[newStep] * DAY_MS;
                     entry.lastReviewed = now;
                 }
+            }
+        });
+        // Concepts that were practised (60-84% mastery: neither weak nor
+        // mastered) and whose review was due count as "reviewed, not yet
+        // mastered": keep the same interval step and reschedule from now so
+        // they do not stay perpetually due.
+        (outcome.concepts || []).forEach(function (concept) {
+            if (weakSet[concept] || masteredSet[concept]) return;
+            var entry = next[concept];
+            if (!entry) return;
+            if (typeof entry.due === 'number' && entry.due <= now) {
+                var step = entry.step || 0;
+                entry.lastReviewed = now;
+                entry.due = now + REVIEW_INTERVALS_DAYS[step] * DAY_MS;
             }
         });
         return next;

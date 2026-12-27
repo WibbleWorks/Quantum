@@ -386,6 +386,8 @@ test('normal quiz completion notifies course.recordReviewOutcome with weak + mas
     assert.strictEqual(course.recorded.lessonId, 'lesson_x');
     assert.deepStrictEqual(Array.from(course.recorded.weakConcepts), ['ConceptA']);
     assert.ok(Array.isArray(course.recorded.masteredConcepts));
+    assert.ok(Array.isArray(course.recorded.concepts) && course.recorded.concepts.includes('ConceptA'),
+        'review hook must include all attempted concepts so middling results reschedule');
 });
 
 // ---------------------------------------------------------------------------

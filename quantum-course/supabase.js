@@ -229,7 +229,8 @@
                     confidenceLevels: res.data.confidence_levels || {},
                     // Phase 4: newer fields live in the verbatim blob envelope.
                     reviewSchedule: (blob.reviewSchedule && typeof blob.reviewSchedule === 'object') ? blob.reviewSchedule : {},
-                    placementSkipped: Array.isArray(blob.placementSkipped) ? blob.placementSkipped : []
+                    placementSkipped: Array.isArray(blob.placementSkipped) ? blob.placementSkipped : [],
+                    passedLessons: Array.isArray(blob.passedLessons) ? blob.passedLessons : []
                 };
             } catch (e) {
                 console.warn('loadProgressFromCloud failed', e);

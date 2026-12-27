@@ -14,6 +14,7 @@ class QuantumCourse {
         this.confidenceLevels = {};
         this.reviewSchedule = {};
         this.placementSkipped = [];
+        this.passedLessons = [];
         this.startTime = Date.now();
 
         // Phase 4 experience-layer state
@@ -215,6 +216,7 @@ class QuantumCourse {
                 this.confidenceLevels = progress.confidenceLevels || {};
                 this.reviewSchedule = (progress.reviewSchedule && typeof progress.reviewSchedule === 'object') ? progress.reviewSchedule : {};
                 this.placementSkipped = Array.isArray(progress.placementSkipped) ? progress.placementSkipped.slice() : [];
+                this.passedLessons = Array.isArray(progress.passedLessons) ? progress.passedLessons.slice() : [];
                 console.log('Progress loaded (local):', progress);
             }
         } catch (e) {
@@ -253,7 +255,8 @@ class QuantumCourse {
                     timeSpent: this.timeSpent,
                     confidenceLevels: this.confidenceLevels,
                     reviewSchedule: this.reviewSchedule,
-                    placementSkipped: this.placementSkipped
+                    placementSkipped: this.placementSkipped,
+                    passedLessons: this.passedLessons
                 };
                 var merged = (typeof window.mergeProgress === 'function')
                     ? window.mergeProgress(localBlob, cloud)
@@ -265,6 +268,7 @@ class QuantumCourse {
                 this.confidenceLevels = merged.confidenceLevels || {};
                 this.reviewSchedule = merged.reviewSchedule || {};
                 this.placementSkipped = Array.isArray(merged.placementSkipped) ? merged.placementSkipped.slice() : [];
+                this.passedLessons = Array.isArray(merged.passedLessons) ? merged.passedLessons.slice() : [];
 
                 // Write-through so localStorage catches up.
                 this._writeLocalStorage();
@@ -289,7 +293,8 @@ class QuantumCourse {
             timeSpent: this.timeSpent,
             confidenceLevels: this.confidenceLevels,
             reviewSchedule: this.reviewSchedule,
-            placementSkipped: this.placementSkipped
+            placementSkipped: this.placementSkipped,
+            passedLessons: this.passedLessons
         };
         // 1. Local write-through FIRST (never block UI on the network):
         try {
@@ -322,7 +327,8 @@ class QuantumCourse {
                 timeSpent: this.timeSpent,
                 confidenceLevels: this.confidenceLevels,
                 reviewSchedule: this.reviewSchedule,
-                placementSkipped: this.placementSkipped
+                placementSkipped: this.placementSkipped,
+                passedLessons: this.passedLessons
             }));
         } catch (e) {
             console.error('Failed to save progress locally:', e);
@@ -387,10 +393,22 @@ class QuantumCourse {
             });
         }
 
-        // Phase 4: mobile Learn / Lab / Quiz tabs.
-        document.querySelectorAll('.mobile-tab').forEach((btn) => {
+        // Phase 4: mobile Learn / Lab / Quiz tabs (click + roving arrow keys).
+        var mobileTabs = Array.from(document.querySelectorAll('.mobile-tab'));
+        mobileTabs.forEach((btn, tabIdx) => {
             btn.addEventListener('click', () => {
                 this.setMobileTab(btn.getAttribute('data-mobile-tab'));
+            });
+            btn.addEventListener('keydown', (e) => {
+                if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && e.key !== 'Home' && e.key !== 'End') return;
+                e.preventDefault();
+                var nextIdx = tabIdx;
+                if (e.key === 'ArrowRight') nextIdx = (tabIdx + 1) % mobileTabs.length;
+                else if (e.key === 'ArrowLeft') nextIdx = (tabIdx - 1 + mobileTabs.length) % mobileTabs.length;
+                else if (e.key === 'Home') nextIdx = 0;
+                else if (e.key === 'End') nextIdx = mobileTabs.length - 1;
+                mobileTabs[nextIdx].focus();
+                this.setMobileTab(mobileTabs[nextIdx].getAttribute('data-mobile-tab'));
             });
         });
     }
@@ -600,7 +618,7 @@ class QuantumCourse {
         }
         try {
             var earned = ST.computeEarnedCertificates(
-                { completedLessons: Array.from(this.completedLessons) },
+                { completedLessons: Array.from(this.completedLessons), placementSkipped: this.placementSkipped },
                 this.courseData
             );
             this.certificateCountEl.textContent = earned.length ? '(' + earned.length + ')' : '';
@@ -705,10 +723,14 @@ class QuantumCourse {
             var lv = this.courseData.levels[levels[i]];
             if (!lv || !lv.lessons) continue;
             Object.keys(lv.lessons).forEach((id) => {
+                var alreadyCompleted = this.completedLessons.has(id);
                 this.completedLessons.add(id);
                 // Track skipped lessons so they unlock later levels but do
-                // NOT earn certificates (never quiz-passed).
-                if (this.placementSkipped.indexOf(id) === -1) this.placementSkipped.push(id);
+                // NOT earn certificates (never quiz-passed). Lessons the
+                // learner had already completed normally keep their credit.
+                if (!alreadyCompleted && this.passedLessons.indexOf(id) === -1 && this.placementSkipped.indexOf(id) === -1) {
+                    this.placementSkipped.push(id);
+                }
             });
         }
         this.buildNavigation();
@@ -1161,6 +1183,8 @@ class QuantumCourse {
         
         this.completedLessons.add(lessonId);
         this.scores[lessonId] = score;
+        // Explicit pass signal (failed attempts never call markLessonComplete).
+        if (this.passedLessons.indexOf(lessonId) === -1) this.passedLessons.push(lessonId);
         // A lesson actually passed by quiz is no longer placement-skipped.
         if (this.placementSkipped.indexOf(lessonId) !== -1) {
             this.placementSkipped = this.placementSkipped.filter(function (id) { return id !== lessonId; });
@@ -1366,6 +1390,7 @@ class QuantumCourse {
                     self.confidenceLevels = {};
                     self.reviewSchedule = {};
                     self.placementSkipped = [];
+                    self.passedLessons = [];
                 }
             });
         }
@@ -1386,6 +1411,7 @@ class QuantumCourse {
         this.confidenceLevels = {};
         this.reviewSchedule = {};
         this.placementSkipped = [];
+        this.passedLessons = [];
         try { localStorage.setItem('quantumCourseCertificateDates', '{}'); } catch (e) { /* ignore */ }
         this.saveProgress();
         location.reload();
@@ -1426,7 +1452,8 @@ class QuantumCourse {
                 timeSpent: this.timeSpent,
                 confidenceLevels: this.confidenceLevels,
                 reviewSchedule: this.reviewSchedule,
-                placementSkipped: this.placementSkipped
+                placementSkipped: this.placementSkipped,
+                passedLessons: this.passedLessons
             }
         }, null, 2);
         var blob = new Blob([payload], { type: 'application/json' });
@@ -1459,7 +1486,8 @@ class QuantumCourse {
             timeSpent: typeof p.timeSpent === 'number' ? p.timeSpent : 0,
             confidenceLevels: (p.confidenceLevels && typeof p.confidenceLevels === 'object') ? p.confidenceLevels : {},
             reviewSchedule: (p.reviewSchedule && typeof p.reviewSchedule === 'object') ? p.reviewSchedule : {},
-            placementSkipped: Array.isArray(p.placementSkipped) ? p.placementSkipped : []
+            placementSkipped: Array.isArray(p.placementSkipped) ? p.placementSkipped : [],
+            passedLessons: Array.isArray(p.passedLessons) ? p.passedLessons : []
         };
         var localBlob = {
             completedLessons: Array.from(this.completedLessons),
@@ -1468,7 +1496,8 @@ class QuantumCourse {
             timeSpent: this.timeSpent,
             confidenceLevels: this.confidenceLevels,
             reviewSchedule: this.reviewSchedule,
-            placementSkipped: this.placementSkipped
+            placementSkipped: this.placementSkipped,
+            passedLessons: this.passedLessons
         };
         var merged = (typeof window.mergeProgress === 'function')
             ? window.mergeProgress(localBlob, incoming)
@@ -1480,6 +1509,7 @@ class QuantumCourse {
         this.confidenceLevels = merged.confidenceLevels || {};
         this.reviewSchedule = merged.reviewSchedule || {};
         this.placementSkipped = Array.isArray(merged.placementSkipped) ? merged.placementSkipped.slice() : [];
+        this.passedLessons = Array.isArray(merged.passedLessons) ? merged.passedLessons.slice() : [];
         this.saveProgress();
         this.buildNavigation();
         this.updateProgress();

@@ -102,3 +102,19 @@ test('merge: placementSkipped unions across devices', () => {
     const merged = mergeIn(ctx, local, cloud);
     assert.deepStrictEqual(merged.placementSkipped.slice().sort(), ['a', 'b']);
 });
+
+
+test('merge: placementSkipped drops ids in passedLessons (real pass wins); failed score does not clear a skip', () => {
+    const ctx = ctxWithMerge();
+    const local = { ...blob(['a'], { a: 88 }), placementSkipped: ['a', 'b'], passedLessons: ['a'] };
+    const cloud = { ...blob(['a', 'b'], {}), placementSkipped: ['a', 'b'] };
+    const merged = mergeIn(ctx, local, cloud);
+    assert.deepStrictEqual(merged.placementSkipped, ['b'], 'passed lesson a must not be skipped');
+    assert.deepStrictEqual(merged.passedLessons, ['a']);
+
+    // A failed attempt writes a numeric score but is NOT a pass.
+    const failed = { ...blob(['b'], { b: 40 }), placementSkipped: ['b'], passedLessons: [] };
+    const mergedFail = mergeIn(ctx, failed, blob([]));
+    assert.deepStrictEqual(mergedFail.placementSkipped, ['b'], 'fail score must not clear placementSkipped');
+    assert.deepStrictEqual(mergedFail.passedLessons, []);
+});

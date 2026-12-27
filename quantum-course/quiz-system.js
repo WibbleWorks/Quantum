@@ -410,7 +410,7 @@ class QuizSystem {
         if (!isAnswered) {
             if (qType === 'multiple-choice' || qType === 'code-reading') {
                 for (var bi = 0; bi < question.options.length; bi++) {
-                    html += `<button class="btn-quiz primary" onclick="quizSystem.selectAnswer(${this.currentQuestionIndex}, ${bi})">Answer ${letters[bi] || bi}</button>`;
+                    html += `<button class="btn-quiz primary" id="answerBtn${bi}" onclick="quizSystem.selectAnswer(${this.currentQuestionIndex}, ${bi})">Answer ${letters[bi] || bi}</button>`;
                 }
             }
             // For multi-select / ordering / circuit the Submit action is rendered inline above.
@@ -573,7 +573,7 @@ class QuizSystem {
         } else if (spec.type === 'remove') {
             target = q('.circuit-gate-list') || q('[data-circuit-gate="H"]');
         }
-        if (!target && spec.type === 'id' && (spec.id === 'msSubmit' || spec.id === 'ordSubmit' || spec.id === 'circuitSubmit')) {
+        if (!target && spec.type === 'id' && (spec.id === 'msSubmit' || spec.id === 'ordSubmit' || spec.id === 'circuitSubmit' || /^answerBtn/.test(spec.id))) {
             var fb = q('.quiz-feedback');
             if (fb) {
                 try { fb.setAttribute('tabindex', '-1'); } catch (e) { /* ignore */ }
@@ -1085,7 +1085,8 @@ class QuizSystem {
                 window.course.recordReviewOutcome({
                     lessonId: lessonId,
                     weakConcepts: weakConcepts || [],
-                    masteredConcepts: (this.masteredConcepts || []).map(function (m) { return m.concept; })
+                    masteredConcepts: (this.masteredConcepts || []).map(function (m) { return m.concept; }),
+                    concepts: Object.keys(this.conceptStats || {})
                 });
             } catch (e) { /* review scheduling must never block results */ }
         }
