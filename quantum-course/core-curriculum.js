@@ -637,6 +637,17 @@ q1: \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2295\u25
                     explanation: "H·Z·H = X (basis flip). Frameworks exploit this to synthesize gates from a native set, and L8/L11 reuse it in diffusion and stabilizer circuits.",
                     difficulty: 3,
                     concept: "Circuit Identities"
+                },
+                {
+                    id: "q11",
+                    type: "circuit-construction",
+                    question: "Build a 2-qubit circuit that prepares the Bell state (|00⟩ + |11⟩)/√2 from |00⟩.",
+                    qubits: 2,
+                    target: "bell",
+                    allowedGates: ["H", "X", "CNOT"],
+                    explanation: "Apply H to q0 to create (|0⟩ + |1⟩)/√2, then CNOT with control q0 and target q1 to entangle: (|00⟩ + |11⟩)/√2. Any gate sequence that reaches the target up to global phase is accepted (graded by final-state fidelity).",
+                    difficulty: 3,
+                    concept: "Gate Composition"
                 }
             ]
         },

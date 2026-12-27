@@ -365,3 +365,60 @@ test('normal quiz completion notifies course.recordReviewOutcome with weak + mas
     assert.deepStrictEqual(Array.from(course.recorded.weakConcepts), ['ConceptA']);
     assert.ok(Array.isArray(course.recorded.masteredConcepts));
 });
+
+// ---------------------------------------------------------------------------
+// New-type content questions (L6, L9, L10) + totals
+// ---------------------------------------------------------------------------
+function getLesson(ctx, id) {
+    return evalJSON(ctx, `(function(){
+        var found = null;
+        ['beginner','intermediate','advanced','expert','phd'].forEach(function (k) {
+            var lv = COURSE_DATA.levels[k];
+            if (lv && lv.lessons && lv.lessons['${id}']) found = lv.lessons['${id}'];
+        });
+        return found ? { id: found.id, number: found.number, concepts: found.concepts, questions: found.quiz.questions } : null;
+    })()`);
+}
+
+test('content: L6 includes a circuit-construction question targeting the Bell state', () => {
+    const ctx = loadCourse();
+    const l = getLesson(ctx, 'quantum_circuits');
+    assert.ok(l, 'L6 missing');
+    const qs = l.questions.filter(q => q.type === 'circuit-construction');
+    assert.strictEqual(qs.length, 1, 'L6 should have one circuit-construction question');
+    const q = qs[0];
+    assert.strictEqual(q.qubits, 2);
+    assert.strictEqual(q.target, 'bell');
+    assert.ok(l.concepts.includes(q.concept), 'concept must be in lesson concepts');
+    assert.ok(q.explanation && q.explanation.length > 15);
+    assert.strictEqual(l.questions.filter(x => x.id === q.id).length, 1, 'duplicate question id');
+});
+
+test('content: L9 and L10 each include a code-reading question with accurate snippets', () => {
+    const ctx = loadCourse();
+    const qiskit = getLesson(ctx, 'practical_qiskit');
+    const cirq = getLesson(ctx, 'practical_cirq');
+    for (const [lesson, name] of [[qiskit, 'L9'], [cirq, 'L10']]) {
+        const qs = lesson.questions.filter(q => q.type === 'code-reading');
+        assert.strictEqual(qs.length, 1, name + ' should have one code-reading question');
+        const q = qs[0];
+        assert.ok(typeof q.code === 'string' && q.code.trim().length > 20, name + ' code snippet missing');
+        assert.strictEqual(q.options.filter(o => o.isCorrect).length, 1, name + ' needs exactly one correct option');
+        assert.ok(lesson.concepts.includes(q.concept), name + ' concept must be in lesson concepts');
+        assert.ok(q.explanation && q.explanation.length > 15);
+    }
+    assert.ok(qiskit.questions.find(q => q.type === 'code-reading').code.includes('StatevectorSampler'));
+    assert.ok(cirq.questions.find(q => q.type === 'code-reading').code.includes('cirq.Simulator'));
+});
+
+test('content: total quiz question count is 293 after adding the Phase 4 items', () => {
+    const ctx = loadCourse();
+    const total = evalJSON(ctx, `(function(){
+        var n = 0;
+        Object.values(COURSE_DATA.levels).forEach(function (lv) {
+            Object.values(lv.lessons || {}).forEach(function (l) { n += l.quiz.questions.length; });
+        });
+        return n;
+    })()`);
+    assert.strictEqual(total, 293);
+});

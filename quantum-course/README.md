@@ -146,7 +146,7 @@ The course is organized into **5 progressive levels**:
 25. Adiabatic Quantum Computing & QAOA
 26. Advanced Quantum Machine Learning
 
-**29 lessons, 290 quiz questions** (multiple-choice, multi-select and ordering), 5 levels + the hands-on Lab Track. Lesson numbers are non-linear across levels by design (Lab Track and GenAI lessons are interleaved in the data files); run `npm test` at the repo root to verify the curriculum invariants.
+**29 lessons, 293 quiz questions** (multiple-choice, multi-select, ordering, code-reading and circuit-construction), 5 levels + the hands-on Lab Track. Lesson numbers are non-linear across levels by design (Lab Track and GenAI lessons are interleaved in the data files); run `npm test` at the repo root to verify the curriculum invariants.
 
 ### 🏁 Capstone Project Track (Assessment)
 A project-based assessment track alongside the lessons, not a numbered lesson:
@@ -431,7 +431,7 @@ Planned features for future versions:
 6. **VR/AR**: Virtual reality quantum visualizations
 7. **Instructor cohort UI**: an auth-gated admin page on top of the existing cohort view/function
 
-*Already shipped: 29 lessons with 290 quiz questions, the Capstone Tier 1 assessment track, ~100 code examples (Qiskit, Cirq, PennyLane, TFQ, Braket — refreshed against Dec-2026 releases: Qiskit 2.6, Cirq 1.8, PennyLane 0.45, Braket SDK 1.129; TFQ kept as a legacy notice), real Bloch/double-slit/circuit simulations, a simulated interactive lab, export/import, optional cloud sync, Lighthouse-100 accessibility pass.*
+*Already shipped: 29 lessons with 293 quiz questions, the Capstone Tier 1 assessment track, ~100 code examples (Qiskit, Cirq, PennyLane, TFQ, Braket — refreshed against Dec-2026 releases: Qiskit 2.6, Cirq 1.8, PennyLane 0.45, Braket SDK 1.129; TFQ kept as a legacy notice), real Bloch/double-slit/circuit simulations, a simulated interactive lab, export/import, optional cloud sync, Lighthouse-100 accessibility pass.*
 
 ## 📞 Support
 

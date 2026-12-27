@@ -132,7 +132,8 @@ Every hands-on / framework lesson (the ones in `practical-examples.js`) MUST inc
 ### 5.1 Question count
 - **Minimum: 4 questions per quiz** (validator warns if fewer).
 - **Target: 6 for conceptual lessons, 5-6 for practical/framework lessons.**
-- **Pool for re-take variety: 10+ questions.** The Phase 4 renderer samples `subsetSize=6` per attempt from the pool, so 10+ questions means re-takes test different facets. With <10 the renderer uses everything (no subsetting). All 29 current lessons ship with 10+ questions (290 total), so every quiz gets re-take variety.
+- **Pool for re-take variety: 10+ questions.** The Phase 4 renderer samples `subsetSize=6` per attempt from the pool, so 10+ questions means re-takes test different facets. With <10 the renderer uses everything (no subsetting). All 29 current lessons ship with 10+ questions (293 total), so every quiz gets re-take variety.
+- **Phase 4 scoring:** ordering questions earn partial credit (fraction of positions correct), multi-select remains exact-set, MC/code-reading are all-or-nothing, and circuit-construction is graded by final-state fidelity (≥ 0.999). MC / code-reading / multi-select options are shuffled per attempt; ordering options keep authored display order.
 
 ### 5.2 Passing score by level
 | Level | Passing score |
@@ -148,7 +149,9 @@ If you deviate, document why in the lesson's `sources` or a comment.
 ### 5.3 Question types (Phase 4)
 - `multiple-choice` (default) — exactly 1 option `isCorrect: true`
 - `multi-select` — ≥1 option `isCorrect: true`; the user must pick the *exact* set (no partial credit)
-- `ordering` — each option carries an integer `order` field giving its 0-based target position
+- `ordering` — each option carries an integer `order` field giving its 0-based target position. Partial credit = correct positions / total; the learner must place every item before Submit enables.
+- `code-reading` — render a Python snippet and ask for its output: `{ type: 'code-reading', code: '<python source>', question: '...', options: [...exactly 1 isCorrect...], explanation, concept, difficulty }`. Same single-choice option rules as multiple-choice; `code` must be non-empty and is HTML-escaped when rendered.
+- `circuit-construction` — learner builds a circuit in the quiz panel, graded by final-state fidelity against a named target in `quantum-sim.js` → `QS.CIRCUIT_TARGETS`: `{ type: 'circuit-construction', qubits: 2, target: 'bell', allowedGates: ['H','X','CNOT'], question: '...', explanation, concept, difficulty }`. `qubits` must be an integer 2..4 and `target` one of the registry names (`bell`, `plus0`, `flip0`, `ghz`; extend `CIRCUIT_TARGETS` for new targets). No `options` array is needed; fidelity ≥ 0.999 passes (global phase ignored).
 
 Mix types within a quiz where it adds value (e.g. an ordering question for "arrange these gates to produce |Φ+⟩" is much more diagnostic than a 4-option multiple-choice on the same fact).
 
