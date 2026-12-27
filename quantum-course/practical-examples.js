@@ -71,15 +71,15 @@ print("Results:", result.histogram(key="result"))
             description: 'Xanadu quantum machine learning framework',
             installation: 'pip install pennylane pennylane-lightning',
             helloWorld: createCodeBlock(`
-import pennylane as qml
+import pennylane as qp
 
-dev = qml.device("default.qubit", wires=2)
+dev = qp.device("default.qubit", wires=2)
 
-@qml.qnode(dev)
+@qp.qnode(dev)
 def circuit(params):
-    qml.RY(params[0], wires=0)
-    qml.CNOT(wires=[0, 1])
-    return qml.expval(qml.PauliZ(0))
+    qp.RY(params[0], wires=0)
+    qp.CNOT(wires=[0, 1])
+    return qp.expval(qp.PauliZ(0))
 
 result = circuit([0.5])
 print("Expectation value:", result)
@@ -874,14 +874,12 @@ print("Grover results:", result.histogram(key="result"))
         estimatedTime: 75,
         difficulty: 4,
         prerequisites: ["quantum_genai_intro"],
-        lastReviewed: "2026-09",
-        sources: ["PennyLane docs (Xanadu)"],
+        lastReviewed: "2026-12",
+        sources: ["PennyLane 0.45 docs", "PennyLane 2.0 beta notes (Dec 2026)"],
         unlocked: false,
         
         content: `
-            <div class="lesson-section" style="border-left: 4px solid #22c55e; padding: 0.75rem 1rem; background: rgba(34,197,94,0.08);">
-                <strong>✅ Verified (2026-12):</strong> this lesson's code is current against PennyLane 0.45. PennyLane 2.0 beta (Dec 2026) adds Catalyst/qjit compilation — see review.
-            </div>
+            <p><em>Code verified against PennyLane 0.45.1 (December 2026). PennyLane 2.0 beta (Dec 2026) adds Catalyst/qjit compilation.</em></p>
             <div class="lesson-section">
                 <h3>🌿 PennyLane Overview</h3>
                 <p><strong>PennyLane</strong> is Xanadu's framework for quantum machine learning.</p>
@@ -890,7 +888,7 @@ print("Grover results:", result.histogram(key="result"))
                     <li>Automatic differentiation</li>
                     <li>Multiple backends (Qiskit, Cirq, Braket, etc.)</li>
                     <li>Hybrid quantum-classical models</li>
-                    <li>PyTorch, TensorFlow, JAX integration</li>
+                    <li>PyTorch, JAX and autograd interfaces (the TensorFlow interface was deprecated in v0.43 and dropped in v0.44, Jan 2026); PennyLane 2.0 beta adds Catalyst/qjit compilation — this lesson targets PennyLane 0.45.x</li>
                 </ul>
                 <p><strong>Installation:</strong></p>
                 <pre style="background: var(--code-bg); padding: 1rem; border-radius: 4px;">pip install pennylane pennylane-lightning</pre>
@@ -903,39 +901,39 @@ print("Grover results:", result.histogram(key="result"))
             </div>
             
             <div class="lesson-section">
-                <h3>🚀 Practical Exercise: Variational Quantum Classifier</h3>
-                <p>Build a simple quantum classifier:</p>
+                <h3>🚀 Practical Exercise: Parameterized Circuit Evaluation (VQC building block)</h3>
+                <p>Evaluate a parameterized circuit and its expectation values. This is the core of a variational quantum classifier; a full VQC adds a labelled dataset, a cost function, and a training loop (see L14/L26).</p>
                 ${createCodeBlock(`
-import pennylane as qml
+import pennylane as qp
 from pennylane import numpy as np
 
-# Create device
-dev = qml.device("lightning.qubit", wires=4)
+# Create device (swap to "lightning.qubit" for larger simulations when wheels exist)
+dev = qp.device("default.qubit", wires=4)
 
 # Define circuit
-@qml.qnode(dev, interface="autograd")
+@qp.qnode(dev, interface="autograd")
 def circuit(inputs, weights):
     # Data encoding
     for i in range(2):
-        qml.RY(np.pi * inputs[i], wires=i)
-    
+        qp.RY(np.pi * inputs[i], wires=i)
+
     # Trainable parameters
     for i in range(2):
-        qml.RY(weights[i], wires=i)
-    
-    # Entanglement
-    qml.CNOT(wires=[0, 1])
-    qml.CNOT(wires=[1, 2])
-    
-    # Measurement
-    return [qml.expval(qml.PauliZ(i)) for i in range(2)]
+        qp.RY(weights[i], wires=i)
 
-# Test
+    # Entanglement
+    qp.CNOT(wires=[0, 1])
+    qp.CNOT(wires=[1, 2])
+
+    # Measurement
+    return [qp.expval(qp.PauliZ(i)) for i in range(2)]
+
+# Test a forward evaluation
 weights = np.array([0.1, 0.2], requires_grad=True)
 inputs = np.array([0.3, 0.4])
 result = circuit(inputs, weights)
-print("QML circuit result:", result)
-            `, 'python', 'Variational Quantum Classifier')}
+print("Circuit expectation values:", result)
+            `, 'python', 'Parameterized Circuit Evaluation')}
             </div>
             
             <div class="lesson-section">
@@ -943,7 +941,7 @@ print("QML circuit result:", result)
                 <ul>
                     <li>Use <code>lightning.qubit</code> for fastest simulation</li>
                     <li>Limit number of trainable parameters</li>
-                    <li>Use batch execution with <code>qml.execute()</code></li>
+                    <li>Use batch execution with <code>qp.execute()</code></li>
                     <li>Choose appropriate device for your task</li>
                 </ul>
             </div>
@@ -952,10 +950,10 @@ print("QML circuit result:", result)
                 <h3>\u26A0\uFE0F Errors you\u2019ll hit</h3>
                 <ul>
                     <li><strong>Weights won\u2019t update under autograd:</strong> you forgot <code>requires_grad=True</code>. Use <code>from pennylane import numpy as np; w = np.array([...], requires_grad=True)</code>.</li>
-                    <li><strong><code>WireError</code> at execution:</strong> your <code>qml.device(..., wires=N)</code> was sized for an older ansatz. Resize the device (or use <code>wires=range(N)</code>) to match the new circuit width.</li>
+                    <li><strong><code>WireError</code> at execution:</strong> your <code>qp.device(..., wires=N)</code> was sized for an older ansatz. Resize the device (or use <code>wires=range(N)</code>) to match the new circuit width.</li>
                     <li><strong>Slow with <code>default.qubit</code> at 10+ qubits:</strong> switch to <code>lightning.qubit</code> (C++ simulator) \u2014 often 10\u2013100\u00d7 faster for statevector work.</li>
                     <li><strong>Shot noise drowns gradients:</strong> at low shots, parameter-shift gradients have variance \u2248 1/shots. Average over more shots or more unbiased gradients rather than tuning the optimiser.</li>
-                    <li><strong>Interface / autodiff conflicts:</strong> pick one ML interface (autograd <em>or</em> Torch <em>or</em> TF <em>or</em> JAX) per training run and declare it in <code>@qml.qnode(dev, interface='...')</code>. Mixing produces silent wrong gradients.</li>
+                    <li><strong>Interface / autodiff conflicts:</strong> pick one ML interface (autograd <em>or</em> Torch <em>or</em> JAX — the TensorFlow interface was dropped in v0.44) per training run and declare it in <code>@qp.qnode(dev, interface='...')</code>. Mixing produces silent wrong gradients.</li>
                 </ul>
             </div>
         `,
@@ -999,14 +997,14 @@ print("QML circuit result:", result)
                 {
                     id: "q3",
                     type: "multiple-choice",
-                    question: "You wrote `dev = qml.device(\"default.qubit\", wires=2)` but your circuit uses `qml.PauliX(wires=3)`. What happens?",
+                    question: "You wrote `dev = qp.device(\"default.qubit\", wires=2)` but your circuit uses `qp.PauliX(wires=3)`. What happens?",
                     options: [
                         { text: "PennyLane raises a WireError / unfilled-wire error at execution \u2014 the device has only wires {0, 1}", isCorrect: true },
                         { text: "PennyLane silently pads the device up to wire 3", isCorrect: false },
                         { text: "PennyLane renumbers wire 3 to wire 0 automatically", isCorrect: false },
                         { text: "Nothing \u2014 PennyLane does not track wire counts", isCorrect: false }
                     ],
-                    explanation: "`default.qubit` allocates exactly `wires` wires. Referencing a wire outside that set raises a device error at draw or execution. Common newcomer trap: increasing an ansatz width but forgetting to update the device's `wires=N`. Use `wires=range(N)` or a fresh `qml.device(...)` matching the new circuit.",
+                    explanation: "`default.qubit` allocates exactly `wires` wires. Referencing a wire outside that set raises a device error at draw or execution. Common newcomer trap: increasing an ansatz width but forgetting to update the device's `wires=N`. Use `wires=range(N)` or a fresh `qp.device(...)` matching the new circuit.",
                     difficulty: 2,
                     concept: "Parameterized Quantum Circuit"
                 },
@@ -1029,7 +1027,7 @@ print("QML circuit result:", result)
                     type: "multiple-choice",
                     question: "A common PennyLane training gotcha: you wrote `weights = np.array([0.1, 0.2])` and gradient descent doesn't update it. What is the most likely cause and fix?",
                     options: [
-                        { text: "You forgot `requires_grad=True` on the trainable parameter. Use `qml.numpy.array([0.1, 0.2], requires_grad=True)` so autograd tracks gradients", isCorrect: true },
+                        { text: "You forgot `requires_grad=True` on the trainable parameter. Use `qp.numpy.array([0.1, 0.2], requires_grad=True)` so autograd tracks gradients", isCorrect: true },
                         { text: "PennyLane cannot do gradient descent at all \u2014 use PyTorch", isCorrect: false },
                         { text: "The weights must be Python floats, not numpy arrays", isCorrect: false },
                         { text: "You must call `weights.train()` first", isCorrect: false }
@@ -1089,7 +1087,7 @@ print("QML circuit result:", result)
                         { text: "Reduce shots to 1", isCorrect: false },
                         { text: "Use more devices", isCorrect: false }
                     ],
-                    explanation: "Simulator choice dominates. Then batch with qml.execute and limit parameters.",
+                    explanation: "Simulator choice dominates. Then batch with qp.execute and limit parameters.",
                     difficulty: 2,
                     concept: "Quantum Machine Learning"
                 },
