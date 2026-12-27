@@ -53,14 +53,14 @@ test('curriculum: validator reports 0 errors and 0 warnings', () => {
     assert.deepStrictEqual(result.warnings, [], 'validator warnings:\n' + result.warnings.join('\n'));
 });
 
-test('curriculum: 29 lessons numbered 1..29 contiguously, unique ids', () => {
+test('curriculum: 31 lessons numbered 1..31 contiguously, unique ids', () => {
     const ctx = loadCourse();
     const lessons = dumpLessons(ctx);
-    assert.strictEqual(lessons.length, 29);
+    assert.strictEqual(lessons.length, 31);
     const numbers = lessons.map(l => l.number).sort((a, b) => a - b);
-    assert.deepStrictEqual(numbers, Array.from({ length: 29 }, (_, i) => i + 1));
+    assert.deepStrictEqual(numbers, Array.from({ length: 31 }, (_, i) => i + 1));
     const ids = new Set(lessons.map(l => l.id));
-    assert.strictEqual(ids.size, 29, 'duplicate lesson ids');
+    assert.strictEqual(ids.size, 31, 'duplicate lesson ids');
 });
 
 test('curriculum: every lesson has content and a level matching its bucket', () => {

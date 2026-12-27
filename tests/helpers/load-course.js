@@ -12,6 +12,7 @@ const DATA_FILES = [
     'core-curriculum.js',
     'phase3-curriculum.js',
     'quantum-modules.js',
+    'phase5-modules.js',
     'genai-extensions.js',
     'practical-examples.js'
 ];

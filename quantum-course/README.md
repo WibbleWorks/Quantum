@@ -140,6 +140,8 @@ The course is organized into **5 progressive levels** (lesson numbers are non-li
 27. Fault Tolerance & Magic States
 28. Post-Quantum Cryptography & the Migration Playbook
 29. Reading Quantum Claims Critically
+30. AI × Quantum: Both Directions
+31. The Quantum Software Stack Lab *(Lab Track)*
 
 ### 🎓 Level 5: Research Frontiers (PhD)
 **Prerequisites**: Level 4 completion
@@ -151,7 +153,7 @@ The course is organized into **5 progressive levels** (lesson numbers are non-li
 25. Adiabatic Quantum Computing & QAOA
 26. Advanced Quantum Machine Learning
 
-**29 lessons, 293 quiz questions** (multiple-choice: 231, multi-select: 30, ordering: 29, code-reading: 2, circuit-construction: 1), 5 levels + the hands-on Lab Track. Run `npm run validate` / `npm test` at the repo root to verify the curriculum invariants.
+**31 lessons, 313 quiz questions** (multiple-choice: 246, multi-select: 32, ordering: 31, code-reading: 3, circuit-construction: 1), 5 levels + the hands-on Lab Track. Run `npm run validate` / `npm test` at the repo root to verify the curriculum invariants.
 
 Assessment & credentials: **Capstone Tier 1** ([capstone.html](capstone.html)) · **Certificates** ([certificate.html](certificate.html)). Lessons carrying a `lastReviewed` date show a visible **Last reviewed: YYYY-MM** badge in the lesson header — see [docs/FRESHNESS.md](../docs/FRESHNESS.md) for the quarterly refresh ritual.
 

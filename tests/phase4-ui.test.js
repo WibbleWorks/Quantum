@@ -116,7 +116,7 @@ test('progress-merge.js: reset clears reviewSchedule too', () => {
 
 test('README: Phase 4 features and links documented', () => {
     const md = read('quantum-course/README.md');
-    for (const marker of ['study-tools.js', 'capstone.html', '293 quiz questions']) {
+    for (const marker of ['study-tools.js', 'capstone.html', '313 quiz questions']) {
         assert.ok(md.includes(marker), 'README missing: ' + marker);
     }
     assert.ok(/certificate\.html/i.test(md), 'README should link certificate.html');
