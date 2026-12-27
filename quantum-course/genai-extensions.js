@@ -13,7 +13,7 @@ if (typeof COURSE_DATA === 'undefined') {
     // =========================================================================
     
     // Lesson 13: Quantum Meets GenAI
-    COURSE_DATA.levels.expert.lessons.quantum_genai_intro = {
+    CourseRegistry.registerLesson('expert', {
         id: "quantum_genai_intro",
         title: "Quantum Meets GenAI",
         subtitle: "Bridging Generative AI and Quantum Computing",
@@ -177,10 +177,10 @@ if (typeof COURSE_DATA === 'undefined') {
                 }
             ]
         }
-    };
+    });
     
     // Lesson 14: Advanced Quantum GenAI
-    COURSE_DATA.levels.expert.lessons.quantum_genai_advanced = {
+    CourseRegistry.registerLesson('expert', {
         id: "quantum_genai_advanced",
         title: "Advanced Quantum GenAI",
         subtitle: "Quantum Machine Learning Algorithms",
@@ -344,14 +344,14 @@ if (typeof COURSE_DATA === 'undefined') {
                 }
             ]
         }
-    };
+    });
     
     // =========================================================================
     // ADD IMPACT MODULES TO PHD LEVEL
     // =========================================================================
     
     // Lesson 18: Societal Impact
-    COURSE_DATA.levels.phd.lessons.quantum_societal_impact = {
+    CourseRegistry.registerLesson('phd', {
         id: "quantum_societal_impact",
         title: "Societal Impact of Quantum Computing",
         subtitle: "Transforming Society and Economy",
@@ -515,10 +515,10 @@ if (typeof COURSE_DATA === 'undefined') {
                 }
             ]
         }
-    };
+    });
     
     // Lesson 19: Economic Impact
-    COURSE_DATA.levels.phd.lessons.quantum_economic_impact = {
+    CourseRegistry.registerLesson('phd', {
         id: "quantum_economic_impact",
         title: "Economic Impact of Quantum Technologies",
         subtitle: "Quantifying Value Creation and Market Opportunities",
@@ -682,13 +682,13 @@ if (typeof COURSE_DATA === 'undefined') {
                 }
             ]
         }
-    };
+    });
     
     // =========================================================================
     // UPDATE LEVEL DESCRIPTIONS
     // =========================================================================
-    COURSE_DATA.levels.expert.description = "Practical quantum algorithms, communication protocols, and GenAI integration";
-    COURSE_DATA.levels.phd.description = "Cutting-edge topics including societal impact, economic analysis, and quantum research frontiers";
+    CourseRegistry.setLevelDescription('expert', "Practical quantum algorithms, communication protocols, and GenAI integration");
+    CourseRegistry.setLevelDescription('phd', "Cutting-edge topics including societal impact, economic analysis, and quantum research frontiers");
     
     // =========================================================================
     // LOG SUCCESS

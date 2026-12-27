@@ -384,7 +384,7 @@ print("Results:", result[0].data.c.get_counts())
     // =========================================================================
     
     // Advanced Level (Level 3)
-    COURSE_DATA.levels.advanced.lessons.practical_qiskit = {
+    CourseRegistry.registerLesson('advanced', {
         id: "practical_qiskit",
         title: "Hands-on Qiskit",
         subtitle: "Building Quantum Circuits with IBM Qiskit",
@@ -653,9 +653,9 @@ print("Bob's outcomes:", dict(bob_counts))
             description: "Build and simulate Qiskit circuits interactively.",
             controls: ["selectGate", "applyGate", "simulate", "reset"]
         }
-    };
+    });
     
-    COURSE_DATA.levels.advanced.lessons.practical_cirq = {
+    CourseRegistry.registerLesson('advanced', {
         id: "practical_cirq",
         title: "Hands-on Cirq",
         subtitle: "Google's Framework for NISQ Devices",
@@ -919,10 +919,10 @@ print("Grover results:", result.histogram(key="result"))
             description: "Build Cirq circuits with GridQubit layouts.",
             controls: ["selectGate", "applyGate", "showNoise", "reset"]
         }
-    };
+    });
     
     // Expert Level (Level 4)
-    COURSE_DATA.levels.expert.lessons.practical_pennylane = {
+    CourseRegistry.registerLesson('expert', {
         id: "practical_pennylane",
         title: "Hands-on PennyLane",
         subtitle: "Quantum Machine Learning with Xanadu",
@@ -1171,9 +1171,9 @@ print("Circuit expectation values:", result)
             description: "Build parameterized quantum circuits for ML.",
             controls: ["addParameter", "addLayer", "showGradient", "reset"]
         }
-    };
+    });
     
-    COURSE_DATA.levels.expert.lessons.practical_tfq = {
+    CourseRegistry.registerLesson('expert', {
         id: "practical_tfq",
         title: "Hands-on TensorFlow Quantum",
         subtitle: "Quantum ML with Google's Framework",
@@ -1420,9 +1420,9 @@ print("Forward pass:", model(x).numpy())
             description: "Design quantum circuits as TensorFlow layers.",
             controls: ["addQuantumLayer", "trainModel", "showGradients", "reset"]
         }
-    };
+    });
     
-    COURSE_DATA.levels.expert.lessons.practical_braket = {
+    CourseRegistry.registerLesson('expert', {
         id: "practical_braket",
         title: "Hands-on Amazon Braket",
         subtitle: "Multi-Provider Quantum Computing",
@@ -1631,10 +1631,10 @@ print("Forward pass:", model(x).numpy())
             description: "Build circuits for multiple hardware providers.",
             controls: ["selectProvider", "applyGate", "runOnHardware", "reset"]
         }
-    };
+    });
     
     // PhD Level (Level 5)
-    COURSE_DATA.levels.phd.lessons.cloud_comparison = {
+    CourseRegistry.registerLesson('phd', {
         id: "cloud_comparison",
         title: "Cloud Quantum Computing",
         subtitle: "Choosing the Right Quantum Cloud Provider",
@@ -1976,14 +1976,14 @@ orchestrator = QuantumOrchestrator()
             description: "Interactive comparison of quantum cloud providers.",
             controls: ["selectMetric", "compareProviders", "filterByUseCase"]
         }
-    };
+    });
     
     // =========================================================================
     // UPDATE LEVEL DESCRIPTIONS
     // =========================================================================
-    COURSE_DATA.levels.advanced.description = "Advanced quantum concepts, multi-qubit systems, and practical library implementations";
-    COURSE_DATA.levels.expert.description = "Practical quantum algorithms, machine learning, and multi-library expertise";
-    COURSE_DATA.levels.phd.description = "Cutting-edge topics including quantum cloud computing, societal impact, and research frontiers";
+    CourseRegistry.setLevelDescription('advanced', "Advanced quantum concepts, multi-qubit systems, and practical library implementations");
+    CourseRegistry.setLevelDescription('expert', "Practical quantum algorithms, machine learning, and multi-library expertise");
+    CourseRegistry.setLevelDescription('phd', "Cutting-edge topics including quantum cloud computing, societal impact, and research frontiers");
     
     // =========================================================================
     // LOG SUCCESS

@@ -202,7 +202,7 @@ test('passing scores follow the AUTHORING_GUIDE per-level map', () => {
 // we then call it against a synthetic COURSE_DATA-shaped object (__d).
 
 function validateSynthetic(data) {
-    const ctx = loadScripts(['course-data.js', 'core-curriculum.js']);
+    const ctx = loadScripts(['course-data.js', 'course-registry.js', 'core-curriculum.js']);
     ctx.__d = data;
     return evalJSON(ctx, 'validateCurriculum(__d)');
 }

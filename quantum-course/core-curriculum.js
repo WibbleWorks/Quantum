@@ -179,7 +179,7 @@
     // =========================================================================
     // LESSON 5: MULTI-QUBIT GATES (Intermediate / Level 2)
     // =========================================================================
-    COURSE_DATA.levels.intermediate.lessons.multi_qubit_gates = {
+    CourseRegistry.registerLesson('intermediate', {
         id: "multi_qubit_gates",
         title: "Multi-Qubit Gates",
         subtitle: "CNOT, SWAP, Controlled-U, and Toffoli \u2014 the gates that entangle",
@@ -425,12 +425,12 @@
             description: "Apply CNOT, SWAP, and Toffoli to multi-qubit states and see the result.",
             controls: ["selectGate", "applyGate", "showMatrix", "animate"]
         }
-    };
+    });
 
     // =========================================================================
     // LESSON 6: QUANTUM CIRCUITS (Intermediate / Level 2)
     // =========================================================================
-    COURSE_DATA.levels.intermediate.lessons.quantum_circuits = {
+    CourseRegistry.registerLesson('intermediate', {
         id: "quantum_circuits",
         title: "Quantum Circuits",
         subtitle: "Wires, gates, time, and how to read a circuit diagram",
@@ -669,12 +669,12 @@ q1: \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2295\u25
             description: "Build and trace circuits composed of H, X, Z, and CNOT gates.",
             controls: ["selectGate", "applyGate", "showMatrix", "animate"]
         }
-    };
+    });
 
     // =========================================================================
     // LESSON 7: ENTANGLEMENT & BELL STATES (Advanced / Level 3)
     // =========================================================================
-    COURSE_DATA.levels.advanced.lessons.entanglement_bell = {
+    CourseRegistry.registerLesson('advanced', {
         id: "entanglement_bell",
         title: "Entanglement & Bell States",
         subtitle: "EPR, Bell inequalities, and why quantum correlations have no classical twin",
@@ -907,12 +907,12 @@ q1: \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2295\u25
             description: "Build each of the four Bell states and measure correlations in Z and X bases.",
             controls: ["selectState", "applyGates", "measure", "showCorrelations"]
         }
-    };
+    });
 
     // =========================================================================
     // LESSON 8: QUANTUM ALGORITHMS I (Advanced / Level 3)
     // =========================================================================
-    COURSE_DATA.levels.advanced.lessons.quantum_algorithms_1 = {
+    CourseRegistry.registerLesson('advanced', {
         id: "quantum_algorithms_1",
         title: "Quantum Algorithms I",
         subtitle: "Deutsch-Jozsa and Grover \u2014 oracles, interference, and the first provable speedups",
@@ -1153,7 +1153,7 @@ q1: \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2295\u25
             description: "Watch each Oracle + Diffusion iteration rotate the state vector toward the marked item.",
             controls: ["initUniform", "applyOracle", "applyDiffusion", "measure"]
         }
-    };
+    });
 
     // =========================================================================
     // L9 (practical_qiskit) prerequisite is updated in practical-examples.js
