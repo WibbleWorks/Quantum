@@ -117,7 +117,7 @@ print("noisy:", noisy)</code></pre>
                     <li>Compare your Qiskit ideal histogram with your Part A simulator probabilities: convert counts to frequencies (count / shots) and check they match within sampling noise (at 1024 shots, a 50% outcome typically lands within roughly &plusmn;3 percentage points).</li>
                 </ul>
                 <div class="capstone-callout">
-                    <p><strong>Hint:</strong> measurement outcomes are classical bits. <code>get_counts()</code> returns a dictionary keyed by bit strings (e.g. <code>'00'</code>); missing outcomes simply had zero counts. Use <code>counts.get('01', 0)</code> so your table never crashes on a missing key.</p>
+                    <p><strong>Hint:</strong> measurement outcomes are classical bits. <code>get_counts()</code> returns a dictionary keyed by bit strings (e.g. <code>'00'</code>); missing outcomes simply had zero counts. Use <code>counts.get('01', 0)</code> so your table never crashes on a missing key. Note the bit-order difference: the browser panel labels outcomes |q0q1&rang; with q0 first, while Qiskit count strings put the highest-index qubit leftmost (q1 first). For the Bell state&rsquo;s <code>00</code>/<code>11</code> outcomes the two conventions agree; keep the difference in mind if you compare <code>01</code> and <code>10</code>.</p>
                 </div>
             </section>
 

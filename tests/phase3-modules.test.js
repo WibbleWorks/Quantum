@@ -96,6 +96,7 @@ test('M1 Fault Tolerance & Magic States (L27): structure, content, calculator he
     ctx.window.runMagicBudget();
     out = els.magicBudgetResult.textContent;
     assert.ok(!out.includes('NaN'), 'NaN yield must not leak NaN into output: ' + out);
+    assert.ok(out.includes('input was empty'), 'empty yield input should be described as empty: ' + out);
     els.magicYield.value = '200';
     els.magicBudgetResult.textContent = '';
     ctx.window.runMagicBudget();
@@ -115,6 +116,13 @@ test('M2 PQC & Migration Playbook (L28): structure, content, scenario quiz', () 
     }
     assert.ok(l.questions.some(q => /medical records|records|your org/i.test(q.question)),
         'M2 should include at least one scenario-based question');
+    const cnsaIdx = l.content.indexOf('<strong>CNSA 2.0</strong>');
+    assert.ok(cnsaIdx >= 0, 'CNSA 2.0 standards bullet missing');
+    const cnsaPara = l.content.slice(cnsaIdx, cnsaIdx + 700);
+    assert.ok(cnsaPara.includes('not approved'), 'CNSA 2.0 bullet must state SLH-DSA is not approved for NSS');
+    const q7 = l.questions.find(q => q.id === 'q7');
+    assert.ok(q7.explanation.includes('not approved'), 'q7 explanation must not imply SLH-DSA is approved under CNSA 2.0');
+    assert.ok(!l.content.includes('SLH-DSA and stateful hash-based'), 'CNSA 2.0 must not list SLH-DSA as approved');
 });
 
 test('M3 Reading Quantum Claims Critically (L29): structure, ledger content, autopsy quiz', () => {

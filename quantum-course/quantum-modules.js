@@ -36,14 +36,15 @@
         var yEl = document.getElementById('magicYield');
         var out = document.getElementById('magicBudgetResult');
         if (!lqEl || !tEl || !yEl || !out) return;
-        var rawY = Number(yEl.value);
+        var rawText = (yEl.value === null || yEl.value === undefined) ? '' : String(yEl.value).trim();
+        var rawY = Number(rawText);
         var r = computeMagicBudget(Number(lqEl.value), Number(tEl.value), rawY);
         var clamped = rawY !== r.yieldPct;
         out.textContent = '≈ ' + r.totalT.toLocaleString() + ' T states needed; at ' +
             r.yieldPct + '% cultivation retention that is ≈ ' + r.attempts.toLocaleString() +
             ' attempts (~' + r.factorySecondsAt1PerMicrosecond.toFixed(2) +
             ' factory-seconds if one factory makes one attempt per µs).' +
-            (clamped ? ' (Yield clamped to the valid 0.01–100% range; input was ' + String(yEl.value) + '.)' : '') +
+            (clamped ? ' (Yield clamped to the valid 0.01–100% range; input was ' + (rawText === '' ? 'empty' : rawText) + '.)' : '') +
             ' This is a simplified toy model, not a full resource estimate.';
     }
 
@@ -262,14 +263,14 @@
                     type: "ordering",
                     question: "Arrange the logical layers of a fault-tolerant surface-code computation from physical hardware to algorithm output:",
                     options: [
-                        { text: "Inject magic states for non-Clifford (T) gates", order: 4 },
+                        { text: "Prepare magic states for non-Clifford (T) gates (distillation or cultivation)", order: 3 },
                         { text: "Physical qubits below threshold", order: 0 },
                         { text: "Encode into distance-d surface-code patches", order: 1 },
                         { text: "Run repeated syndrome extraction with real-time decoding", order: 2 },
-                        { text: "Execute logical gates via lattice surgery", order: 3 },
+                        { text: "Execute logical gates via lattice surgery, consuming magic states for T gates", order: 4 },
                         { text: "Measure logical observables for the algorithm output", order: 5 }
                     ],
-                    explanation: "Physical qubits below threshold → encoded patches → repeated syndrome cycles and decoding → logical gates via lattice surgery → magic-state injection when non-Clifford gates are needed → logical readout. Every layer must work together; a strong memory alone is not a computer.",
+                    explanation: "Physical qubits below threshold → encoded patches → repeated syndrome cycles and decoding → magic-state preparation → logical gates via lattice surgery (consuming magic states for non-Clifford T gates) → logical readout. Every layer must work together; a strong memory alone is not a computer.",
                     difficulty: 4,
                     concept: "Fault-Tolerance Roadmaps"
                 },
@@ -347,7 +348,7 @@
                     <li><strong>FIPS 204 — ML-DSA</strong> (formerly CRYSTALS-Dilithium): module-lattice digital signatures.</li>
                     <li><strong>FIPS 205 — SLH-DSA</strong> (formerly SPHINCS+): stateless hash-based signatures, based on different assumptions than lattices.</li>
                     <li><strong>HQC</strong> (2025) selected as a backup KEM with code-based assumptions, giving diversity if lattice assumptions weaken.</li>
-                    <li><strong>CNSA 2.0</strong>: NSA's requirements for national security systems, requiring specific PQC algorithms and timelines, including ML-KEM-1024 and ML-DSA-87, SLH-DSA and stateful hash-based signatures for firmware, with symmetric keys at 256 bits.</li>
+                    <li><strong>CNSA 2.0</strong>: NSA's requirements for national security systems, requiring specific PQC algorithms and timelines — ML-KEM-1024 for key establishment, ML-DSA-87 for signatures, LMS/XMSS for firmware and software signing, and AES-256 / SHA-384 or SHA-512 for symmetric primitives. (SLH-DSA is not approved for national security systems under CNSA 2.0.)</li>
                     <li><strong>NIST IR 8547</strong> (Oct 2026): quantum-vulnerable algorithms deprecated after <strong>2030</strong> and disallowed after <strong>2035</strong>.</li>
                     <li><strong>US federal (EO 14412 + OMB M-26-15, June 2026):</strong> high-value systems must support PQC key establishment by <strong>Dec 31, 2030</strong> and PQC digital signatures by <strong>Dec 31, 2031</strong>, with TLS 1.3 required by <strong>Jan 2, 2030</strong>.</li>
                     <li><strong>UK NCSC:</strong> highest-priority migration actions by <strong>Jan 1, 2031</strong>. <strong>Singapore CII:</strong> end-2031.</li>
@@ -399,7 +400,7 @@
 
             <div class="lesson-section">
                 <h3>🚀 Why this matters</h3>
-                <p>PQC migration is one of the largest and most job-rich infrastructure projects of the decade: every bank, hospital, government agency and cloud provider must inventory its cryptography and migrate on deadlines that are now codified in law and standards. Understanding Mosca's theorem, the FIPS algorithms, and the playbook is directly useful in security engineering, compliance, product management, and public policy — and it is the practical answer to the question Shor's algorithm raises in L12.</p>
+                <p>PQC migration is one of the largest and most job-rich infrastructure projects of the decade: US federal high-value and national-security systems already face deadlines codified in law and policy, and UK and Singapore critical-infrastructure guidance sets dates too — so banks, hospitals, cloud providers and software vendors should expect to inventory their cryptography and migrate on a similar clock. Understanding Mosca's theorem, the FIPS algorithms, and the playbook is directly useful in security engineering, compliance, product management, and public policy — and it is the practical answer to the question Shor's algorithm raises in L12.</p>
             </div>
         `,
 
@@ -513,7 +514,7 @@
                         { text: "A European Union cryptographic agility framework", isCorrect: false },
                         { text: "A cloud provider's post-quantum TLS configuration guide", isCorrect: false }
                     ],
-                    explanation: "CNSA 2.0 is the NSA's Commercial National Security Algorithm Suite 2.0 for national security systems, specifying approved PQC algorithms (including ML-KEM-1024, ML-DSA-87, SLH-DSA and stateful hash-based signatures) and transition timelines.",
+                    explanation: "CNSA 2.0 is the NSA's Commercial National Security Algorithm Suite 2.0 for national security systems, specifying approved PQC algorithms (including ML-KEM-1024, ML-DSA-87, and LMS/XMSS for firmware and software signing) and transition timelines. SLH-DSA is not approved for national security systems under CNSA 2.0.",
                     difficulty: 3,
                     concept: "CNSA 2.0"
                 },
