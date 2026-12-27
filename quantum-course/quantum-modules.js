@@ -10,7 +10,7 @@
     // ---- M1 interactive calculator: pure math + DOM handler ----
     function clampYieldPct(yieldPct) {
         var y = Number(yieldPct);
-        if (!isFinite(y) || y <= 0) return 0.01;
+        if (!isFinite(y) || y < 0.01) return 0.01;
         if (y > 100) return 100;
         return y;
     }
@@ -72,7 +72,7 @@
             "Google Quantum AI, magic-state cultivation result (Oct 2026)",
             "Quantinuum, Helios logical fidelity result (Oct 2026)",
             "IBM Quantum roadmap update (Mar 2026)",
-            "Below-threshold QEC results across superconducting, trapped-ion and neutral-atom platforms (2024-2026); Freedman et al.; Bravyi — topological / magic-state background"
+            "Below-threshold QEC results across superconducting and neutral-atom platforms (Google Willow Dec 2024; Harvard/MIT/QuEra Nov 2025; USTC Dec 2025); Freedman et al.; Bravyi — topological / magic-state background"
         ],
 
         content: `
@@ -84,7 +84,7 @@
             <div class="lesson-section">
                 <h3>🧱 Logical qubits in practice: what is actually being scaled</h3>
                 <p>A <strong>physical qubit</strong> is the noisy hardware qubit; a <strong>logical qubit</strong> is the error-protected qubit encoded across many physical qubits by a code of distance d. Counting logical qubits is only meaningful alongside three things: the code distance d, the logical error rate per QEC cycle, and which logical operations have actually been performed (memory is easier than gates).</p>
-                <p>Below threshold, each increase in distance suppresses the logical error rate by a factor Λ &gt; 1. Below-threshold error correction has now been demonstrated across three platforms spanning superconducting, trapped-ion and neutral-atom modalities — so the threshold is no longer the question; scaling the overhead is. Quantinuum's October 2026 Helios result reported 99.9995% logical fidelity on a distance-7 colour code (about five uncorrectable logical errors per million QEC operations, i.e. syndrome-extraction cycles) with Λ ≈ 12 per distance step. Vendors define logical-qubit counts differently — compare error rates, code distances, cycle times, and demonstrated operations rather than headline counts.</p>
+                <p>Below threshold, each increase in distance suppresses the logical error rate by a factor Λ &gt; 1. Below-threshold error correction has now been demonstrated in three independent experiments across two hardware modalities — superconducting (Google Willow, Dec 2024; USTC, Dec 2025) and neutral-atom (Harvard/MIT/QuEra, Nov 2025) — so the threshold is no longer the question; scaling the overhead is. Quantinuum's October 2026 Helios result reported 99.9995% logical fidelity on a distance-7 colour code (about five uncorrectable logical errors per million QEC operations, i.e. syndrome-extraction cycles) with Λ ≈ 12 per distance step. Vendors define logical-qubit counts differently — compare error rates, code distances, cycle times, and demonstrated operations rather than headline counts.</p>
             </div>
 
             <div class="lesson-section">
@@ -165,9 +165,9 @@
                     question: "Why can't two vendors' 'logical qubit counts' be compared as a like-for-like spec?",
                     options: [
                         { text: "Logical qubits are defined differently (code, distance, demonstrated operations); compare logical error per cycle, code distance, cycle time and which logical operations were truly performed", isCorrect: true },
-                        { text: "Because logical qubits are purely theoretical and no experiment has ever encoded one", isCorrect: false },
-                        { text: "Because a logical qubit always equals exactly 1,000 physical qubits", isCorrect: false },
-                        { text: "Because logical qubits are just physical qubits with a marketing label", isCorrect: false }
+                        { text: "Because all logical qubits have the same error rate once a system crosses threshold, so only the count matters", isCorrect: false },
+                        { text: "Because a logical qubit is always exactly 1,000 physical qubits, regardless of code or distance", isCorrect: false },
+                        { text: "Because logical-qubit counts are vendor-internal metrics with no relationship to error-correcting codes", isCorrect: false }
                     ],
                     explanation: "A logical qubit is defined relative to an error-correcting code, distance, decoder, and demonstrated gate set. Counting alone hides whether the system kept a memory alive or performed logical gates. Compare error rates per cycle, code distance, cycle time and operations.",
                     difficulty: 3,
@@ -179,7 +179,7 @@
                     question: "Why do fault-tolerant quantum computers need magic states (or T-state production)?",
                     options: [
                         { text: "Clifford gates can be protected but are not universal; non-Clifford T gates are supplied via magic-state injection to reach universal computation", isCorrect: true },
-                        { text: "Magic states make superconducting qubits operate at room temperature", isCorrect: false },
+                        { text: "Magic states are simply the data qubits that store the logical information in a surface code", isCorrect: false },
                         { text: "Magic states replace the need for error correction entirely", isCorrect: false },
                         { text: "Magic states are only used to initialize qubits into |0>", isCorrect: false }
                     ],
@@ -195,7 +195,7 @@
                         { text: "Cultivation prepares a high-fidelity T state inside a small error-detecting code and post-selects successful attempts; distillation combines many noisy states into fewer cleaner ones", isCorrect: true },
                         { text: "Cultivation uses no measurements; distillation relies on measurement", isCorrect: false },
                         { text: "Cultivation works only for Clifford gates and distillation only for T gates", isCorrect: false },
-                        { text: "Cultivation was abandoned in favour of distillation in 2026", isCorrect: false }
+                        { text: "Cultivation produces logical qubits directly, whereas distillation only produces T states", isCorrect: false }
                     ],
                     explanation: "Distillation takes many raw noisy T states and produces fewer lower-error states. Cultivation uses a small error-detecting code and keeps only successful attempts; Google reported 99.99% T-state fidelity and ~8% retention in Oct 2026.",
                     difficulty: 4,
@@ -207,9 +207,9 @@
                     question: "Which summary matches Google's October 2026 magic-state cultivation result?",
                     options: [
                         { text: "~99.99% T-state fidelity, ~40× error reduction, with only ~8% of attempts retained", isCorrect: true },
-                        { text: "100% fidelity with 100% retention and no post-selection", isCorrect: false },
-                        { text: "50% fidelity with 90% retention on a 100-qubit colour code", isCorrect: false },
-                        { text: "It eliminated the need for all non-Clifford gates", isCorrect: false }
+                        { text: "99.99% fidelity with every attempt retained — no post-selection is needed", isCorrect: false },
+                        { text: "99.9% fidelity on a distance-7 colour code with ~80% retention", isCorrect: false },
+                        { text: "It eliminated magic-state overhead for fault-tolerant algorithms", isCorrect: false }
                     ],
                     explanation: "Google reported magic-state cultivation at 99.99% T-state fidelity with roughly 40× lower error, retaining about 8% of attempts. The post-selection trade-off and the remaining challenge of below-threshold scaling are key caveats.",
                     difficulty: 3,
@@ -223,7 +223,7 @@
                         { text: "Merging and splitting code patches via syndrome measurements to perform logical operations while the data stays encoded", isCorrect: true },
                         { text: "A classical routing algorithm for superconducting qubit wiring", isCorrect: false },
                         { text: "The process of measuring data qubits directly to read logical amplitudes", isCorrect: false },
-                        { text: "A technique for building physical qubits into a 3D crystal", isCorrect: false }
+                        { text: "A method for decoding syndromes faster than the qubit cycle", isCorrect: false }
                     ],
                     explanation: "Lattice surgery executes logical gates by performing joint stabilizer measurements across patches (merging) and separating them (splitting), keeping logical information in the code space. It is how planar surface codes realize logical CNOTs and other operations.",
                     difficulty: 3,
@@ -236,7 +236,7 @@
                     options: [
                         { text: "Syndrome cycles are ~1 µs, so decoders must keep pace; a ~40 µs attention-based decoder is far too slow and motivates specialized decoders/ASICs", isCorrect: true },
                         { text: "Decoder latency only matters for offline analysis after an experiment ends", isCorrect: false },
-                        { text: "Superconducting qubits have coherence times of hours, so decoders can take seconds", isCorrect: false },
+                        { text: "Syndrome cycles take about a millisecond, so a 40 µs decoder has ample time", isCorrect: false },
                         { text: "Decoders only run when a user measures the final answer", isCorrect: false }
                     ],
                     explanation: "Errors accumulate every syndrome cycle, so correction must keep up with the cycle time. IBM's Relay-BP decoder and a 2 nm real-time decoder ASIC target this; AlphaQubit's ~40 µs inference illustrates the latency gap versus a ~1 µs superconducting cycle.",
@@ -294,7 +294,7 @@
                     question: "Quantinuum reported 99.9995% logical fidelity on a distance-7 colour code (Oct 2026). What is the right interpretation?",
                     options: [
                         { text: "About five uncorrectable logical errors per million QEC operations (cycles) — strong error suppression — but below-threshold magic-state preparation scaling is still an open engineering milestone", isCorrect: true },
-                        { text: "It proves quantum computers are now error-free and need no further engineering", isCorrect: false },
+                        { text: "It proves logical gates are now as reliable as memory, so fault tolerance is solved", isCorrect: false },
                         { text: "It means 99.9995% of physical qubits never fail at any task", isCorrect: false },
                         { text: "It applies only to classical simulations, not real hardware", isCorrect: false }
                     ],
@@ -358,7 +358,7 @@
 
             <div class="lesson-section">
                 <h3>🧮 Worked example: Let's compute a Mosca deadline</h3>
-                <p>A hospital stores encrypted patient records for <strong>X = 15 years</strong>. Its records and imaging systems will take <strong>Y = 4 years</strong> to migrate to PQC. Current assessments put a CRQC at roughly <strong>Z = 10 years</strong> from today (around 2036).</p>
+                <p>A hospital stores encrypted patient records for <strong>X = 15 years</strong>. Its records and imaging systems will take <strong>Y = 4 years</strong> to migrate to PQC. For illustration, suppose a credible planning horizon puts a CRQC at <strong>Z = 10 years</strong> from today (around 2036).</p>
                 <ul>
                     <li>X + Y = 15 + 4 = <strong>19 years</strong>, versus Z = <strong>10 years</strong> → 19 &gt; 10, so the condition is already violated.</li>
                     <li>Latest start that Mosca's inequality can tolerate: Z − X − Y = 10 − 15 − 4 = <strong>−9 years</strong> — by this arithmetic the organization is already about nine years late.</li>
@@ -441,7 +441,7 @@
                     options: [
                         { text: "An adversary captures encrypted data now and stores it to decrypt once a cryptographically relevant quantum computer exists", isCorrect: true },
                         { text: "An attacker steals a quantum computer to decrypt current traffic in real time", isCorrect: false },
-                        { text: "Organizations delay encrypting old backups until quantum computers arrive", isCorrect: false },
+                        { text: "Data must be decrypted immediately after capture, so only live traffic is at risk", isCorrect: false },
                         { text: "A quantum computer breaks symmetric encryption faster than classical computers", isCorrect: false }
                     ],
                     explanation: "HNDL is the core reason migration begins before any quantum computer can break RSA/ECC: ciphertext captured today can be stored until Shor's algorithm becomes practical. Long-lived confidential data is already at risk.",
@@ -469,7 +469,7 @@
                     options: [
                         { text: "FIPS 203 = ML-KEM (key encapsulation), FIPS 204 = ML-DSA (signatures), FIPS 205 = SLH-DSA (hash-based signatures)", isCorrect: true },
                         { text: "FIPS 203 = ML-DSA, FIPS 204 = ML-KEM, FIPS 205 = HQC", isCorrect: false },
-                        { text: "FIPS 203 = RSA-PQC, FIPS 204 = Kyber, FIPS 205 = Dilithium", isCorrect: false },
+                        { text: "FIPS 203 = ML-KEM, FIPS 204 = SLH-DSA, FIPS 205 = ML-DSA", isCorrect: false },
                         { text: "FIPS 203 = SLH-DSA, FIPS 204 = ML-KEM, FIPS 205 = ML-DSA", isCorrect: false }
                     ],
                     explanation: "FIPS 203 is ML-KEM (formerly CRYSTALS-Kyber), FIPS 204 is ML-DSA (formerly CRYSTALS-Dilithium), FIPS 205 is SLH-DSA (formerly SPHINCS+). HQC was selected in 2025 as a backup KEM, not a FIPS standard.",
@@ -512,7 +512,7 @@
                         { text: "NSA's set of post-quantum algorithm requirements and timelines for national security systems", isCorrect: true },
                         { text: "A NIST standard for quantum key distribution over fibre", isCorrect: false },
                         { text: "A European Union cryptographic agility framework", isCorrect: false },
-                        { text: "A cloud provider's post-quantum TLS configuration guide", isCorrect: false }
+                        { text: "A UK NCSC deadline schedule for high-priority migration actions", isCorrect: false }
                     ],
                     explanation: "CNSA 2.0 is the NSA's Commercial National Security Algorithm Suite 2.0 for national security systems, specifying approved PQC algorithms (including ML-KEM-1024, ML-DSA-87, and LMS/XMSS for firmware and software signing) and transition timelines. SLH-DSA is not approved for national security systems under CNSA 2.0.",
                     difficulty: 3,
@@ -526,7 +526,7 @@
                         { text: "Claude's theoretical lattice attacks were verified in Lean 4, a 21-cryptographer panel found no practical break, yet NIST promised a more aggressive timeline and Cloudflare moved its target to end-2027", isCorrect: true },
                         { text: "A working quantum computer broke ML-KEM in practice, forcing immediate withdrawal of FIPS 203", isCorrect: false },
                         { text: "The papers were rejected as incorrect and had no policy impact", isCorrect: false },
-                        { text: "Anthropic announced that RSA-2048 had been factored on classical hardware", isCorrect: false }
+                        { text: "NIST withdrew FIPS 203 and selected HQC as the replacement KEM", isCorrect: false }
                     ],
                     explanation: "The Nov 30, 2026 papers described theoretical quantum attacks on structured lattices discovered by Claude and machine-verified in Lean 4. A 21-cryptographer panel found no practical break and enormous resource requirements, but NIST (Dec 3) pledged a more aggressive deprecation timeline, NSA/CISA/ONCD (Dec 2) urged acceleration, and Cloudflare pulled its fully-PQ target to end-2027. There was no immediate widespread threat — but timelines can move.",
                     difficulty: 4,
@@ -601,7 +601,7 @@
                 <ul>
                     <li><strong>Random-circuit sampling — Sycamore (Google, Oct 2019).</strong> Claimed ~200 seconds vs an estimated 10,000 years classically. Status: <strong>contested</strong> — IBM disputed the baseline immediately, and later classical algorithms (tensor-network and other simulations) dramatically narrowed the gap. It was a benchmark, not a practical task.</li>
                     <li><strong>Gaussian boson sampling — Jiuzhang (2020 and successors).</strong> Status: <strong>contested</strong> — the experiment was a real photonic milestone, but classical simulation algorithms were quickly published that made the sampling task far less intractable than initially claimed.</li>
-                    <li><strong>Quantum Echoes (Google, Oct 2025, Nature cover).</strong> Measured out-of-time-order correlators (<strong>OTOC</strong>) on Willow: ~2 hours on hardware versus an estimated <strong>13,000×</strong> longer classical tensor-network cost (extrapolations to Frontier ran to roughly 150 years under further assumptions). What makes it distinct is <strong>verifiability</strong>: the expectation value can be checked on any comparable quantum processor, not just against a classical simulation. It is the first claim of a <strong>verifiable advantage</strong>. Google red-teamed it with nine classical algorithms over roughly 10 person-years; a Google-affiliated April 2026 preprint argued belief-propagation tensor networks cannot simulate it. Status as of late 2026: <strong>standing — no published classical reproduction exists</strong>. But \"no reproduction found\" is not a proof of hardness, and the companion molecular-structure demo is explicitly <em>not yet</em> beyond classical.</li>
+                    <li><strong>Quantum Echoes (Google, Oct 2025, Nature cover).</strong> Measured out-of-time-order correlators (<strong>OTOC</strong>) on Willow: ~2 hours on hardware versus an estimated <strong>13,000×</strong> longer classical tensor-network cost (extrapolations to Frontier ran to roughly 150 years under further assumptions). What makes it distinct is <strong>verifiability</strong>: the expectation value can be checked on any comparable quantum processor, not just against a classical simulation. It is the first claim of a <strong>verifiable advantage</strong>. Google red-teamed it with nine classical algorithms over roughly 10 person-years; a Google-affiliated April 2026 preprint argued belief-propagation tensor networks cannot feasibly simulate it. Status as of late 2026: <strong>standing — no published classical reproduction exists</strong>. But \"no reproduction found\" is not a proof of hardness, and the companion molecular-structure demo is explicitly <em>not yet</em> beyond classical.</li>
                     <li><strong>Quantum machine learning (QML).</strong> 2026 systematic reviews converge: hybrid QML matches or only marginally exceeds classical baselines on small benchmarks; there is no reproducible quantum advantage and nothing deployable. The most promising direction is <strong>learning with quantum data</strong> — May 2026 work shows a clear separation at just 30–40 <em>noisy</em> qubits, where the bottleneck becomes acquiring the quantum data, not computing on it.</li>
                 </ul>
             </div>
@@ -675,7 +675,7 @@
                     options: [
                         { text: "A real benchmark milestone, but contested — IBM disputed the baseline and later classical algorithms narrowed the gap substantially", isCorrect: true },
                         { text: "A proven practical advantage that still holds against all classical computers", isCorrect: false },
-                        { text: "A fabrication with no actual experiment performed", isCorrect: false },
+                        { text: "A benchmark that has never been challenged and still shows a 10,000-year classical gap", isCorrect: false },
                         { text: "A demonstrated quantum advantage on a useful industrial problem", isCorrect: false }
                     ],
                     explanation: "Sycamore ran a real random-circuit sampling experiment, but the classical baseline was disputed immediately and improved repeatedly. It remains a benchmark claim in the claims ledger, later largely narrowed by classical algorithms — not a practical advantage.",
@@ -718,9 +718,9 @@
                         { text: "Standing and verifiable: no published classical reproduction, though the companion molecular demo is not yet beyond classical and 'no reproduction' is not proof of hardness", isCorrect: true },
                         { text: "Refuted: a classical computer reproduced it in seconds", isCorrect: false },
                         { text: "A proven practical advantage in materials science and drug design", isCorrect: false },
-                        { text: "Irrelevant, because it only used classical computations", isCorrect: false }
+                        { text: "Superseded: the companion molecular-structure demo already beats classical methods", isCorrect: false }
                     ],
-                    explanation: "Google red-teamed the claim (nine classical algorithms, ~10 person-years), and a Google-affiliated April 2026 preprint argued belief-propagation tensor networks cannot simulate it. But as of late 2026 there is no published classical reproduction — standing, not proven hard — and the companion molecular-structure demo is explicitly not yet beyond classical.",
+                    explanation: "Google red-teamed the claim (nine classical algorithms, ~10 person-years), and a Google-affiliated April 2026 preprint argued belief-propagation tensor networks cannot feasibly simulate it. But as of late 2026 there is no published classical reproduction — standing, not proven hard — and the companion molecular-structure demo is explicitly not yet beyond classical.",
                     difficulty: 4,
                     concept: "Advantage Claims Ledger"
                 },
@@ -746,7 +746,7 @@
                         { text: "It doesn't say whether the qubits are physical or logical, nor mention error rates, code distance, connectivity or demonstrated operations — so it isn't a comparable spec", isCorrect: true },
                         { text: "More qubits always means better fidelity, so the comparison is valid", isCorrect: false },
                         { text: "Only logical qubits count, and no vendor reports physical qubits", isCorrect: false },
-                        { text: "Qubit counts are never reported by vendors", isCorrect: false }
+                        { text: "The comparison is invalid only because the vendors use different programming languages", isCorrect: false }
                     ],
                     explanation: "Qubit counts are meaningless without type (physical vs logical), error rates, connectivity and what operations were demonstrated. Terminology discipline means converting claims into common units before comparing them.",
                     difficulty: 3,
@@ -787,7 +787,7 @@
                     question: "Which question best applies the principle of falsifiability to a quantum advantage claim?",
                     options: [
                         { text: "What specific classical experiment or improved algorithm, if demonstrated, would show this claim fails?", isCorrect: true },
-                        { text: "Does the company have a large marketing budget?", isCorrect: false },
+                        { text: "Was the result announced at a large press conference?", isCorrect: false },
                         { text: "Was the result published on the cover of a journal?", isCorrect: false },
                         { text: "Does the press release use the word 'supremacy'?", isCorrect: false }
                     ],

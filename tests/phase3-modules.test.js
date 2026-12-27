@@ -52,9 +52,11 @@ test('M1 Fault Tolerance & Magic States (L27): structure, content, calculator he
         id: 'fault_tolerance_magic_states', number: 27, prereq: ['quantum_error_correction']
     });
     for (const term of ['magic state', 'cultivation', 'distillation', 'lattice surgery', 'real-time decoding',
-        'Gidney', 'Starling', 'Apollo', 'Sol', 'IonQ', 'DARPA', '99.99%', '1,600']) {
+        'Gidney', 'Starling', 'Apollo', 'Sol', 'IonQ', 'DARPA', '99.99%', '1,600',
+        'three independent experiments across two hardware modalities']) {
         assert.ok(l.content.includes(term), 'M1 missing term: ' + term);
     }
+    assert.ok(!l.content.includes('trapped-ion'), 'M1 must not claim trapped-ion below-threshold (fact base: superconducting + neutral-atom)');
     for (const id of ['magicLQ', 'magicT', 'magicYield', 'magicBudgetResult']) {
         assert.ok(l.content.includes('id="' + id + '"'), 'M1 missing calculator DOM id ' + id);
     }
@@ -67,6 +69,7 @@ test('M1 Fault Tolerance & Magic States (L27): structure, content, calculator he
     assert.strictEqual(ctx.window.computeMagicBudget(100, 1000, 0).yieldPct, 0.01);
     assert.strictEqual(ctx.window.computeMagicBudget(100, 1000, -5).yieldPct, 0.01);
     assert.strictEqual(ctx.window.computeMagicBudget(100, 1000, NaN).yieldPct, 0.01);
+    assert.strictEqual(ctx.window.computeMagicBudget(100, 1000, 0.001).yieldPct, 0.01);
     assert.ok(ctx.window.computeMagicBudget(100, 1000, 0).attempts >= 1000000000);
     assert.strictEqual(ctx.window.computeMagicBudget(100, 1000, 200).yieldPct, 100);
     assert.strictEqual(ctx.window.computeMagicBudget(100, 1000, 200).attempts, 100000);
