@@ -22,7 +22,9 @@ quantum-course/
 ├── core-curriculum.js      # L5-L8 + validateCurriculum() (mutates COURSE_DATA)
 ├── phase3-curriculum.js    # L11, L12, L21-L26 (mutates COURSE_DATA)
 ├── quantum-modules.js      # L27-L29 (Fault Tolerance, PQC Migration, Reading Quantum Claims) + magic-state calculator (mutates COURSE_DATA)
+├── study-tools.js          # Phase 4 pure helpers: spaced repetition, placement, tracks, certificates, partial credit, shuffling, circuit grading
 ├── capstone.html           # Capstone Project Track — Tier 1 assessment (not a numbered lesson)
+├── certificate.html        # Certificates page: earned level/course certificates + verification links (printable)
 ├── genai-extensions.js     # L13, L14, L18, L19 GenAI + Impact (mutates COURSE_DATA)
 ├── practical-examples.js   # L9, L10, L15-L17, L20 hands-on + QuantumLab (mutates COURSE_DATA)
 ├── progress-merge.js       # Pure merge logic for cloud+local progress (unit-tested)
@@ -148,6 +150,12 @@ The course is organized into **5 progressive levels**:
 
 **29 lessons, 293 quiz questions** (multiple-choice, multi-select, ordering, code-reading and circuit-construction), 5 levels + the hands-on Lab Track. Lesson numbers are non-linear across levels by design (Lab Track and GenAI lessons are interleaved in the data files); run `npm test` at the repo root to verify the curriculum invariants.
 
+### 🧭 Study Tools, Spaced Repetition & Certificates
+- **Spaced repetition**: quiz results schedule weak concepts for 1/3/7-day reviews (SM-2-lite). Due concepts appear in the sidebar under "Due for Review"; clicking one starts a concept re-quiz. The schedule is stored in your progress blob and merged across devices.
+- **Placement diagnostic**: click "🎯 Placement diagnostic" in the sidebar for a 10-question diagnostic across all five levels; the results screen recommends a starting level and can mark earlier levels as known.
+- **Learning tracks**: choose Physics (math-forward), Computer Science (code-forward), or Executive (concepts + implications; matrix math hidden) in the sidebar, with a "Show matrix math" checkbox to override per browser.
+- **Certificates**: open [`certificate.html`](certificate.html) (linked from the sidebar) once you complete a level to view/print its certificate and copy a verification link. Offline verification is a deterministic checksum; cloud cohort instructors can confirm underlying attempts via `quiz_attempts` / `progress_admin_view` / `cohort_pass_rate`.
+
 ### 🏁 Capstone Project Track (Assessment)
 A project-based assessment track alongside the lessons, not a numbered lesson:
 - **[Capstone Tier 1 — Bell pair from simulator to noisy Qiskit](capstone.html)**: build a Bell pair in the in-browser circuit simulator, reproduce it in Qiskit 2.x, add depolarizing noise with `AerSimulator` + `NoiseModel`, compare histograms, and write a short report. Includes a rubric, deliverables/submission guidance, a verified starter snippet, and a self-check list. Linked from the sidebar under "Capstone Track".
@@ -169,13 +177,20 @@ A project-based assessment track alongside the lessons, not a numbered lesson:
 - Live readout of top outcomes and active noise level
 
 ### 4. **Adaptive Quiz System**
-- Multiple-choice, multi-select and ordering questions with explanations
-- Question pools (>=10 per quiz) sampled per attempt
+- Multiple-choice, multi-select, ordering, code-reading and circuit-construction questions with explanations
+- Question pools (>=10 per quiz) sampled per attempt (difficulty-weighted selection)
+- Option-order shuffling to remove answer-position bias
+- Ordering partial credit (fraction of positions correct); circuit-construction graded by final-state fidelity
 - Timed quizzes for challenge
-- Instant feedback on answers
+- Instant feedback on answers (aria-live announced)
 - Identifies weak areas automatically
 - Per-concept re-quiz mode
-- Recommends reinforcement content
+- Recommends reinforcement content (toast is a polite live region)
+- Spaced repetition: weak concepts are scheduled for 1/3/7-day reviews and surface under "Due for Review" in the sidebar
+- Placement diagnostic (10 questions across levels) recommends a starting level and can mark earlier levels as known
+- Audience tracks (Physics / Computer Science / Executive) + "Show matrix math" toggle
+- Keyboard-accessible multi-select / ordering options (checkbox roles, aria-checked, Enter/Space)
+- Mobile Learn / Lab / Quiz tabs at <= 900px with canvas re-sizing
 
 ### 5. **Reinforcement Learning**
 - System tracks your mastery of each concept

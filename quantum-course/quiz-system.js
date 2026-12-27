@@ -56,7 +56,9 @@ class QuizSystem {
         var opts = options || {};
         var requiz = !!opts.requiz;
         var selectedConcepts = opts.concepts || null;
-        var subsetSize = opts.subsetSize || this.subsetQuestionCount || 6;
+        var subsetSize = opts.subsetSize
+            || (quizData._placement ? (quizData.questions || []).length : 0)
+            || this.subsetQuestionCount || 6;
 
         // Save the original (full-pool) quizData so a later re-quiz of weak
         // areas can re-sample from the FULL pool, not from the subset we are

@@ -112,7 +112,7 @@
             if (prev) storage.setItem('quantumCourseProgress_backup', prev);
         } catch (e) { /* backup is best-effort */ }
         var cleared = {
-            completedLessons: [], scores: {}, weakAreas: [], timeSpent: 0, confidenceLevels: {}
+            completedLessons: [], scores: {}, weakAreas: [], timeSpent: 0, confidenceLevels: {}, reviewSchedule: {}
         };
         try {
             storage.setItem('quantumCourseProgress', JSON.stringify(cleared));

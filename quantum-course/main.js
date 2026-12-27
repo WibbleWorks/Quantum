@@ -12,18 +12,33 @@ class QuantumCourse {
         this.strengths = [];
         this.timeSpent = 0;
         this.confidenceLevels = {};
+        this.reviewSchedule = {};
         this.startTime = Date.now();
-        
+
+        // Phase 4 experience-layer state
+        this.track = 'physics';
+        this.showMath = true;
+        this._mobileTab = 'learn';
+        this._activeModal = null;
+        this._modalReturnFocus = null;
+
         // DOM elements
         this.lessonContainer = null;
         this.courseNav = null;
         this.progressFill = null;
+        this.progressBar = null;
         this.progressText = null;
         this.currentScoreEl = null;
         this.completedLessonsEl = null;
         this.masteredTopicsEl = null;
         this.avgScoreEl = null;
         this.confidenceLevelEl = null;
+        this.trackSelectEl = null;
+        this.mathDepthToggleEl = null;
+        this.trackDescriptionEl = null;
+        this.reviewDueListEl = null;
+        this.reviewHeadingEl = null;
+        this.certificateCountEl = null;
         
         // Systems
         this.animations = null;
@@ -51,12 +66,19 @@ class QuantumCourse {
         this.lessonContainer = document.getElementById('lessonContainer');
         this.courseNav = document.getElementById('courseNav');
         this.progressFill = document.getElementById('progressFill');
+        this.progressBar = document.getElementById('progressBar');
         this.progressText = document.getElementById('progressText');
         this.currentScoreEl = document.getElementById('currentScore');
         this.completedLessonsEl = document.getElementById('completedLessons');
         this.masteredTopicsEl = document.getElementById('masteredTopics');
         this.avgScoreEl = document.getElementById('avgScore');
         this.confidenceLevelEl = document.getElementById('confidenceLevel');
+        this.trackSelectEl = document.getElementById('trackSelect');
+        this.mathDepthToggleEl = document.getElementById('mathDepthToggle');
+        this.trackDescriptionEl = document.getElementById('trackDescription');
+        this.reviewDueListEl = document.getElementById('reviewDueList');
+        this.reviewHeadingEl = document.getElementById('reviewHeading');
+        this.certificateCountEl = document.getElementById('certificateCount');
         
         // Load course data
         this.loadCourseData();
@@ -71,6 +93,14 @@ class QuantumCourse {
         
         // Load saved progress
         this.loadProgress();
+
+        // Phase 4: audience track + math-depth toggle, spaced-repetition
+        // sidebar, placement button, certificate hint, mobile tabs.
+        this.initTrackSettings();
+        this.initStudyToolsUi();
+        this.setMobileTab('learn');
+        this.renderDueReviews();
+        this.updateCertificateHint();
 
         // Phase A auth-bar: render the sign-in / signed-in pill into
         // #authBar (slot in index.html header). quantumAuth renders either a
@@ -182,6 +212,7 @@ class QuantumCourse {
                 this.weakAreas = progress.weakAreas || [];
                 this.timeSpent = progress.timeSpent || 0;
                 this.confidenceLevels = progress.confidenceLevels || {};
+                this.reviewSchedule = (progress.reviewSchedule && typeof progress.reviewSchedule === 'object') ? progress.reviewSchedule : {};
                 console.log('Progress loaded (local):', progress);
             }
         } catch (e) {
@@ -218,7 +249,8 @@ class QuantumCourse {
                     scores: this.scores,
                     weakAreas: this.weakAreas,
                     timeSpent: this.timeSpent,
-                    confidenceLevels: this.confidenceLevels
+                    confidenceLevels: this.confidenceLevels,
+                    reviewSchedule: this.reviewSchedule
                 };
                 var merged = (typeof window.mergeProgress === 'function')
                     ? window.mergeProgress(localBlob, cloud)
@@ -228,6 +260,7 @@ class QuantumCourse {
                 this.weakAreas = merged.weakAreas || [];
                 this.timeSpent = merged.timeSpent || 0;
                 this.confidenceLevels = merged.confidenceLevels || {};
+                this.reviewSchedule = merged.reviewSchedule || {};
 
                 // Write-through so localStorage catches up.
                 this._writeLocalStorage();
@@ -235,6 +268,8 @@ class QuantumCourse {
                 // Refresh the visible surfaces (nav check-marks, sidebar counts).
                 this.updateNavigation();
                 this.updateProgress();
+                this.renderDueReviews();
+                this.updateCertificateHint();
                 console.log('Progress merged from cloud:', { completed: this.completedLessons.size });
             }
         } catch (e) {
@@ -248,7 +283,8 @@ class QuantumCourse {
             scores: this.scores,
             weakAreas: this.weakAreas,
             timeSpent: this.timeSpent,
-            confidenceLevels: this.confidenceLevels
+            confidenceLevels: this.confidenceLevels,
+            reviewSchedule: this.reviewSchedule
         };
         // 1. Local write-through FIRST (never block UI on the network):
         try {
@@ -279,7 +315,8 @@ class QuantumCourse {
                 scores: this.scores,
                 weakAreas: this.weakAreas,
                 timeSpent: this.timeSpent,
-                confidenceLevels: this.confidenceLevels
+                confidenceLevels: this.confidenceLevels,
+                reviewSchedule: this.reviewSchedule
             }));
         } catch (e) {
             console.error('Failed to save progress locally:', e);
@@ -296,23 +333,28 @@ class QuantumCourse {
                 const isHidden = interactivePanel.style.display === 'none';
                 interactivePanel.style.display = isHidden ? 'flex' : 'none';
                 togglePanel.textContent = isHidden ? '▶' : '◀';
+                // Phase 4: re-size the canvas after a panel visibility change.
+                if (this.animations && typeof this.animations.resize === 'function') {
+                    try { this.animations.resize(); } catch (e) { /* ignore */ }
+                }
             });
         }
-        
+
+        // Phase 4: modal keydown (Escape + Tab focus trap) is attached on open.
+        this._modalKeyHandler = (e) => this.handleModalKeydown(e);
+
         // Modal closes
         const closeModal = document.querySelector('.close-modal');
         const animationModal = document.getElementById('animationModal');
         
         if (closeModal && animationModal) {
-            closeModal.addEventListener('click', () => {
-                animationModal.classList.remove('show');
-            });
+            closeModal.addEventListener('click', () => this.closeModal(animationModal));
         }
         
         // Window close modals
         window.addEventListener('click', (e) => {
             if (e.target === animationModal) {
-                animationModal.classList.remove('show');
+                this.closeModal(animationModal);
             }
         });
         
@@ -323,23 +365,327 @@ class QuantumCourse {
         const continueLearning = document.getElementById('continueLearning');
         
         if (closeCompletion) {
-            closeCompletion.addEventListener('click', () => {
-                completionModal.classList.remove('show');
-            });
+            closeCompletion.addEventListener('click', () => this.closeModal(completionModal));
         }
         
         if (restartCourse) {
             restartCourse.addEventListener('click', () => {
-                completionModal.classList.remove('show');
+                this.closeModal(completionModal);
                 this.restartCourse();
             });
         }
         
         if (continueLearning) {
             continueLearning.addEventListener('click', () => {
-                completionModal.classList.remove('show');
+                this.closeModal(completionModal);
             });
         }
+
+        // Phase 4: mobile Learn / Lab / Quiz tabs.
+        document.querySelectorAll('.mobile-tab').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                this.setMobileTab(btn.getAttribute('data-mobile-tab'));
+            });
+        });
+    }
+
+    // ---- Phase 4: modal focus management ----
+    getModalFocusable(modal) {
+        if (!modal || typeof modal.querySelectorAll !== 'function') return [];
+        var nodes = modal.querySelectorAll('a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])');
+        var out = [];
+        for (var i = 0; i < nodes.length; i++) {
+            var el = nodes[i];
+            if (el.offsetParent !== null || el === document.activeElement) out.push(el);
+        }
+        return out;
+    }
+
+    openModal(modal) {
+        if (!modal) return;
+        this._modalReturnFocus = document.activeElement || null;
+        this._activeModal = modal;
+        modal.classList.add('show');
+        modal.setAttribute('aria-hidden', 'false');
+        if (this._modalKeyHandler && typeof document.addEventListener === 'function') {
+            document.addEventListener('keydown', this._modalKeyHandler);
+        }
+        var focusables = this.getModalFocusable(modal);
+        var target = modal.querySelector ? modal.querySelector('.close-modal') : null;
+        if (!target) target = focusables[0] || modal;
+        if (target && typeof target.focus === 'function') {
+            try { target.focus(); } catch (e) { /* ignore */ }
+        }
+    }
+
+    closeModal(modal) {
+        if (!modal) return;
+        modal.classList.remove('show');
+        modal.setAttribute('aria-hidden', 'true');
+        if (this._activeModal === modal) this._activeModal = null;
+        if (this._modalKeyHandler && typeof document.removeEventListener === 'function') {
+            document.removeEventListener('keydown', this._modalKeyHandler);
+        }
+        if (this._modalReturnFocus && typeof this._modalReturnFocus.focus === 'function') {
+            try { this._modalReturnFocus.focus(); } catch (e) { /* ignore */ }
+        }
+        this._modalReturnFocus = null;
+    }
+
+    handleModalKeydown(e) {
+        var modal = this._activeModal;
+        if (!modal) return;
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            this.closeModal(modal);
+            return;
+        }
+        if (e.key !== 'Tab') return;
+        var focusables = this.getModalFocusable(modal);
+        if (!focusables.length) {
+            e.preventDefault();
+            return;
+        }
+        var first = focusables[0];
+        var last = focusables[focusables.length - 1];
+        var current = document.activeElement;
+        if (e.shiftKey) {
+            if (current === first || focusables.indexOf(current) === -1) {
+                e.preventDefault();
+                if (last.focus) last.focus();
+            }
+        } else if (current === last) {
+            e.preventDefault();
+            if (first.focus) first.focus();
+        }
+    }
+
+    // ---- Phase 4: mobile tabs ----
+    setMobileTab(tab) {
+        var allowed = ['learn', 'lab', 'quiz'];
+        if (allowed.indexOf(tab) === -1) tab = 'learn';
+        this._mobileTab = tab;
+        if (document.body && typeof document.body.setAttribute === 'function') {
+            document.body.setAttribute('data-mobile-tab', tab);
+        }
+        document.querySelectorAll('.mobile-tab').forEach((btn) => {
+            var active = btn.getAttribute('data-mobile-tab') === tab;
+            btn.classList.toggle('active', active);
+            btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        if (this.animations && typeof this.animations.resize === 'function') {
+            try { this.animations.resize(); } catch (e) { /* ignore */ }
+        }
+        if (tab === 'quiz') {
+            var qc = document.getElementById('quizContainer');
+            if (qc && typeof qc.scrollIntoView === 'function') {
+                try { qc.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) { /* ignore */ }
+            }
+        }
+    }
+
+    isMobileViewport() {
+        return typeof window !== 'undefined' && typeof window.innerWidth === 'number' && window.innerWidth <= 900;
+    }
+
+    // ---- Phase 4: audience tracks + math-depth toggle ----
+    initTrackSettings() {
+        var ST = (typeof window !== 'undefined') ? window.StudyTools : null;
+        var storedTrack = null;
+        var storedMath = null;
+        try {
+            storedTrack = localStorage.getItem('quantumCourseTrack');
+            storedMath = localStorage.getItem('quantumCourseShowMath');
+        } catch (e) { /* ignore */ }
+        var override;
+        if (storedMath === 'true') override = true;
+        else if (storedMath === 'false') override = false;
+        var resolved = (ST && typeof ST.resolveTrackSettings === 'function')
+            ? ST.resolveTrackSettings(storedTrack, override)
+            : { track: 'physics', showMath: true };
+        this.track = resolved.track;
+        this.showMath = resolved.showMath;
+        this.applyTrackSettings();
+
+        if (this.trackSelectEl) {
+            this.trackSelectEl.value = this.track;
+            this.trackSelectEl.addEventListener('change', () => {
+                this.setTrack(this.trackSelectEl.value);
+            });
+        }
+        if (this.mathDepthToggleEl) {
+            this.mathDepthToggleEl.checked = this.showMath;
+            this.mathDepthToggleEl.addEventListener('change', () => {
+                this.setShowMath(this.mathDepthToggleEl.checked);
+            });
+        }
+    }
+
+    applyTrackSettings() {
+        var ST = (typeof window !== 'undefined') ? window.StudyTools : null;
+        if (document.body && document.body.classList) {
+            document.body.classList.remove('track-physics', 'track-cs', 'track-executive');
+            document.body.classList.add('track-' + this.track);
+            if (this.showMath) document.body.classList.remove('hide-math');
+            else document.body.classList.add('hide-math');
+        }
+        if (this.trackSelectEl) this.trackSelectEl.value = this.track;
+        if (this.mathDepthToggleEl) this.mathDepthToggleEl.checked = this.showMath;
+        if (this.trackDescriptionEl && ST && ST.TRACKS && ST.TRACKS[this.track]) {
+            this.trackDescriptionEl.textContent = ST.TRACKS[this.track].description;
+        }
+    }
+
+    setTrack(track) {
+        var ST = (typeof window !== 'undefined') ? window.StudyTools : null;
+        var resolved = (ST && typeof ST.resolveTrackSettings === 'function')
+            ? ST.resolveTrackSettings(track)
+            : { track: 'physics', showMath: true };
+        this.track = resolved.track;
+        this.showMath = resolved.showMath;
+        try {
+            localStorage.setItem('quantumCourseTrack', this.track);
+            localStorage.setItem('quantumCourseShowMath', String(this.showMath));
+        } catch (e) { /* ignore */ }
+        this.applyTrackSettings();
+    }
+
+    setShowMath(show) {
+        this.showMath = !!show;
+        try { localStorage.setItem('quantumCourseShowMath', String(this.showMath)); } catch (e) { /* ignore */ }
+        this.applyTrackSettings();
+    }
+
+    // ---- Phase 4: study-tools UI (placement + certificates hint) ----
+    initStudyToolsUi() {
+        var placementBtn = document.getElementById('placementBtn');
+        if (placementBtn) {
+            placementBtn.addEventListener('click', () => this.startPlacementDiagnostic());
+        }
+    }
+
+    updateCertificateHint() {
+        if (!this.certificateCountEl) return;
+        var ST = (typeof window !== 'undefined') ? window.StudyTools : null;
+        if (!ST || typeof ST.computeEarnedCertificates !== 'function' || !this.courseData) {
+            this.certificateCountEl.textContent = '';
+            return;
+        }
+        try {
+            var earned = ST.computeEarnedCertificates(
+                { completedLessons: Array.from(this.completedLessons) },
+                this.courseData
+            );
+            this.certificateCountEl.textContent = earned.length ? '(' + earned.length + ')' : '';
+        } catch (e) { this.certificateCountEl.textContent = ''; }
+    }
+
+    // ---- Phase 4: spaced repetition ----
+    recordReviewOutcome(outcome) {
+        var ST = (typeof window !== 'undefined') ? window.StudyTools : null;
+        if (!ST || typeof ST.recordQuizOutcome !== 'function') return;
+        this.reviewSchedule = ST.recordQuizOutcome(this.reviewSchedule, outcome, Date.now());
+        this.saveProgress();
+        this.renderDueReviews();
+    }
+
+    renderDueReviews() {
+        if (!this.reviewDueListEl) return;
+        var ST = (typeof window !== 'undefined') ? window.StudyTools : null;
+        var due = (ST && typeof ST.getDueReviews === 'function')
+            ? ST.getDueReviews(this.reviewSchedule, Date.now())
+            : [];
+        if (this.reviewHeadingEl) {
+            this.reviewHeadingEl.textContent = due.length
+                ? '\u23F0 Due for Review (' + due.length + ')'
+                : '\u23F0 Due for Review';
+        }
+        if (!due.length) {
+            this.reviewDueListEl.innerHTML = '<p class="study-tool-hint">Nothing due \u2014 take quizzes to schedule 1/3/7-day reviews of weak concepts.</p>';
+            return;
+        }
+        this.reviewDueListEl.innerHTML = '';
+        due.forEach((item) => {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'review-due-item';
+            btn.setAttribute('data-review-concept', item.concept);
+            btn.textContent = '\u21BB ' + item.concept + (item.overdueDays > 0 ? ' (overdue ' + item.overdueDays + 'd)' : '');
+            btn.title = 'Start a short re-quiz on this concept';
+            btn.addEventListener('click', () => this.startReviewForConcept(item.concept, item.lessonId));
+            this.reviewDueListEl.appendChild(btn);
+        });
+    }
+
+    findLessonIdForConcept(concept, preferredLessonId) {
+        if (!this.courseData || !this.courseData.levels) return null;
+        var levels = ['beginner', 'intermediate', 'advanced', 'expert', 'phd'];
+        function hasConcept(lesson) {
+            return !!(lesson && lesson.quiz && (lesson.quiz.questions || []).some(function (q) { return q.concept === concept; }));
+        }
+        if (preferredLessonId) {
+            for (var i = 0; i < levels.length; i++) {
+                var lv = this.courseData.levels[levels[i]];
+                if (lv && lv.lessons && lv.lessons[preferredLessonId] && hasConcept(lv.lessons[preferredLessonId])) {
+                    return preferredLessonId;
+                }
+            }
+        }
+        for (var j = 0; j < levels.length; j++) {
+            var level = this.courseData.levels[levels[j]];
+            if (!level || !level.lessons) continue;
+            var ids = Object.keys(level.lessons);
+            for (var k = 0; k < ids.length; k++) {
+                if (hasConcept(level.lessons[ids[k]])) return ids[k];
+            }
+        }
+        return null;
+    }
+
+    startReviewForConcept(concept, preferredLessonId) {
+        var lessonId = this.findLessonIdForConcept(concept, preferredLessonId);
+        if (!lessonId) return;
+        var self = this;
+        Promise.resolve(this.showLesson(lessonId)).then(function () {
+            self.startQuiz(lessonId, { requiz: true, concepts: [concept] });
+        });
+    }
+
+    // ---- Phase 4: placement diagnostic ----
+    startPlacementDiagnostic() {
+        if (!this.courseData || !this.quiz) return;
+        var ST = (typeof window !== 'undefined') ? window.StudyTools : null;
+        if (!ST || typeof ST.buildPlacementQuiz !== 'function') return;
+        var placement = ST.buildPlacementQuiz(this.courseData);
+        this.quiz.startQuiz(placement, { placement: true, subsetSize: placement.questions.length });
+        if (this.isMobileViewport()) this.setMobileTab('quiz');
+        var qc = document.getElementById('quizContainer');
+        if (qc && typeof qc.scrollIntoView === 'function') {
+            try { qc.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) { /* ignore */ }
+        }
+        this.logActivity('Started placement diagnostic');
+    }
+
+    applyPlacement(levelKey) {
+        if (!this.courseData || !this.courseData.levels) return;
+        var levels = ['beginner', 'intermediate', 'advanced', 'expert', 'phd'];
+        var targetIdx = levels.indexOf(levelKey);
+        if (targetIdx === -1) return;
+        // Mark every lesson in earlier levels as known; this unlocks the
+        // recommended level without recording fake quiz scores.
+        for (var i = 0; i < targetIdx; i++) {
+            var lv = this.courseData.levels[levels[i]];
+            if (!lv || !lv.lessons) continue;
+            Object.keys(lv.lessons).forEach((id) => { this.completedLessons.add(id); });
+        }
+        this.buildNavigation();
+        this.updateProgress();
+        this.updateCertificateHint();
+        this.saveProgress();
+        var targetLevel = this.courseData.levels[levelKey];
+        var firstId = targetLevel && targetLevel.lessons ? Object.keys(targetLevel.lessons)[0] : null;
+        if (firstId) this.showLesson(firstId);
+        this.logActivity('Applied placement: starting at ' + levelKey);
     }
     
     buildNavigation() {
@@ -587,7 +933,7 @@ class QuantumCourse {
         return await this.lessonContentCache[lesson.contentUrl];
     }
     
-    startQuiz(lessonId) {
+    startQuiz(lessonId, options) {
         if (!this.courseData || !this.quiz) return;
         
         // Find the lesson
@@ -618,8 +964,9 @@ class QuantumCourse {
             return null;
         }).call(this);
 
-        // Start the quiz
-        this.quiz.startQuiz(lesson.quiz);
+        // Start the quiz (Phase 4: options forwarded — requiz/concepts/rng/etc.)
+        this.quiz.startQuiz(lesson.quiz, options);
+        if (this.isMobileViewport()) this.setMobileTab('quiz');
 
         // Log activity
         this.logActivity(`Started quiz: ${lesson.quiz.title}`);
@@ -714,6 +1061,12 @@ class QuantumCourse {
         const progress = Math.min(100, prog.percent);
         
         this.progressFill.style.width = `${progress}%`;
+        if (this.progressBar) {
+            var pctRounded = Math.round(progress);
+            this.progressBar.setAttribute('aria-valuenow', String(pctRounded));
+            this.progressBar.setAttribute('aria-valuetext',
+                completedLessons + ' of ' + prog.total + ' lessons (' + pctRounded + '%)');
+        }
         
         // Update progress text based on current level
         const currentLevel = this.courseData.levels[this.currentLevel];
@@ -752,6 +1105,7 @@ class QuantumCourse {
                 Math.round(totalScore / Object.keys(this.scores).length) : 0;
             this.avgScoreEl.textContent = avgScore;
         }
+        this.updateCertificateHint();
     }
     
     markLessonComplete(lessonId, score, weakConcepts = []) {
@@ -866,6 +1220,10 @@ class QuantumCourse {
         container.style.padding = '1.5rem';
         container.style.borderRadius = '8px';
         container.style.boxShadow = 'var(--shadow-lg)';
+        // Phase 4: reinforcement toast is a polite live region.
+        container.setAttribute('role', 'status');
+        container.setAttribute('aria-live', 'polite');
+        container.className = 'reinforcement-toast';
         container.style.maxWidth = '400px';
         container.style.zIndex = '10000';
         container.style.animation = 'slideUp 0.3s ease';
@@ -954,6 +1312,7 @@ class QuantumCourse {
                     self.weakAreas = [];
                     self.timeSpent = 0;
                     self.confidenceLevels = {};
+                    self.reviewSchedule = {};
                 }
             });
         }
@@ -972,6 +1331,7 @@ class QuantumCourse {
         this.weakAreas = [];
         this.timeSpent = 0;
         this.confidenceLevels = {};
+        this.reviewSchedule = {};
         this.saveProgress();
         location.reload();
     }
@@ -1009,7 +1369,8 @@ class QuantumCourse {
                 scores: this.scores,
                 weakAreas: this.weakAreas,
                 timeSpent: this.timeSpent,
-                confidenceLevels: this.confidenceLevels
+                confidenceLevels: this.confidenceLevels,
+                reviewSchedule: this.reviewSchedule
             }
         }, null, 2);
         var blob = new Blob([payload], { type: 'application/json' });
@@ -1040,14 +1401,16 @@ class QuantumCourse {
             scores: (p.scores && typeof p.scores === 'object') ? p.scores : {},
             weakAreas: Array.isArray(p.weakAreas) ? p.weakAreas : [],
             timeSpent: typeof p.timeSpent === 'number' ? p.timeSpent : 0,
-            confidenceLevels: (p.confidenceLevels && typeof p.confidenceLevels === 'object') ? p.confidenceLevels : {}
+            confidenceLevels: (p.confidenceLevels && typeof p.confidenceLevels === 'object') ? p.confidenceLevels : {},
+            reviewSchedule: (p.reviewSchedule && typeof p.reviewSchedule === 'object') ? p.reviewSchedule : {}
         };
         var localBlob = {
             completedLessons: Array.from(this.completedLessons),
             scores: this.scores,
             weakAreas: this.weakAreas,
             timeSpent: this.timeSpent,
-            confidenceLevels: this.confidenceLevels
+            confidenceLevels: this.confidenceLevels,
+            reviewSchedule: this.reviewSchedule
         };
         var merged = (typeof window.mergeProgress === 'function')
             ? window.mergeProgress(localBlob, incoming)
@@ -1057,9 +1420,12 @@ class QuantumCourse {
         this.weakAreas = merged.weakAreas || [];
         this.timeSpent = merged.timeSpent || 0;
         this.confidenceLevels = merged.confidenceLevels || {};
+        this.reviewSchedule = merged.reviewSchedule || {};
         this.saveProgress();
         this.buildNavigation();
         this.updateProgress();
+        this.renderDueReviews();
+        this.updateCertificateHint();
         this.logActivity('Imported progress');
         return true;
     }
@@ -1123,7 +1489,7 @@ class QuantumCourse {
                 weakAreasList.innerHTML = '<li style="color: var(--quantum-green);">None! All concepts mastered!</li>';
             }
             
-            modal.classList.add('show');
+            this.openModal(modal);
         }
     }
 }
