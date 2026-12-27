@@ -211,6 +211,62 @@
         return _dsCache.ys[lo];
     }
 
+    // ---- Circuit evolution + target-state grading (Phase 4) ----
+    // gates: [{type:'H', qubit:0}, {type:'CNOT', control:0, target:1}, ...]
+    function evolveCircuit(n, gates) {
+        var sv = zeros(n);
+        (gates || []).forEach(function (g) {
+            if (!g || !g.type) return;
+            if (GATE4[g.type]) {
+                sv = apply2(sv, n, GATE4[g.type], g.control, g.target);
+            } else if (GATES[g.type] && typeof GATES[g.type] !== 'function') {
+                var q = (g.qubit !== undefined && g.qubit !== null) ? g.qubit : g.target;
+                sv = apply1(sv, n, GATES[g.type], q);
+            } else {
+                throw new Error('Unknown circuit gate: ' + g.type);
+            }
+        });
+        return sv;
+    }
+
+    // |<a|b>|^2 — invariant under global phase, 1 for identical states.
+    function fidelity(svA, svB) {
+        if (!svA || !svB || svA.length !== svB.length) return 0;
+        var re = 0, im = 0;
+        for (var i = 0; i < svA.length; i++) {
+            // conj(a) * b
+            re += svA[i].re * svB[i].re + svA[i].im * svB[i].im;
+            im += svA[i].re * svB[i].im - svA[i].im * svB[i].re;
+        }
+        return re * re + im * im;
+    }
+
+    // Named target states for circuit-construction questions.
+    function _basisAmp(n, entries) {
+        var sv = new Array(1 << n);
+        for (var i = 0; i < sv.length; i++) sv[i] = { re: 0, im: 0 };
+        entries.forEach(function (e) { sv[e[0]] = { re: e[1], im: e[2] || 0 }; });
+        return sv;
+    }
+    var S2 = Math.SQRT1_2;
+    var CIRCUIT_TARGETS = {
+        // (|00> + |11>)/sqrt(2)  — H(0) then CNOT(0 -> 1)
+        bell: { qubits: 2, label: '(|00> + |11>)/sqrt(2)', sv: _basisAmp(2, [[0, S2], [3, S2]]) },
+        // |10>: qubit 0 = 1, qubit 1 = 0 (X on q0)
+        flip0: { qubits: 2, label: '|10>', sv: _basisAmp(2, [[2, 1]]) },
+        // |+>|0> = (|00> + |10>)/sqrt(2) (H on q0)
+        plus0: { qubits: 2, label: '|+>|0>', sv: _basisAmp(2, [[0, S2], [2, S2]]) },
+        // (|000> + |111>)/sqrt(2) — H(0), CNOT(0->1), CNOT(1->2)
+        ghz: { qubits: 3, label: '(|000> + |111>)/sqrt(2)', sv: _basisAmp(3, [[0, S2], [7, S2]]) }
+    };
+
+    // Returns null when the target is unknown or its qubit count differs.
+    function circuitFidelity(n, gates, targetName) {
+        var target = CIRCUIT_TARGETS[targetName];
+        if (!target || target.qubits !== n) return null;
+        return fidelity(evolveCircuit(n, gates), target.sv);
+    }
+
     var QS = {
         zeros: zeros, clone: clone, probs: probs,
         apply1: apply1, apply2: apply2,
@@ -218,6 +274,10 @@
         blochAngles: blochAngles, fromBloch: fromBloch,
         applyNoise: applyNoise,
         sampleDoubleSlit: sampleDoubleSlit,
+        evolveCircuit: evolveCircuit,
+        fidelity: fidelity,
+        circuitFidelity: circuitFidelity,
+        CIRCUIT_TARGETS: CIRCUIT_TARGETS,
         GATES: GATES, GATE4: GATE4
     };
 

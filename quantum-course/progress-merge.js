@@ -37,12 +37,34 @@
             confidence[k] = Math.max(confidence[k] || 0, c.confidenceLevels[k] || 0);
         });
 
+        // reviewSchedule: concept-keyed object. Union concepts; when both
+        // sides have an entry, keep the one reviewed most recently (tie:
+        // the earlier due date is the more urgent one).
+        function mergeReviewSchedule(ls, cs) {
+            var out = {};
+            Object.keys(ls || {}).forEach(function (k) { out[k] = ls[k]; });
+            Object.keys(cs || {}).forEach(function (k) {
+                var ce = cs[k], le = out[k];
+                if (!le) { out[k] = ce; return; }
+                var lrL = (le && le.lastReviewed) || 0;
+                var lrC = (ce && ce.lastReviewed) || 0;
+                if (lrC > lrL) { out[k] = ce; return; }
+                if (lrC === lrL) {
+                    var dueL = (le && typeof le.due === 'number') ? le.due : Infinity;
+                    var dueC = (ce && typeof ce.due === 'number') ? ce.due : Infinity;
+                    if (dueC < dueL) out[k] = ce;
+                }
+            });
+            return out;
+        }
+
         return {
             completedLessons: Object.keys(completed),
             scores: scores,
             weakAreas: Object.keys(weak).map(function (k) { return weak[k]; }),
             timeSpent: Math.max(l.timeSpent || 0, c.timeSpent || 0),
-            confidenceLevels: confidence
+            confidenceLevels: confidence,
+            reviewSchedule: mergeReviewSchedule(l.reviewSchedule, c.reviewSchedule)
         };
     }
 

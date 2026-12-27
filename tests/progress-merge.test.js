@@ -60,3 +60,37 @@ test('merge: timeSpent and confidenceLevels take max', () => {
     assert.strictEqual(merged.timeSpent, 250);
     assert.deepStrictEqual(merged.confidenceLevels, { x: 80, y: 10 });
 });
+
+test('merge: reviewSchedule unions concepts and keeps the more recently reviewed entry', () => {
+    const ctx = ctxWithMerge();
+    const local = {
+        ...blob(['a']),
+        reviewSchedule: {
+            A: { lessonId: 'l1', due: 1000, step: 0, lastReviewed: 500 },
+            B: { lessonId: 'l2', due: 2000, step: 1, lastReviewed: 900 }
+        }
+    };
+    const cloud = {
+        ...blob([]),
+        reviewSchedule: {
+            A: { lessonId: 'l1', due: 5000, step: 2, lastReviewed: 4000 },
+            C: { lessonId: 'l3', due: 3000, step: 0, lastReviewed: 100 }
+        }
+    };
+    const merged = mergeIn(ctx, local, cloud);
+    assert.deepStrictEqual(Object.keys(merged.reviewSchedule).sort(), ['A', 'B', 'C']);
+    assert.strictEqual(merged.reviewSchedule.A.lastReviewed, 4000, 'later review wins');
+    assert.strictEqual(merged.reviewSchedule.A.step, 2);
+    assert.strictEqual(merged.reviewSchedule.B.due, 2000);
+    assert.strictEqual(merged.reviewSchedule.C.due, 3000);
+});
+
+test('merge: missing reviewSchedule defaults to empty object; tie keeps earlier due', () => {
+    const ctx = ctxWithMerge();
+    const merged = mergeIn(ctx, blob(['a']), blob([]));
+    assert.deepStrictEqual(merged.reviewSchedule || {}, {});
+    const local = { ...blob(['a']), reviewSchedule: { A: { lessonId: 'x', due: 2000, step: 0, lastReviewed: 100 } } };
+    const cloud = { ...blob([]), reviewSchedule: { A: { lessonId: 'x', due: 1000, step: 1, lastReviewed: 100 } } };
+    const tie = mergeIn(ctx, local, cloud);
+    assert.strictEqual(tie.reviewSchedule.A.due, 1000, 'earlier due wins on lastReviewed tie');
+});
