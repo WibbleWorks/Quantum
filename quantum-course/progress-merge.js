@@ -37,12 +37,54 @@
             confidence[k] = Math.max(confidence[k] || 0, c.confidenceLevels[k] || 0);
         });
 
+        // placementSkipped: lessons marked complete by the placement
+        // diagnostic (unlocked for prerequisites but not quiz-passed, so they
+        // do not earn certificates). Union across devices.
+        var skipped = {};
+        (l.placementSkipped || []).forEach(function (id) { skipped[id] = true; });
+        (c.placementSkipped || []).forEach(function (id) { skipped[id] = true; });
+
+        // passedLessons: explicit record of lessons passed by quiz (added by
+        // markLessonComplete; failed attempts record a score but never add
+        // here). Used to reconcile placementSkipped across devices.
+        var passed = {};
+        (l.passedLessons || []).forEach(function (id) { passed[id] = true; });
+        (c.passedLessons || []).forEach(function (id) { passed[id] = true; });
+
+        // reviewSchedule: concept-keyed object. Union concepts; when both
+        // sides have an entry, keep the one reviewed most recently (tie:
+        // the earlier due date is the more urgent one).
+        function mergeReviewSchedule(ls, cs) {
+            var out = {};
+            Object.keys(ls || {}).forEach(function (k) { out[k] = ls[k]; });
+            Object.keys(cs || {}).forEach(function (k) {
+                var ce = cs[k], le = out[k];
+                if (!le) { out[k] = ce; return; }
+                var lrL = (le && le.lastReviewed) || 0;
+                var lrC = (ce && ce.lastReviewed) || 0;
+                if (lrC > lrL) { out[k] = ce; return; }
+                if (lrC === lrL) {
+                    var dueL = (le && typeof le.due === 'number') ? le.due : Infinity;
+                    var dueC = (ce && typeof ce.due === 'number') ? ce.due : Infinity;
+                    if (dueC < dueL) out[k] = ce;
+                }
+            });
+            return out;
+        }
+
         return {
             completedLessons: Object.keys(completed),
             scores: scores,
             weakAreas: Object.keys(weak).map(function (k) { return weak[k]; }),
             timeSpent: Math.max(l.timeSpent || 0, c.timeSpent || 0),
-            confidenceLevels: confidence
+            confidenceLevels: confidence,
+            reviewSchedule: mergeReviewSchedule(l.reviewSchedule, c.reviewSchedule),
+            // Reconcile: a lesson in passedLessons was genuinely passed by
+            // quiz somewhere, so it must not stay in placementSkipped (even
+            // if a stale device still lists it as skipped). Failed attempts
+            // write scores too, so scores alone are NOT a pass signal.
+            placementSkipped: Object.keys(skipped).filter(function (id) { return !passed[id]; }),
+            passedLessons: Object.keys(passed)
         };
     }
 
@@ -90,10 +132,13 @@
             if (prev) storage.setItem('quantumCourseProgress_backup', prev);
         } catch (e) { /* backup is best-effort */ }
         var cleared = {
-            completedLessons: [], scores: {}, weakAreas: [], timeSpent: 0, confidenceLevels: {}
+            completedLessons: [], scores: {}, weakAreas: [], timeSpent: 0,
+            confidenceLevels: {}, reviewSchedule: {}, placementSkipped: [], passedLessons: []
         };
         try {
             storage.setItem('quantumCourseProgress', JSON.stringify(cleared));
+            // Certificate issue dates reference old completions; reset them too.
+            storage.setItem('quantumCourseCertificateDates', '{}');
         } catch (e) { /* local write best-effort */ }
         if (typeof opts.onCleared === 'function') opts.onCleared(cleared);
 

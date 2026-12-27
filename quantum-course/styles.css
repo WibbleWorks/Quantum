@@ -614,21 +614,24 @@ body {
 }
 
 .quiz-option.selected {
-    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    /* Dec 2026 Phase 4: darker indigo/violet endpoints so white text clears AA */
+    background: linear-gradient(135deg, #4f46e5, #6d28d9);
     border-color: var(--primary-color);
     color: white;
 }
 
 .quiz-option.correct {
-    background: linear-gradient(135deg, var(--quantum-green), #22c55e);
+    /* Dec 2026 Phase 4: darker greens so white text clears WCAG AA (>= 4.5:1) */
+    background: linear-gradient(135deg, #065f46, #047857);
     border-color: var(--quantum-green);
-    color: white;
+    color: #ffffff;
 }
 
 .quiz-option.incorrect {
-    background: linear-gradient(135deg, var(--danger-color), #dc2626);
+    /* Dec 2026 Phase 4: darker reds so white text clears WCAG AA (>= 4.5:1) */
+    background: linear-gradient(135deg, #7f1d1d, #991b1b);
     border-color: var(--danger-color);
-    color: white;
+    color: #ffffff;
 }
 
 .option-letter {
@@ -811,6 +814,10 @@ body {
     font-size: 2rem;
     cursor: pointer;
     color: var(--text-muted);
+    background: transparent;
+    border: none;
+    padding: 0.25rem 0.5rem;
+    line-height: 1;
     transition: color var(--transition-speed) ease;
 }
 
@@ -1273,4 +1280,272 @@ body {
     border-left: 3px solid var(--quantum-indigo, #6366f1);
     border-radius: 4px;
     min-height: 2.2em;
+}
+
+
+/* ==========================================================================
+   Dec 2026 review Phase 4 — experience layer styles
+   ========================================================================== */
+
+/* Audience track: Executive / "Show matrix math" unchecked hides matrices. */
+body.hide-math .math-display {
+    display: none !important;
+}
+
+/* Study tools sidebar block */
+.study-tool-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin-bottom: 0.75rem;
+}
+
+.study-tool-row label,
+.study-tool-check {
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+}
+
+.study-tool-row select {
+    width: 100%;
+    background: var(--surface-light);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 0.45rem 0.55rem;
+    font-size: 0.85rem;
+}
+
+.study-tool-check {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+    cursor: pointer;
+}
+
+.study-tool-hint {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    line-height: 1.45;
+    margin: 0.35rem 0 0.75rem;
+}
+
+.study-tool-btn {
+    display: block;
+    width: 100%;
+    text-align: center;
+    margin-top: 0.5rem;
+    padding: 0.55rem 0.75rem;
+    font-size: 0.85rem;
+    border-radius: 8px;
+    text-decoration: none;
+}
+
+.study-tool-link {
+    color: var(--text-primary);
+    background: var(--surface-light);
+    border: 1px solid var(--border-color);
+}
+
+/* Due-for-review list */
+.review-due-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.review-due-item {
+    text-align: left;
+    background: rgba(245, 158, 11, 0.12);
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    color: var(--text-primary);
+    border-radius: 8px;
+    padding: 0.5rem 0.65rem;
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+.review-due-item:hover {
+    background: rgba(245, 158, 11, 0.22);
+}
+
+/* Code-reading snippet block */
+.quiz-code {
+    background: #0b1220;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 0.75rem 0.9rem;
+    margin: 0 0 0.75rem;
+    overflow-x: auto;
+    font-family: 'Fira Code', Consolas, monospace;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    color: #e2e8f0;
+    white-space: pre;
+}
+
+.quiz-code code {
+    font-family: inherit;
+}
+
+/* Circuit-construction builder */
+.quiz-circuit-builder {
+    background: var(--surface-color);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 0.75rem;
+    margin-top: 0.5rem;
+}
+
+.circuit-target-row,
+.circuit-palette,
+.circuit-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    margin-bottom: 0.5rem;
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+}
+
+.circuit-gate-btn,
+.circuit-target-btn {
+    padding: 0.35rem 0.55rem;
+    font-size: 0.8rem;
+    border-radius: 6px;
+}
+
+.circuit-target-btn.active {
+    background: var(--primary-color);
+    color: #ffffff;
+    border-color: var(--primary-color);
+}
+
+.circuit-gate-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin: 0.5rem 0;
+    min-height: 1.5rem;
+}
+
+.circuit-gate-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    background: var(--surface-light);
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    padding: 0.2rem 0.55rem;
+    font-size: 0.8rem;
+    color: var(--text-primary);
+}
+
+.circuit-remove-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-size: 0.95rem;
+    line-height: 1;
+    padding: 0 0.15rem;
+}
+
+.circuit-remove-btn:hover {
+    color: var(--danger-color);
+}
+
+/* Mobile tab bar: hidden on desktop, shown <= 900px */
+.mobile-tabs {
+    display: none;
+}
+
+@media (max-width: 900px) {
+    .mobile-tabs {
+        display: flex;
+        gap: 0.4rem;
+        order: -5;
+        width: 100%;
+        background: var(--surface-color);
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        padding: 0.35rem;
+        position: sticky;
+        top: 0;
+        z-index: 600;
+    }
+
+    .mobile-tab {
+        flex: 1;
+        padding: 0.6rem 0.4rem;
+        background: transparent;
+        color: var(--text-secondary);
+        border: 1px solid transparent;
+        border-radius: 8px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .mobile-tab.active {
+        background: var(--primary-color);
+        color: #ffffff;
+    }
+
+    body[data-mobile-tab="learn"] .interactive-panel {
+        display: none !important;
+    }
+
+    body[data-mobile-tab="lab"] .sidebar,
+    body[data-mobile-tab="lab"] .content-area {
+        display: none !important;
+    }
+
+    body[data-mobile-tab="lab"] .interactive-panel {
+        display: flex !important;
+        width: 100%;
+        position: static;
+        height: auto;
+        max-height: none;
+    }
+
+    body[data-mobile-tab="lab"] .interactive-panel .quiz-container {
+        display: none;
+    }
+
+    body[data-mobile-tab="quiz"] .sidebar,
+    body[data-mobile-tab="quiz"] .content-area {
+        display: none !important;
+    }
+
+    body[data-mobile-tab="quiz"] .interactive-panel {
+        display: flex !important;
+        width: 100%;
+        position: static;
+        height: auto;
+        max-height: none;
+    }
+
+    body[data-mobile-tab="quiz"] .interactive-panel .animation-container {
+        display: none;
+    }
+}
+
+/* Dec 2026 review Phase 4: reduced-motion CSS (canvas loop already gated in
+   quantum-animations.js by prefers-reduced-motion). */
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+    }
 }

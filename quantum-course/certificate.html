@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Quantum Computing Mastery certificates: view earned level and course certificates, verify a certificate link, and print or save as PDF.">
+    <meta name="theme-color" content="#0f172a">
+    <title>Certificates — Quantum Computing Mastery</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='28'%3E%E2%9A%9B%EF%B8%8F%3C/text%3E%3C/svg%3E">
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .cert-page { max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+        .cert-hero { background: linear-gradient(135deg, var(--surface-color), var(--surface-light)); border: 1px solid var(--border-color); border-radius: var(--border-radius); padding: 1.75rem; margin-bottom: 1.5rem; }
+        .cert-hero h1 { font-size: 1.9rem; margin-bottom: 0.4rem; }
+        .cert-hero p { color: var(--text-secondary); }
+        .cert-panel { background: var(--surface-color); border: 1px solid var(--border-color); border-radius: var(--border-radius); padding: 1.25rem 1.5rem; margin-bottom: 1.5rem; }
+        .cert-panel h2 { font-size: 1.2rem; margin-bottom: 0.6rem; }
+        .cert-name-row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin: 0.5rem 0; }
+        .cert-name-row label { color: var(--text-secondary); font-size: 0.9rem; }
+        .cert-name-row input { background: var(--surface-light); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 6px; padding: 0.45rem 0.65rem; font-size: 0.9rem; min-width: 220px; }
+        .cert-btn { background: var(--primary-color); color: #fff; border: none; border-radius: 8px; padding: 0.55rem 1rem; font-size: 0.9rem; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block; }
+        .cert-btn.secondary { background: var(--surface-light); color: var(--text-primary); border: 1px solid var(--border-color); }
+        .cert-card { border: 2px solid var(--border-color); border-radius: 12px; padding: 1.5rem 1.75rem; margin-bottom: 1.25rem; background: linear-gradient(135deg, #111c33, #1e293b); page-break-inside: avoid; }
+        .cert-card .cert-kicker { text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.75rem; font-weight: 700; color: var(--accent-color); }
+        .cert-card h3 { font-size: 1.5rem; margin: 0.4rem 0 0.25rem; color: var(--text-primary); }
+        .cert-card .cert-recipient { font-size: 1.35rem; font-weight: 700; color: var(--text-primary); margin: 0.6rem 0 0.35rem; }
+        .cert-card p { color: var(--text-secondary); font-size: 0.9rem; margin: 0.2rem 0; }
+        .cert-card .cert-code { font-family: 'Fira Code', Consolas, monospace; color: var(--text-primary); background: var(--background-color); border: 1px solid var(--border-color); border-radius: 6px; padding: 0.2rem 0.45rem; display: inline-block; margin-top: 0.5rem; }
+        .cert-card .cert-links { margin-top: 0.85rem; display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+        .cert-verify-banner { border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: 1.5rem; border-left: 5px solid var(--accent-color); background: var(--surface-color); }
+        .cert-verify-banner.valid { border-left-color: var(--quantum-green); }
+        .cert-verify-banner.invalid { border-left-color: var(--danger-color); }
+        .cert-verify-banner h2 { font-size: 1.15rem; margin-bottom: 0.35rem; }
+        .cert-note { color: var(--text-muted); font-size: 0.85rem; line-height: 1.5; }
+        .cert-empty { color: var(--text-secondary); }
+        @media print {
+            .course-header, .cert-hero .cert-actions, .cert-panel:not(.print-keep), .cert-links, .cert-verify-banner { display: none !important; }
+            .cert-card { border-color: #334155; }
+        }
+    </style>
+</head>
+<body>
+    <div class="course-container">
+        <header class="course-header">
+            <div class="logo">
+                <span class="quantum-icon" aria-hidden="true">⚛️</span>
+                <span style="font-size:1.5rem; font-weight:700; color: var(--text-primary);">Quantum Computing Mastery</span>
+            </div>
+            <a href="index.html" class="cert-btn secondary">&larr; Back to Course</a>
+        </header>
+
+        <main class="cert-page" id="main">
+            <section class="cert-hero" aria-labelledby="cert-title">
+                <p style="text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.78rem; font-weight: 700; color: var(--accent-color);">Assessment credential</p>
+                <h1 id="cert-title">🏅 Certificates</h1>
+                <p>Earn a certificate for each level where you have completed every lesson, plus an overall certificate once all lessons are complete. Certificates are generated from your saved progress in this browser. Add your name, then print or save as PDF and share the verification link.</p>
+                <div class="cert-actions" style="margin-top: 0.75rem;">
+                    <a class="cert-btn secondary" href="index.html">Back to the course</a>
+                    <button type="button" class="cert-btn" id="printCertBtn" style="margin-left: 0.5rem;">🖨️ Print / Save as PDF</button>
+                </div>
+            </section>
+
+            <div id="verifyBanner" class="cert-verify-banner" hidden></div>
+
+            <section class="cert-panel" aria-labelledby="name-heading">
+                <h2 id="name-heading">Name on certificate</h2>
+                <div class="cert-name-row">
+                    <label for="learnerName">Your name</label>
+                    <input type="text" id="learnerName" placeholder="e.g. Ada Lovelace" autocomplete="name" maxlength="80">
+                </div>
+                <p class="cert-note">Stored only in this browser (localStorage); never sent anywhere by this page.</p>
+            </section>
+
+            <section aria-labelledby="earned-heading">
+                <h2 id="earned-heading" style="font-size:1.25rem; margin-bottom:0.75rem;">Earned certificates</h2>
+                <div id="certificateList"></div>
+            </section>
+
+            <section class="cert-panel" aria-labelledby="verify-heading">
+                <h2 id="verify-heading">How verification works</h2>
+                <p class="cert-note">Each certificate carries a deterministic verification code computed locally from the learner name, certificate scope, date, and lesson count. Opening a certificate&rsquo;s verification link recomputes the code from the link&rsquo;s details &mdash; it detects mistyped or altered fields, but an offline checksum is not a cryptographic signature. Instructors running the optional cloud cohort can confirm the underlying quiz attempts in Supabase (<code>quiz_attempts</code>) and the pseudonymous cohort views (<code>progress_admin_view</code> / <code>cohort_pass_rate</code>).</p>
+            </section>
+        </main>
+    </div>
+
+    <!-- Data files are loaded so COURSE_DATA knows every level's lesson list. -->
+    <script src="course-data.js"></script>
+    <script src="core-curriculum.js"></script>
+    <script src="phase3-curriculum.js"></script>
+    <script src="quantum-modules.js"></script>
+    <script src="genai-extensions.js"></script>
+    <script src="practical-examples.js"></script>
+    <script src="study-tools.js"></script>
+    <script>
+        (function () {
+            'use strict';
+            var ST = window.StudyTools;
+            var progress = {};
+            try { progress = JSON.parse(localStorage.getItem('quantumCourseProgress') || '{}') || {}; } catch (e) { progress = {}; }
+            var params = new URLSearchParams(window.location.search);
+            var verifyBanner = document.getElementById('verifyBanner');
+            var listEl = document.getElementById('certificateList');
+            var nameInput = document.getElementById('learnerName');
+            var printBtn = document.getElementById('printCertBtn');
+
+            // ---- Verification link mode ----
+            if (params.get('verify')) {
+                var payload = {
+                    name: params.get('name') || '',
+                    levelKey: params.get('level') || '',
+                    date: params.get('date') || '',
+                    lessonCount: Number(params.get('count') || 0)
+                };
+                var ok = ST.verifyCertificate(payload, params.get('verify'));
+                verifyBanner.hidden = false;
+                verifyBanner.className = 'cert-verify-banner ' + (ok ? 'valid' : 'invalid');
+                verifyBanner.innerHTML =
+                    '<h2>' + (ok ? '✅ Certificate verified' : '❌ Certificate not valid') + '</h2>' +
+                    '<p style="color: var(--text-secondary);">Code: <code>' + escapeHtml(params.get('verify')) + '</code> &middot; ' +
+                    'Name: ' + escapeHtml(payload.name) + ' &middot; ' +
+                    'Scope: ' + escapeHtml(payload.levelKey) + ' &middot; ' +
+                    'Date: ' + escapeHtml(payload.date) + ' &middot; ' +
+                    'Lessons: ' + escapeHtml(payload.lessonCount) + '</p>';
+            }
+
+            // ---- Name persistence ----
+            var storedName = '';
+            try { storedName = localStorage.getItem('quantumCourseLearnerName') || ''; } catch (e) { /* ignore */ }
+            if (nameInput) {
+                nameInput.value = storedName;
+                nameInput.addEventListener('input', function () {
+                    try { localStorage.setItem('quantumCourseLearnerName', nameInput.value); } catch (e) { /* ignore */ }
+                    renderCertificates(nameInput.value.trim() || 'Your name');
+                });
+            }
+            if (printBtn) printBtn.addEventListener('click', function () { window.print(); });
+
+            function todayISO() { return new Date().toISOString().slice(0, 10); }
+
+            function getIssueDates() {
+                try { return JSON.parse(localStorage.getItem('quantumCourseCertificateDates') || '{}') || {}; } catch (e) { return {}; }
+            }
+            function saveIssueDate(levelKey, date) {
+                try {
+                    var d = getIssueDates();
+                    if (!d[levelKey]) { d[levelKey] = date; localStorage.setItem('quantumCourseCertificateDates', JSON.stringify(d)); }
+                } catch (e) { /* ignore */ }
+            }
+
+            function renderCertificates(displayName) {
+                if (!listEl) return;
+                if (!ST || typeof ST.computeEarnedCertificates !== 'function') {
+                    listEl.innerHTML = '<p class="cert-empty">Certificate tools failed to load.</p>';
+                    return;
+                }
+                var earned = ST.computeEarnedCertificates(progress, (typeof COURSE_DATA !== 'undefined') ? COURSE_DATA : null);
+                if (!earned.length) {
+                    listEl.innerHTML = '<p class="cert-empty">No certificates yet. Complete every lesson in a level (pass its quizzes) to earn that level&rsquo;s certificate, then come back here.</p>';
+                    return;
+                }
+                var dates = getIssueDates();
+                listEl.innerHTML = '';
+                earned.forEach(function (cert) {
+                    var date = dates[cert.levelKey] || todayISO();
+                    saveIssueDate(cert.levelKey, date);
+                    var payload = { name: displayName, levelKey: cert.levelKey, date: date, lessonCount: cert.lessonCount };
+                    var code = ST.certificateCode(payload);
+                    var verifyParams = 'verify=' + encodeURIComponent(code) +
+                        '&level=' + encodeURIComponent(cert.levelKey) +
+                        '&name=' + encodeURIComponent(displayName) +
+                        '&date=' + encodeURIComponent(date) +
+                        '&count=' + encodeURIComponent(String(cert.lessonCount));
+                    var card = document.createElement('article');
+                    card.className = 'cert-card';
+                    var kicker = cert.scope === 'course' ? 'Certificate of Course Completion' : 'Certificate of Level Completion';
+                    var title = cert.scope === 'course' ? 'Quantum Computing Mastery — All Levels' : ('Quantum Computing Mastery — ' + cert.title);
+                    title = escapeHtml(title);
+                    card.innerHTML =
+                        '<div class="cert-kicker">' + kicker + '</div>' +
+                        '<h3>' + title + '</h3>' +
+                        '<div class="cert-recipient">' + escapeHtml(displayName) + '</div>' +
+                        '<p>Completed ' + cert.lessonCount + ' lessons in this ' + (cert.scope === 'course' ? 'course' : 'level') + ' &middot; Issued ' + escapeHtml(date) + '</p>' +
+                        '<p class="cert-code">' + code + '</p>' +
+                        '<div class="cert-links">' +
+                            '<a class="cert-btn secondary" href="certificate.html?' + verifyParams + '">Verify this certificate</a>' +
+                            '<a class="cert-btn secondary" href="index.html">Continue learning</a>' +
+                        '</div>';
+                    listEl.appendChild(card);
+                });
+            }
+
+            function escapeHtml(s) {
+                return String(s).replace(/[&<>"']/g, function (c) {
+                    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+                });
+            }
+
+            renderCertificates(storedName.trim() || 'Your name');
+        })();
+    </script>
+</body>
+</html>

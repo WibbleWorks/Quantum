@@ -27,13 +27,16 @@ function makeDomStub() {
         createElement: () => el(),
         addEventListener: () => {},
         querySelector: () => null,
+        querySelectorAll: () => [],
         body: el()
     };
 }
 
 // Load an arbitrary list of quantum-course scripts into a fresh context.
-function loadScripts(files) {
-    const ctx = vm.createContext({
+// `extra` is an optional object merged into the sandbox before scripts run
+// (e.g. QUANTUM_SUPABASE_CONFIG + a fake `supabase` client).
+function loadScripts(files, extra) {
+    const ctx = vm.createContext(Object.assign({
         console: { log() {}, warn() {}, error() {}, group() {}, groupEnd() {} },
         document: makeDomStub(),
         localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
@@ -41,7 +44,7 @@ function loadScripts(files) {
         fetch: () => Promise.reject(new Error('no network in tests')),
         location: { reload() {} },
         navigator: { userAgent: 'node-test' }
-    });
+    }, extra || {}));
     ctx.window = ctx;
     for (const file of files) {
         const code = fs.readFileSync(path.join(COURSE_DIR, file), 'utf8');

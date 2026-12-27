@@ -628,6 +628,21 @@ print("Bob's outcomes:", dict(bob_counts))
                     explanation: "Topology + native gates dominate NISQ fidelity. See Errors-you-will-hit box.",
                     difficulty: 3,
                     concept: "Qiskit"
+                },
+                {
+                    id: "q11",
+                    type: "code-reading",
+                    question: "What does this Qiskit 2.x snippet print?",
+                    code: "from qiskit import QuantumCircuit\nfrom qiskit.primitives import StatevectorSampler\n\nqc = QuantumCircuit(1, 1)\nqc.x(0)\nqc.measure([0], [0])\ncounts = StatevectorSampler().run([qc], shots=100).result()[0].data.c.get_counts()\nprint(counts)",
+                    options: [
+                        { text: "{'1': 100} — the X gate flips |0⟩ to |1⟩ and all 100 shots measure 1", isCorrect: true },
+                        { text: "{'0': 100} — the circuit starts in |0⟩ and X has no effect on measurement", isCorrect: false },
+                        { text: "{'1': 50, '0': 50} — one qubit gives a 50/50 split", isCorrect: false },
+                        { text: "An error — StatevectorSampler cannot measure circuits", isCorrect: false }
+                    ],
+                    explanation: "X flips |0⟩ to |1⟩, and StatevectorSampler is a local statevector simulator, so all 100 shots return '1'. On real hardware readout errors would be possible; in the ideal simulator they are not.",
+                    difficulty: 2,
+                    concept: "Qiskit"
                 }
             ]
         },
@@ -878,6 +893,21 @@ print("Grover results:", result.histogram(key="result"))
                     ],
                     explanation: "controlled_by generalizes to any U. CNOT is the X special case.",
                     difficulty: 3,
+                    concept: "Cirq"
+                },
+                {
+                    id: "q11",
+                    type: "code-reading",
+                    question: "What does this Cirq 1.x snippet print?",
+                    code: "import cirq\nq0, q1 = cirq.LineQubit.range(2)\ncircuit = cirq.Circuit(cirq.X(q0), cirq.CNOT(q0, q1), cirq.measure(q0, q1, key=\"m\"))\nprint(cirq.Simulator().run(circuit, repetitions=100).histogram(key=\"m\"))",
+                    options: [
+                        { text: "Counter({3: 100}) — both qubits are |1⟩ and '11' in binary is 3", isCorrect: true },
+                        { text: "Counter({0: 100}) — the simulator starts in |00⟩ and CNOT undoes the X", isCorrect: false },
+                        { text: "Counter({1: 100}) — measuring two qubits returns a single bit", isCorrect: false },
+                        { text: "Counter({3: 50, 0: 50}) — the circuit prepares a superposition", isCorrect: false }
+                    ],
+                    explanation: "X(q0) sets q0 = |1⟩ and CNOT(q0 -> q1) flips q1 to |1⟩, so the final state is |11⟩. Cirq's histogram maps the two-bit measurement string q0q1 = '11' to the integer 3, so all 100 repetitions land on 3.",
+                    difficulty: 2,
                     concept: "Cirq"
                 }
             ]

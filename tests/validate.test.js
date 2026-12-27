@@ -32,7 +32,10 @@ function dumpLessons(ctx) {
                                 hasExplanation: !!q.explanation,
                                 optCount: opts.length,
                                 correctCount: opts.filter(function (o) { return o.isCorrect; }).length,
-                                orders: opts.map(function (o) { return o.order; })
+                                orders: opts.map(function (o) { return o.order; }),
+                                code: q.code || null,
+                                qubits: q.qubits,
+                                target: q.target || null
                             };
                         })
                     } : null
@@ -83,7 +86,9 @@ test('curriculum: every quiz has >=10 questions; question hygiene holds', () => 
         for (const q of l.quiz.questions) {
             assert.ok(q.hasText, `${l.id}: question without text`);
             assert.ok(q.hasExplanation, `${l.id}: question without explanation`);
-            assert.ok(q.optCount >= 2, `${l.id}: question with <2 options`);
+            if (q.type !== 'circuit-construction') {
+                assert.ok(q.optCount >= 2, `${l.id}: question with <2 options`);
+            }
             assert.ok(q.concept && l.concepts.includes(q.concept),
                 `${l.id}: concept "${q.concept}" not in lesson concepts`);
             if (q.id) {
@@ -92,6 +97,12 @@ test('curriculum: every quiz has >=10 questions; question hygiene holds', () => 
             }
             if (q.type === 'multiple-choice') {
                 assert.strictEqual(q.correctCount, 1, `${l.id}: MC must have exactly 1 correct`);
+            } else if (q.type === 'code-reading') {
+                assert.ok(q.code && q.code.trim(), `${l.id}: code-reading needs code`);
+                assert.strictEqual(q.correctCount, 1, `${l.id}: code-reading must have exactly 1 correct`);
+            } else if (q.type === 'circuit-construction') {
+                assert.ok(Number.isInteger(q.qubits) && q.qubits >= 2 && q.qubits <= 4, `${l.id}: circuit qubits invalid`);
+                assert.ok(q.target, `${l.id}: circuit target missing`);
             } else if (q.type === 'multi-select') {
                 assert.ok(q.correctCount >= 1, `${l.id}: MS needs >=1 correct`);
                 assert.ok(q.correctCount < q.optCount, `${l.id}: degenerate MS (all correct)`);

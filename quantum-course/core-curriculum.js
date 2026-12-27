@@ -81,6 +81,10 @@
                     }
                     (q.questions || []).forEach(function (question, idx) {
                         var qType = question.type || 'multiple-choice';
+                        var knownTypes = ['multiple-choice', 'multi-select', 'ordering', 'code-reading', 'circuit-construction'];
+                        if (knownTypes.indexOf(qType) === -1) {
+                            errors.push('Lesson "' + lessonId + '" question ' + idx + ' has unknown type "' + qType + '"');
+                        }
                         var correctCount = (question.options || []).filter(function (o) { return o.isCorrect; }).length;
                         if (qType === 'multi-select') {
                             // Multi-select is correct iff the user picks EXACTLY
@@ -103,8 +107,38 @@
                             if (!ok) {
                                 errors.push('Lesson "' + lessonId + '" question ' + idx + ' (ordering) has invalid/missing/duplicate `order` fields on options [' + orders.join(',') + '] (expected a permutation of 0..n-1)');
                             }
-                        } else {
-                            // multiple-choice (default): exactly 1 correct option
+                        } else if (qType === 'code-reading') {
+                            // Code-reading: a Python snippet + single-choice options
+                            // (same option semantics as multiple-choice).
+                            if (typeof question.code !== 'string' || !question.code.trim()) {
+                                errors.push('Lesson "' + lessonId + '" question ' + idx + ' (code-reading) has no non-empty `code` snippet');
+                            }
+                            if (!question.options || question.options.length < 2) {
+                                errors.push('Lesson "' + lessonId + '" question ' + idx + ' (code-reading) needs at least 2 options');
+                            } else if (correctCount !== 1) {
+                                errors.push('Lesson "' + lessonId + '" question ' + idx + ' (code-reading) has ' + correctCount + ' correct options (must be exactly 1)');
+                            }
+                        } else if (qType === 'circuit-construction') {
+                            // Circuit-construction: learner builds a circuit graded by
+                            // final-state fidelity against a named target in
+                            // quantum-sim.js CIRCUIT_TARGETS (e.g. bell, ghz).
+                            if (typeof question.qubits !== 'number' || Math.floor(question.qubits) !== question.qubits || question.qubits < 2 || question.qubits > 4) {
+                                errors.push('Lesson "' + lessonId + '" question ' + idx + ' (circuit-construction) has invalid `qubits` (' + question.qubits + '); expected integer 2..4');
+                            }
+                            if (typeof question.target !== 'string' || !question.target) {
+                                errors.push('Lesson "' + lessonId + '" question ' + idx + ' (circuit-construction) has no `target` state name');
+                            } else if (typeof window !== 'undefined' && window.QS && window.QS.CIRCUIT_TARGETS && !window.QS.CIRCUIT_TARGETS[question.target]) {
+                                errors.push('Lesson "' + lessonId + '" question ' + idx + ' (circuit-construction) references unknown target "' + question.target + '"');
+                            }
+                            if (question.allowedGates !== undefined) {
+                                var allowedCircuitGates = ['I', 'X', 'Y', 'Z', 'H', 'S', 'T', 'CNOT', 'CZ', 'SWAP'];
+                                var badGates = !Array.isArray(question.allowedGates) || question.allowedGates.some(function (g) { return allowedCircuitGates.indexOf(g) === -1; });
+                                if (badGates) {
+                                    errors.push('Lesson "' + lessonId + '" question ' + idx + ' (circuit-construction) has invalid `allowedGates` (allowed: ' + allowedCircuitGates.join(', ') + ')');
+                                }
+                            }
+                        } else if (qType === 'multiple-choice') {
+                            // multiple-choice: exactly 1 correct option
                             if (correctCount !== 1) {
                                 errors.push('Lesson "' + lessonId + '" question ' + idx + ' has ' + correctCount + ' correct options (must be exactly 1)');
                             }
@@ -614,6 +648,17 @@ q1: \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2295\u25
                     explanation: "H·Z·H = X (basis flip). Frameworks exploit this to synthesize gates from a native set, and L8/L11 reuse it in diffusion and stabilizer circuits.",
                     difficulty: 3,
                     concept: "Circuit Identities"
+                },
+                {
+                    id: "q11",
+                    type: "circuit-construction",
+                    question: "Build a 2-qubit circuit that prepares the Bell state (|00⟩ + |11⟩)/√2 from |00⟩.",
+                    qubits: 2,
+                    target: "bell",
+                    allowedGates: ["H", "X", "CNOT"],
+                    explanation: "Apply H to q0 to create (|0⟩ + |1⟩)/√2, then CNOT with control q0 and target q1 to entangle: (|00⟩ + |11⟩)/√2. Any gate sequence that reaches the target up to global phase is accepted (graded by final-state fidelity).",
+                    difficulty: 3,
+                    concept: "Gate Composition"
                 }
             ]
         },
