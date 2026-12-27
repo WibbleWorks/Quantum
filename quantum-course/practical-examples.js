@@ -191,24 +191,32 @@ print("Results:", result.measurement_counts)
             description: 'Microsoft quantum computing service',
             setup: `
                 <h4>Azure Quantum Setup</h4>
-                <pre>pip install azure-quantum qiskit-providers-azure
-# Configure Azure CLI first</pre>
-                <p><strong>Providers:</strong> Microsoft, IonQ, Quantinuum, Rigetti</p>
+                <pre>pip install azure-quantum qiskit
+# Then authenticate with the Azure CLI (az login) or a connection string</pre>
+                <p><strong>Providers:</strong> Microsoft (neutral-atom/Quantinuum/IonQ/Rigetti/Pasqal targets vary by workspace); list live targets with <code>provider.get_backends()</code>.</p>
             `,
             example: createCodeBlock(`
-from qiskit import QuantumCircuit
-from azure.quantum.providers import QiskitProvider
-from azure.quantum.workspaces import Workspace
+from azure.quantum import Workspace
+from azure.quantum.qiskit import AzureQuantumProvider
+from qiskit import QuantumCircuit, transpile
 
-workspace = Workspace(resource_id="/subscriptions/.../workspaces/myWorkspace", location="eastus")
-provider = QiskitProvider(workspace)
-backend = provider.get_backend("ionq-aria-1")
+workspace = Workspace(
+    subscription_id="YOUR_SUBSCRIPTION_ID",
+    resource_group="YOUR_RESOURCE_GROUP",
+    name="YOUR_WORKSPACE",
+    location="eastus",
+)
+provider = AzureQuantumProvider(workspace)
+backend = provider.get_backends()[0]        # inspect names with get_backends()
+
 qc = QuantumCircuit(2, 2)
 qc.h(0)
 qc.cx(0, 1)
 qc.measure([0, 1], [0, 1])
-job = backend.run(qc, shots=1024)
+isa_circuit = transpile(qc, backend)
+job = backend.run(isa_circuit, shots=1024)
 result = job.result()
+print(result.get_counts())
             `, 'python', 'Run on Azure Quantum')
         },
         google: {
@@ -1588,24 +1596,21 @@ print("Forward pass:", model(x).numpy())
         estimatedTime: 90,
         difficulty: 5,
         prerequisites: ["quantum_economic_impact"],
-        lastReviewed: "2026-09",
-        sources: ["Provider docs (IBM/Google/AWS/Azure) — verify qubit counts quarterly"],
+        lastReviewed: "2026-12",
+        sources: ["IBM Quantum roadmap (Mar 2026)", "Google Quantum AI blog (Oct 2025/Oct 2026)", "Quantinuum results (Oct 2026)", "AWS Braket docs (Dec 2026)", "Azure Quantum docs"],
         unlocked: false,
         
         content: `
-            <div class="lesson-section" style="border-left: 4px solid #f97316; padding: 0.75rem 1rem; background: rgba(249,115,22,0.08);">
-                <strong>⚠️ Being rebuilt (Dec 2026 review):</strong> code samples in this lesson may reference outdated APIs or provider lineups and are being rewritten against current releases (Qiskit 2.x, Cirq 1.x, PennyLane 0.45, current Braket fleet). The concepts, troubleshooting intent, and quiz logic remain valid; verify any code against the framework's current docs before running it.
-            </div>
             <div class="lesson-section">
                 <h3>🔍 Cloud Quantum Computing Overview</h3>
                 <p>Comparison of major quantum cloud providers for different use cases.</p>
                 <p><strong>Key Factors:</strong></p>
                 <ul>
-                    <li><strong>Hardware Technology:</strong> Superconducting, trapped ions, photonic, annealing</li>
-                    <li><strong>Qubit Count & Connectivity</strong></li>
-                    <li><strong>Gate Fidelity & Coherence Time</strong></li>
-                    <li><strong>Access Model & Pricing</strong></li>
-                    <li><strong>Integration & Ecosystem</strong></li>
+                    <li><strong>Hardware technology:</strong> Superconducting, trapped-ion, neutral-atom (gate and analog), photonic, annealing</li>
+                    <li><strong>Logical qubits &amp; error rates:</strong> the 2026 headline metric — physical qubit counts alone mislead, and vendor logical-qubit definitions differ</li>
+                    <li><strong>Gate fidelity, connectivity &amp; coherence</strong></li>
+                    <li><strong>Access model &amp; pricing</strong></li>
+                    <li><strong>Integration &amp; ecosystem</strong></li>
                 </ul>
             </div>
             
@@ -1616,46 +1621,67 @@ print("Forward pass:", model(x).numpy())
                         <tr style="border-bottom: 2px solid var(--border-color);">
                             <th style="text-align: left; padding: 0.5rem;">Provider</th>
                             <th style="text-align: left; padding: 0.5rem;">Technology</th>
-                            <th style="text-align: left; padding: 0.5rem;">Qubits</th>
+                            <th style="text-align: left; padding: 0.5rem;">Physical qubits (Dec 2026 snapshot)</th>
+                            <th style="text-align: left; padding: 0.5rem;">Expected status / logical-qubit notes (Dec 2026)</th>
                             <th style="text-align: left; padding: 0.5rem;">Strengths</th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr style="border-bottom: 1px solid var(--border-color);">
                             <td style="padding: 0.5rem;"><strong>IBM Quantum</strong></td>
-                            <td style="padding: 0.5rem;">Superconducting</td>
-                            <td style="padding: 0.5rem;">5-127</td>
-                            <td style="padding: 0.5rem;">Mature ecosystem, excellent docs</td>
+                            <td style="padding: 0.5rem;">Superconducting (Heron; Nighthawk/Loon roadmap)</td>
+                            <td style="padding: 0.5rem;">100-150+ class</td>
+                            <td style="padding: 0.5rem;">Logical-qubit roadmap: Starling ~200 logical qubits in 2029; qLDPC code + real-time decoder ASIC in development</td>
+                            <td style="padding: 0.5rem;">Mature Qiskit ecosystem, enterprise support</td>
                         </tr>
                         <tr style="border-bottom: 1px solid var(--border-color);">
                             <td style="padding: 0.5rem;"><strong>Google Quantum AI</strong></td>
                             <td style="padding: 0.5rem;">Superconducting</td>
-                            <td style="padding: 0.5rem;">53-72+</td>
-                            <td style="padding: 0.5rem;">TFQ integration, leading research</td>
+                            <td style="padding: 0.5rem;">Willow (105)</td>
+                            <td style="padding: 0.5rem;">Below-threshold surface code (Dec 2024); verifiable Quantum Echoes advantage (Oct 2025); 99.99% magic-state cultivation (Oct 2026); hardware not self-serve</td>
+                            <td style="padding: 0.5rem;">Leading QEC and quantum-advantage research</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid var(--border-color);">
+                            <td style="padding: 0.5rem;"><strong>Quantinuum</strong></td>
+                            <td style="padding: 0.5rem;">Trapped ion</td>
+                            <td style="padding: 0.5rem;">Helios (98)</td>
+                            <td style="padding: 0.5rem;">99.9995% logical fidelity on a d=7 colour code (Oct 2026); Sol ~100 logical qubits targeted 2027, Apollo 2029</td>
+                            <td style="padding: 0.5rem;">Highest logical fidelity; all-to-all connectivity</td>
                         </tr>
                         <tr style="border-bottom: 1px solid var(--border-color);">
                             <td style="padding: 0.5rem;"><strong>IonQ</strong></td>
-                            <td style="padding: 0.5rem;">Trapped Ions</td>
-                            <td style="padding: 0.5rem;">20-32</td>
-                            <td style="padding: 0.5rem;">Long coherence, high fidelity</td>
+                            <td style="padding: 0.5rem;">Trapped ion</td>
+                            <td style="padding: 0.5rem;">Forte family (36)</td>
+                            <td style="padding: 0.5rem;">Long coherence and all-to-all connectivity; vendor roadmap targets (definitions vary)</td>
+                            <td style="padding: 0.5rem;">Connectivity, cloud availability</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid var(--border-color);">
+                            <td style="padding: 0.5rem;"><strong>QuEra</strong></td>
+                            <td style="padding: 0.5rem;">Neutral atom (analog + gate roadmap)</td>
+                            <td style="padding: 0.5rem;">Aquila ~256 analog; newer systems scaling</td>
+                            <td style="padding: 0.5rem;">Neutral-atom below-threshold QEC with Harvard/MIT (Nov 2025)</td>
+                            <td style="padding: 0.5rem;">Neutral-atom scaling; analog Hamiltonian simulation</td>
                         </tr>
                         <tr style="border-bottom: 1px solid var(--border-color);">
                             <td style="padding: 0.5rem;"><strong>D-Wave</strong></td>
-                            <td style="padding: 0.5rem;">Quantum Annealing</td>
-                            <td style="padding: 0.5rem;">5000+</td>
-                            <td style="padding: 0.5rem;">Specialized for optimization</td>
+                            <td style="padding: 0.5rem;">Quantum annealing</td>
+                            <td style="padding: 0.5rem;">5000+ annealer qubits</td>
+                            <td style="padding: 0.5rem;">Optimization / QUBO only — not a gate-model computer</td>
+                            <td style="padding: 0.5rem;">Specialized annealing optimization</td>
                         </tr>
                         <tr style="border-bottom: 1px solid var(--border-color);">
                             <td style="padding: 0.5rem;"><strong>Amazon Braket</strong></td>
-                            <td style="padding: 0.5rem;">Multi-Provider</td>
-                            <td style="padding: 0.5rem;">Multiple</td>
+                            <td style="padding: 0.5rem;">Multi-provider</td>
+                            <td style="padding: 0.5rem;">IQM, AQT, QuEra, Rigetti, IonQ</td>
+                            <td style="padding: 0.5rem;">One SDK across vendors + SV1 simulator; fleet changes frequently</td>
                             <td style="padding: 0.5rem;">Access to many providers</td>
                         </tr>
                         <tr>
                             <td style="padding: 0.5rem;"><strong>Azure Quantum</strong></td>
-                            <td style="padding: 0.5rem;">Multi-Provider</td>
-                            <td style="padding: 0.5rem;">Multiple</td>
-                            <td style="padding: 0.5rem;">Microsoft integration</td>
+                            <td style="padding: 0.5rem;">Multi-provider</td>
+                            <td style="padding: 0.5rem;">IonQ, Quantinuum, Rigetti, Pasqal</td>
+                            <td style="padding: 0.5rem;">QDK + Qiskit provider integration; targets vary by workspace</td>
+                            <td style="padding: 0.5rem;">Microsoft ecosystem / multi-provider</td>
                         </tr>
                     </tbody>
                 </table>
@@ -1673,29 +1699,29 @@ print("Forward pass:", model(x).numpy())
                     </thead>
                     <tbody>
                         <tr style="border-bottom: 1px solid var(--border-color);">
-                            <td style="padding: 0.5rem;">Learning & Education</td>
+                            <td style="padding: 0.5rem;">Learning &amp; Education</td>
                             <td style="padding: 0.5rem;">IBM Quantum</td>
-                            <td style="padding: 0.5rem;">Free tier, excellent documentation</td>
+                            <td style="padding: 0.5rem;">Free tier, excellent documentation, Qiskit</td>
                         </tr>
                         <tr style="border-bottom: 1px solid var(--border-color);">
                             <td style="padding: 0.5rem;">Quantum Machine Learning</td>
-                            <td style="padding: 0.5rem;">Google Quantum AI</td>
-                            <td style="padding: 0.5rem;">TFQ integration</td>
+                            <td style="padding: 0.5rem;">PennyLane / Qiskit ML + cloud simulators</td>
+                            <td style="padding: 0.5rem;">Active frameworks (PyTorch/JAX interfaces); TFQ is legacy — hardware on IBM/IonQ/Quantinuum</td>
                         </tr>
                         <tr style="border-bottom: 1px solid var(--border-color);">
                             <td style="padding: 0.5rem;">Quantum Chemistry</td>
-                            <td style="padding: 0.5rem;">IonQ</td>
-                            <td style="padding: 0.5rem;">High fidelity, long coherence</td>
+                            <td style="padding: 0.5rem;">Quantinuum or IonQ</td>
+                            <td style="padding: 0.5rem;">High fidelity, long coherence, all-to-all connectivity</td>
                         </tr>
                         <tr style="border-bottom: 1px solid var(--border-color);">
                             <td style="padding: 0.5rem;">Optimization Problems</td>
                             <td style="padding: 0.5rem;">D-Wave</td>
-                            <td style="padding: 0.5rem;">Specialized for annealing</td>
+                            <td style="padding: 0.5rem;">Annealing / QUBO (not a gate-model circuit)</td>
                         </tr>
                         <tr>
                             <td style="padding: 0.5rem;">Multi-Provider Access</td>
-                            <td style="padding: 0.5rem;">Amazon Braket</td>
-                            <td style="padding: 0.5rem;">Multiple providers in one API</td>
+                            <td style="padding: 0.5rem;">Amazon Braket or Azure Quantum</td>
+                            <td style="padding: 0.5rem;">Multiple providers in one API/workspace</td>
                         </tr>
                     </tbody>
                 </table>
@@ -1713,35 +1739,37 @@ print("Forward pass:", model(x).numpy())
                 </ul>
                 <p><strong>Implementation:</strong></p>
                 ${createCodeBlock(`
-# Multi-cloud orchestrator pattern
-class QuantumOrchestrator:
-    def run_on_provider(self, circuit, provider_name):
-        if provider_name == "ibm":
-            # Use Qiskit
-            from qiskit import execute
-            backend = self.ibm_provider.get_backend()
-            job = execute(circuit, backend, shots=1024)
-            return job.result().get_counts()
-        elif provider_name == "aws":
-            # Use Braket
-            from braket.aws import AwsDevice
-            device = AwsDevice("arn:aws:braket:::device/...")
-            task = device.run(circuit, shots=1024)
-            return task.result().measurement_counts
-        # ... other providers
+# Multi-cloud orchestrator pattern (Qiskit 2.x + Braket SDK 1.129)
+from qiskit import QuantumCircuit, transpile
+from qiskit_ibm_runtime import QiskitRuntimeService, Sampler
 
-# Usage
+class QuantumOrchestrator:
+    def __init__(self):
+        self.service = QiskitRuntimeService()   # uses saved IBM account token
+
+    def run_on_ibm(self, circuit, shots=1024):
+        backend = self.service.least_busy(operational=True, simulator=False)
+        isa_circuit = transpile(circuit, backend)
+        job = Sampler(mode=backend).run([isa_circuit], shots=shots)
+        return job.result()[0].data.c.get_counts()
+
+    def run_on_braket(self, circuit, device_arn, shots=1024):
+        from braket.aws import AwsDevice
+        task = AwsDevice(device_arn).run(circuit, shots=shots)
+        return task.result().measurement_counts
+
+# Usage: each provider takes its own native circuit type
+qc = QuantumCircuit(2, 2)
+qc.h(0); qc.cx(0, 1); qc.measure([0, 1], [0, 1])
 orchestrator = QuantumOrchestrator()
-results = {
-    'ibm': orchestrator.run_on_provider(circuit, 'ibm'),
-    'aws': orchestrator.run_on_provider(circuit, 'aws')
-}
+# ibm_counts = orchestrator.run_on_ibm(qc)
+# braket_counts = orchestrator.run_on_braket(braket_circuit, "<device-arn>")
             `, 'python', 'Multi-Cloud Orchestrator Pattern')}
             </div>
 
             <div class="lesson-section">
                 <h3>\uD83D\uDCC5 Provider data freshness</h3>
-                <p><em>The qubit counts, fidelities, and connectivity claims in the provider comparison table are last-verified as of <strong>July 2026</strong>. Quantum hardware capabilities change fast \u2014 refresh from each provider's official docs or the Quantum Computing Report before committing to a deployment. Treat any single quarter's table as a snapshot, not a constant.</em></p>
+                <p><em>The provider comparison table is <strong>last-verified December 2026</strong>. Physical and logical qubit counts, fidelities and roadmaps change quickly, and vendors define logical qubits differently — refresh from each provider's official docs before committing to a deployment. Treat this as a dated snapshot, not a constant.</em></p>
             </div>
         `,
         
@@ -1763,7 +1791,7 @@ results = {
                         { text: "Photonic qubits (Xanadu) \u2014 by virtue of travelling at light speed", isCorrect: false },
                         { text: "D-Wave's flux qubits \u2014 used as the gold-standard coherence reference", isCorrect: false }
                     ],
-                    explanation: "Trapped-ion qubits (IonQ Forte, Quantinuum H2) have coherence times in the seconds-to-minutes range, far longer than superconducting transmons (~100 microseconds) or photonic qubits. This makes them attractive for deep circuits but the gate rate is slower. The numbers in the lesson table are last-verified 2026-07 \u2014 check provider docs for current figures.",
+                    explanation: "Trapped-ion qubits (IonQ Forte, Quantinuum Helios) have coherence times in the seconds-to-minutes range, far longer than superconducting transmons (~100 microseconds) or photonic qubits. This makes them attractive for deep circuits but the gate rate is slower. The lesson table is last-verified 2026-12 \u2014 check provider docs for current figures.",
                     difficulty: 2,
                     concept: "Provider Comparison"
                 },
@@ -1819,7 +1847,7 @@ results = {
                         { text: "Because per-provider cloud credit is unlimited", isCorrect: false },
                         { text: "Because provider APIs are interchangeable and migrations are free", isCorrect: false }
                     ],
-                    explanation: "No single cloud provider leads on every metric: IonQ wins on connectivity, IBM on ecosystem + qubit count, Google on ML integration, D-Wave on combinatorial optimisation (annealing), AWS on multi-provider access. Roadmaps shift yearly \u2014 a multi-cloud posture (e.g. via AWS Braket or Qiskit-Providers abstraction) gives optionality without lock-in. Note APIs are NOT identical; abstraction libraries absorb some but not all divergence.",
+                    explanation: "No single cloud provider leads on every metric: IonQ and Quantinuum win on connectivity/fidelity, IBM on ecosystem + logical-qubit roadmap, Google on QEC and verifiable-advantage research, D-Wave on annealing optimization, Braket/Azure on multi-provider access. Roadmaps shift yearly \u2014 a multi-cloud posture (e.g. AWS Braket or Azure Quantum) gives optionality without lock-in. Note APIs are NOT identical; abstraction libraries absorb some but not all divergence.",
                     difficulty: 2,
                     concept: "Multi-Cloud Strategy"
                 },
@@ -1833,7 +1861,7 @@ results = {
                         { text: "Longest coherence always wins regardless of gate set", isCorrect: false },
                         { text: "Provider tables are constants needing no refresh", isCorrect: false }
                     ],
-                    explanation: "Multi-factor matching + freshness dates (July 2026 snapshot). Single-metric choice misleads.",
+                    explanation: "Multi-factor matching + freshness dates (December 2026 snapshot). Single-metric choice misleads.",
                     difficulty: 3,
                     concept: "Use Case Matching"
                 },
@@ -1867,7 +1895,7 @@ results = {
                 {
                     id: "q9",
                     type: "multiple-choice",
-                    question: "Why does L20 stamp last-verified July 2026?",
+                    question: "Why does L20 stamp a 'last-verified' date (currently December 2026)?",
                     options: [
                         { text: "Counts/fidelities decay in months; maintainer needs refresh signal", isCorrect: true },
                         { text: "To look academic", isCorrect: false },
