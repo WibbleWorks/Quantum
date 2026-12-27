@@ -60,8 +60,8 @@ circuit = cirq.Circuit(
     cirq.measure(q0, q1, key="result")
 )
 
-# Simulate
-simulator = cirq.Simulator()
+# Simulate (seed=42 makes the histogram reproducible)
+simulator = cirq.Simulator(seed=42)
 result = simulator.run(circuit, repetitions=1024)
 print("Results:", result.histogram(key="result"))
             `, 'python', 'Cirq: Create Entangled State')
@@ -214,26 +214,25 @@ result = job.result()
             description: 'Google Cloud quantum computing',
             setup: `
                 <h4>Google Quantum AI Setup</h4>
-                <pre>pip install cirq cirq-google tensorflow-quantum
-# Configure Google Cloud SDK first</pre>
-                <p><strong>Hardware:</strong> Sycamore processor</p>
+                <pre>pip install cirq-core     # local simulation
+# Google QPUs are not self-serve through a public Cirq Engine endpoint;
+# access is via Google Quantum AI research partnerships / Cloud programs.
+# The optional cirq-google package only works with credentials granted to your project.</pre>
+                <p><strong>Hardware:</strong> Willow (105 qubits) and newer systems; for learning, use <code>cirq.Simulator</code> or qsim locally.</p>
             `,
             example: createCodeBlock(`
 import cirq
-from cirq.google import Engine
 
-engine = Engine(project_id="your-project-id")
-processor = QuantumEngineProcessor(processor_id="rainbow")
-qubit0 = cirq.LineQubit(0)
-qubit1 = cirq.LineQubit(1)
+q0, q1 = cirq.LineQubit.range(2)
 circuit = cirq.Circuit(
-    cirq.H(qubit0),
-    cirq.CNOT(qubit0, qubit1),
-    cirq.measure(qubit0, qubit1, key="result")
+    cirq.H(q0),
+    cirq.CNOT(q0, q1),
+    cirq.measure(q0, q1, key="result"),
 )
-job = engine.run(program=circuit, job_id="test-job", processor=processor)
-result = job.get_results(timeout_seconds=60)
-            `, 'python', 'Run on Google Quantum')
+simulator = cirq.Simulator(seed=42)  # seed makes runs reproducible
+result = simulator.run(circuit, repetitions=1024)
+print("Results:", result.histogram(key="result"))
+            `, 'python', 'Run locally with Cirq Simulator')
         }
     };
     
@@ -619,14 +618,11 @@ print("Bob's outcomes:", dict(Counter(k.split()[0] for k in counts)))
         estimatedTime: 45,
         difficulty: 4,
         prerequisites: ["practical_qiskit"],
-        lastReviewed: "2026-09",
-        sources: ["Cirq docs (Google Quantum AI)", "NISQ overview"],
+        lastReviewed: "2026-12",
+        sources: ["Cirq 1.8 docs", "cirq_google docs"],
         unlocked: false,
         
         content: `
-            <div class="lesson-section" style="border-left: 4px solid #f97316; padding: 0.75rem 1rem; background: rgba(249,115,22,0.08);">
-                <strong>⚠️ Being rebuilt (Dec 2026 review):</strong> code samples in this lesson may reference outdated APIs or provider lineups and are being rewritten against current releases (Qiskit 2.x, Cirq 1.x, PennyLane 0.45, current Braket fleet). The concepts, troubleshooting intent, and quiz logic remain valid; verify any code against the framework's current docs before running it.
-            </div>
             <div class="lesson-section">
                 <h3>🎯 Cirq Overview</h3>
                 <p><strong>Cirq</strong> is Google's quantum framework focused on NISQ (Noisy Intermediate-Scale Quantum) devices.</p>
@@ -634,7 +630,7 @@ print("Bob's outcomes:", dict(Counter(k.split()[0] for k in counts)))
                     <li>NISQ-optimized circuit construction</li>
                     <li>Noise modeling and simulation</li>
                     <li>Device-native gates</li>
-                    <li>Google Quantum AI integration</li>
+                    <li>Local simulators (cirq.Simulator / qsim); <code>cirq_google</code> for Google hardware when access is granted</li>
                 </ul>
                 <p><strong>Installation:</strong></p>
                 <pre style="background: var(--code-bg); padding: 1rem; border-radius: 4px;">pip install cirq</pre>
