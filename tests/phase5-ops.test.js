@@ -125,7 +125,10 @@ test('freshness: time-sensitive lessons carry a recent lastReviewed date and sou
         const row = rows.find(r => r.id === id);
         assert.ok(row, id + ' should carry lastReviewed');
         assert.ok(/^\d{4}-(0[1-9]|1[0-2])$/.test(row.lr), id + ' lastReviewed must be YYYY-MM: ' + row.lr);
-        assert.ok(row.lr >= '2026-07', id + ' lastReviewed older than the 6-month window starting 2026-07: ' + row.lr);
+        const cutoffDate = new Date();
+        cutoffDate.setMonth(cutoffDate.getMonth() - 6);
+        const cutoff = cutoffDate.toISOString().slice(0, 7);
+        assert.ok(row.lr >= cutoff, id + ' lastReviewed older than 6 months (cutoff ' + cutoff + '): ' + row.lr);
         assert.ok(row.sources >= 1, id + ' should carry sources');
     }
 });
@@ -135,7 +138,9 @@ test('CI: workflow runs unit tests, validator, README check and Playwright smoke
     for (const marker of ['npm test', 'npm run validate', 'npm run check:readme', 'npx playwright install', 'npm run test:smoke']) {
         assert.ok(wf.includes(marker), 'CI workflow missing: ' + marker);
     }
-    const smoke = read('scripts/smoke-test.mjs');
+    assert.ok(fs.existsSync(path.join(ROOT, 'scripts', 'browser-smoke.mjs')));
+    assert.ok(!fs.existsSync(path.join(ROOT, 'scripts', 'smoke-test.mjs')), 'smoke script must not match node --test discovery');
+    const smoke = read('scripts/browser-smoke.mjs');
     for (const marker of ['course.animations', 'validateCurriculum(COURSE_DATA)', 'Continue', 'mergeProgress', 'keyboard-reachable', 'certificate.html']) {
         assert.ok(smoke.includes(marker), 'smoke script missing coverage marker: ' + marker);
     }
@@ -243,7 +248,7 @@ test('validator script fails loudly on missing data files (no silent skip)', () 
 
 test('README generator includes freshness metadata for dated lessons', () => {
     const readme = read('quantum-course/README.md');
-    assert.ok(readme.includes('(last reviewed 2026-12)'), 'generated README should show per-lesson last reviewed date');
+    assert.ok(/\(last reviewed \d{4}-\d{2}\)/.test(readme), 'generated README should show per-lesson last reviewed date');
 });
 
 test('freshness badge uses AA-contrast text colour (text-secondary on surface-light)', () => {

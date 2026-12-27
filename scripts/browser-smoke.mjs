@@ -1,13 +1,18 @@
 #!/usr/bin/env node
 // Browser smoke tests for the quantum course (Playwright + an in-process
 // static server). Runs the bugs that once shipped broken in the Dec-2026
-// review §7.5:
+// review §7.5 plus a few Phase 4/5 surfaces:
 //   1. course.animations is non-null and the validator reports 0/0 in-browser
 //   2. Continue-Learning button fires (quiz results -> container reset)
 //   3. multi-select / ordering questions are keyboard-reachable and keyboard-
 //      activatable
 //   4. sign-in merge preserves local progress (mergeProgress + reload)
-//   5. a Phase-4 surface still works end-to-end (certificate page + verify)
+//   5. certificate page renders an earned certificate and verify link
+//   6. Phase 5 widgets work (M5 statevector memory, M8 role matcher)
+//   7. freshness badge renders only for lessons with lastReviewed
+//   8. no uncaught page errors during the run
+// Note: this filename intentionally avoids Node's `*-test.mjs` discovery
+// pattern so `npm test` (node --test) never launches a browser.
 // Usage: npm run test:smoke   (requires `npx playwright install chromium`)
 import http from 'node:http';
 import fs from 'node:fs';
@@ -225,7 +230,7 @@ async function main() {
                 const withoutBadge = document.querySelector('.freshness-badge');
                 return { withText, without: !!withoutBadge };
             });
-            assert.ok(out.withText && /Last reviewed: 2026-12/.test(out.withText), 'badge missing: ' + out.withText);
+            assert.ok(out.withText && /Last reviewed: \d{4}-\d{2}/.test(out.withText), 'badge missing: ' + out.withText);
             assert.equal(out.without, false, 'lesson without lastReviewed must not render a badge');
         });
 

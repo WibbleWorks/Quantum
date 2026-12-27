@@ -56,7 +56,10 @@ function assertLessonBasics(l, expected) {
     // window (2026-07); maintainers bump lastReviewed during the quarterly
     // refresh ritual, so do NOT hard-code a specific month here.
     assert.ok(/^\d{4}-(0[1-9]|1[0-2])$/.test(l.lastReviewed), 'lastReviewed must be YYYY-MM: ' + l.lastReviewed);
-    assert.ok(l.lastReviewed >= '2026-07', 'lastReviewed older than the 6-month freshness window: ' + l.lastReviewed);
+    const cutoffDate = new Date();
+    cutoffDate.setMonth(cutoffDate.getMonth() - 6);
+    const cutoff = cutoffDate.toISOString().slice(0, 7);
+    assert.ok(l.lastReviewed >= cutoff, 'lastReviewed older than the 6-month freshness window (cutoff ' + cutoff + '): ' + l.lastReviewed);
     assert.ok(Array.isArray(l.sources) && l.sources.length >= 3, 'need >=3 sources');
     return l;
 }

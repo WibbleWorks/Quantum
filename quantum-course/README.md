@@ -48,7 +48,7 @@ quantum-course/
 Repo root (outside quantum-course/):
 ├── scripts/validate-curriculum.js  # CI validator (same load order as index.html)
 ├── scripts/generate-readme.js      # Regenerates the course overview block above (`npm run gen:readme`)
-├── scripts/smoke-test.mjs          # Playwright browser smoke suite (`npm run test:smoke`)
+├── scripts/browser-smoke.mjs          # Playwright browser smoke suite (`npm run test:smoke`)
 ├── .github/workflows/ci.yml        # CI: tests + validator + README check + Playwright smoke
 └── docs/FRESHNESS.md               # Quarterly content-refresh ritual + lastReviewed rule
 ```

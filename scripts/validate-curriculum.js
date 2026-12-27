@@ -77,7 +77,9 @@ function main() {
         ctx, { filename: 'validator-run' }
     );
     const out = JSON.parse(result);
-    const errors = out.validation.errors.concat(out.registry || []);
+    // validateCurriculum already includes CourseRegistry errors; de-dupe for
+    // older/custom curriculums where the script-level concat adds them again.
+    const errors = Array.from(new Set(out.validation.errors.concat(out.registry || [])));
     const warnings = out.validation.warnings;
     errors.forEach(e => console.error('ERROR: ' + e));
     warnings.forEach(w => console.warn('WARNING: ' + w));

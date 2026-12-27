@@ -8,7 +8,7 @@
     "validate": "node scripts/validate-curriculum.js",
     "gen:readme": "node scripts/generate-readme.js",
     "check:readme": "node scripts/generate-readme.js --check",
-    "test:smoke": "node scripts/smoke-test.mjs"
+    "test:smoke": "node scripts/browser-smoke.mjs"
   },
   "devDependencies": {
     "playwright": "^1.66.1"

@@ -15,7 +15,7 @@ jobs:
         with:
           node-version: '24'
           cache: npm
-      - run: npm install
+      - run: npm ci
       - name: Unit + content tests
         run: npm test
       - name: Curriculum validator (§7.5 gaps closed)

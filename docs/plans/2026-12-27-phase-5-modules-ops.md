@@ -8,7 +8,7 @@
 - New `quantum-course/course-registry.js` (loaded right after `course-data.js`): one registration path (`CourseRegistry.registerLesson(levelKey, lesson)`, `CourseRegistry.setLevelDescription(...)`, `CourseRegistry.getErrors()`) replacing direct `COURSE_DATA.levels.<level>.lessons[id] = ...` mutations in the extension files. `COURSE_DATA` remains the single canonical schema.
 - New `quantum-course/phase5-modules.js` (loaded after `quantum-modules.js`, before `genai-extensions.js`) registers lessons 30–33 on the registry.
 - Validator (`validateCurriculum`) extended to enforce the §7.5 gap list so the console/CI guard matches `tests/validate.test.js`.
-- Node scripts (`scripts/validate-curriculum.js`, `scripts/generate-readme.js`, `scripts/smoke-test.mjs`) + `.github/workflows/ci.yml`; Playwright as a devDependency for browser smoke tests.
+- Node scripts (`scripts/validate-curriculum.js`, `scripts/generate-readme.js`, `scripts/browser-smoke.mjs`) + `.github/workflows/ci.yml`; Playwright as a devDependency for browser smoke tests.
 - Freshness badge in `main.js` lesson shell when `lesson.lastReviewed` exists; quarterly refresh ritual documented in `docs/AUTHORING_GUIDE.md` and `docs/FRESHNESS.md`.
 - Legacy distractor pass: upgrade filler/joke distractors in legacy (pre-Phase-2) questions in L1–L4 / GenAI / Impact content; add a regex guard test for banned filler patterns.
 
@@ -81,7 +81,7 @@
 
 ## Task 5.4: CI workflow + Playwright smoke suite
 
-**Files:** `.github/workflows/ci.yml` (new), `scripts/smoke-test.mjs` (new), `package.json` (devDependency `playwright`, scripts `test:smoke`), `.gitignore` (node_modules/dist if absent), `tests/phase5-ops.test.js` (static checks).
+**Files:** `.github/workflows/ci.yml` (new), `scripts/browser-smoke.mjs` (new), `package.json` (devDependency `playwright`, scripts `test:smoke`), `.gitignore` (node_modules/dist if absent), `tests/phase5-ops.test.js` (static checks).
 
 **Test first (static in phase5-ops):** workflow runs `npm test`, `npm run validate`, `npm run check:readme`, `npm run test:smoke`; smoke script covers: validator 0/0 in browser; `window.course.animations !== null`; Continue Learning button fires; MS/ORD keyboard reachable; sign-in merge preserves local progress.
 
