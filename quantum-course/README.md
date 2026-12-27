@@ -19,20 +19,22 @@ quantum-course/
 ├── supabase-config.js      # Phase A — your Supabase project URL + anon key (blank by default)
 ├── supabase.js             # Phase A — auth + cloud sync layer (window.quantumAuth)
 ├── course-data.js          # L1-L4 lesson metadata + quizzes (source of truth for COURSE_DATA)
-├── core-curriculum.js      # L5-L8 + validateCurriculum() (mutates COURSE_DATA)
-├── phase3-curriculum.js    # L11, L12, L21-L26 (mutates COURSE_DATA)
-├── quantum-modules.js      # L27-L29 (Fault Tolerance, PQC Migration, Reading Quantum Claims) + magic-state calculator (mutates COURSE_DATA)
+├── course-registry.js      # Phase 5 single registration loader (CourseRegistry.registerLesson / setLevelDescription)
+├── core-curriculum.js      # L5-L8 + validateCurriculum() (registers via CourseRegistry)
+├── phase3-curriculum.js    # L11, L12, L21-L26 (via CourseRegistry)
+├── quantum-modules.js      # L27-L29 (Fault Tolerance, PQC Migration, Reading Quantum Claims) + magic-state calculator (via CourseRegistry)
+├── phase5-modules.js       # L30-L33 (AI × Quantum, Software Stack Lab, Quantum Networking, Careers) + memory-wall/career widgets (via CourseRegistry)
 ├── study-tools.js          # Phase 4 pure helpers: spaced repetition, placement, tracks, certificates, partial credit, shuffling, circuit grading
 ├── capstone.html           # Capstone Project Track — Tier 1 assessment (not a numbered lesson)
 ├── certificate.html        # Certificates page: earned level/course certificates + verification links (printable)
-├── genai-extensions.js     # L13, L14, L18, L19 GenAI + Impact (mutates COURSE_DATA)
-├── practical-examples.js   # L9, L10, L15-L17, L20 hands-on + QuantumLab (mutates COURSE_DATA)
+├── genai-extensions.js     # L13, L14, L18, L19 GenAI + Impact (via CourseRegistry)
+├── practical-examples.js   # L9, L10, L15-L17, L20 hands-on + QuantumLab (via CourseRegistry)
 ├── progress-merge.js       # Pure merge logic for cloud+local progress (unit-tested)
 ├── quantum-sim.js          # Pure quantum simulation core (statevector/gates/Bloch/noise), no DOM
 ├── quantum-animations.js   # Interactive quantum visualizations
 ├── quiz-system.js          # Adaptive quiz + multi-select/ordering/re-quiz renderer
 ├── main.js                 # Main course controller (async lesson body loader + auth sync)
-├── lessons/                # Phase 5.6 — external lesson HTML partials (L1-L4, L13-L14, L18-L19)
+├── lessons/                # External lesson HTML partials (L1-L4, L13-L14, L18-L19)
 │   ├── quantum_mechanics_intro.html
 │   ├── wave_particle_duality.html
 │   ├── superposition_qubits.html
@@ -42,6 +44,13 @@ quantum-course/
 │   ├── quantum_societal_impact.html
 │   └── quantum_economic_impact.html
 └── README.md               # This file
+
+Repo root (outside quantum-course/):
+├── scripts/validate-curriculum.js  # CI validator (same load order as index.html)
+├── scripts/generate-readme.js      # Regenerates the course overview block above (`npm run gen:readme`)
+├── scripts/smoke-test.mjs          # Playwright browser smoke suite (`npm run test:smoke`)
+├── .github/workflows/ci.yml        # CI: tests + validator + README check + Playwright smoke
+└── docs/FRESHNESS.md               # Quarterly content-refresh ritual + lastReviewed rule
 ```
 
 ## 🚀 Quick Start
@@ -260,12 +269,11 @@ confidence = max(0, min(100, confidence))
 ### Adding New Lessons
 To add a new lesson to the course:
 
-1. **Edit course-data.js** (for Level 1/2 content), **quantum-modules.js** (for the Phase 3 expert modules L27-L29), **genai-extensions.js** (for GenAI/Impact content), or **practical-examples.js** (for hands-on library lessons):
+1. **Edit course-data.js** (for Level 1/2 content), **quantum-modules.js** (L27-L29), **phase5-modules.js** (L30-L33), **genai-extensions.js** (GenAI/Impact), or **practical-examples.js** (hands-on library lessons), and register new lessons through the single loader `CourseRegistry.registerLesson('<level>', lesson)` (do not mutate `COURSE_DATA.levels.*.lessons` directly):
 
 ```javascript
-// Add to the appropriate level
-level.lessons: {
-    "new_lesson_id": {
+CourseRegistry.registerLesson('beginner', {
+    id: "new_lesson_id",
         id: "new_lesson_id",
         title: "Lesson Title",
         subtitle: "Lesson subtitle",
@@ -457,7 +465,7 @@ Planned features for future versions:
 6. **VR/AR**: Virtual reality quantum visualizations
 7. **Instructor cohort UI**: an auth-gated admin page on top of the existing cohort view/function
 
-*Already shipped: 29 lessons with 293 quiz questions, the Capstone Tier 1 assessment track, spaced repetition, placement diagnostic, audience tracks, certificates, mobile tabs, ~100 code examples (Qiskit, Cirq, PennyLane, TFQ, Braket — refreshed against Dec-2026 releases: Qiskit 2.6, Cirq 1.8, PennyLane 0.45, Braket SDK 1.129; TFQ kept as a legacy notice), real Bloch/double-slit/circuit simulations, a simulated interactive lab, export/import, optional cloud sync, Lighthouse-100 accessibility pass.*
+*Already shipped: 33 lessons with 333 quiz questions (including M4 AI × Quantum, M5 Software Stack Lab, M6 Quantum Networking, M8 Careers), the Capstone Tier 1 assessment track, spaced repetition, placement diagnostic, audience tracks, certificates, mobile tabs, CourseRegistry loader + CI validator + Playwright smoke suite, visible freshness badges, ~100 code examples (Qiskit, Cirq, PennyLane, TFQ, Braket — refreshed against Dec-2026 releases: Qiskit 2.6, Cirq 1.8, PennyLane 0.45, Braket SDK 1.129; TFQ kept as a legacy notice), real Bloch/double-slit/circuit simulations, a simulated interactive lab, export/import, optional cloud sync, Lighthouse-100 accessibility pass.*
 
 ## 📞 Support
 

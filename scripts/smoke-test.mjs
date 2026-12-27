@@ -186,6 +186,26 @@ async function main() {
             assert.ok(banner.includes('valid') && !banner.includes('invalid'));
         });
 
+        await check('Phase 5 module widgets work (M5 statevector memory, M8 role matcher)', async () => {
+            await page.goto(baseUrl + '/index.html', { waitUntil: 'load' });
+            await page.waitForFunction(() => typeof window.course !== 'undefined');
+            const out = await page.evaluate(async () => {
+                await window.course.showLesson('quantum_software_stack');
+                const mem = window.computeStatevectorMemory(30);
+                const input = document.getElementById('memQubits');
+                input.value = '30';
+                window.runMemoryCalc();
+                const result = document.getElementById('memResult').textContent;
+                const role = window.recommendQuantumRole(['policy']);
+                return { gib: Math.round(mem.gib), result, role: role.role };
+            });
+            assert.equal(out.gib, 16);
+            assert.ok(/16 GiB/.test(out.result), out.result);
+            assert.ok(/policy|compliance/i.test(out.role), out.role);
+            await page.goto(baseUrl + '/index.html', { waitUntil: 'load' });
+            await page.waitForFunction(() => typeof window.course !== 'undefined');
+        });
+
         await check('no uncaught page errors during smoke run', async () => {
             assert.deepEqual(pageErrors, []);
         });
