@@ -51,7 +51,7 @@ test('CI: requirements-verify.txt pins frameworks and workflow runs verify-sampl
     if (fs.existsSync(venv)) {
         const r = spawnSync(venv, [path.join(ROOT, 'scripts', 'verify-samples.py')], { encoding: 'utf8' });
         assert.strictEqual(r.status, 0, 'verify-samples.py failed in pinned venv: ' + r.stdout + r.stderr);
-        assert.ok(/8 executable samples \+ 4 cloud syntax checks passed/.test(r.stdout), r.stdout);
+        assert.ok(/10 executable samples \+ 4 cloud syntax checks passed/.test(r.stdout), r.stdout);
     }
 });
 

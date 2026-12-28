@@ -17,7 +17,9 @@
 //  12. attempt queue is scoped per signed-in account (shared browser)
 //  13. admin.html renders safely when Supabase is not configured
 //  14. Executive toggle hides lesson math/code but not quiz code-reading snippets
-//  15. no uncaught page errors during the run
+//  15. M9 Quantum Sensing (L34) renders content and starts its quiz
+//  16. capstone.html renders Tiers 1-3 with starter code blocks
+//  17. no uncaught page errors during the run
 // Note: this filename intentionally avoids Node's `*-test.mjs` discovery
 // pattern so `npm test` (node --test) never launches a browser.
 // Usage: npm run test:smoke   (requires `npx playwright install chromium`)
@@ -140,7 +142,7 @@ async function main() {
             assert.deepEqual(info.errors, []);
             assert.deepEqual(info.warnings, []);
             assert.deepEqual(info.registryErrors, []);
-            assert.ok(info.lessons >= 29 && info.questions >= 293, 'lessons/questions loaded');
+            assert.ok(info.lessons >= 34 && info.questions >= 345, 'lessons/questions loaded');
         });
 
         await check('Continue Learning button fires (quiz results -> reset)', async () => {
@@ -539,6 +541,61 @@ async function main() {
             assert.notEqual(out.codeDisplay, 'none', 'quiz code-reading snippet must remain visible');
             assert.notEqual(out.preShown, 'none', 'toggling show-math back on restores lesson code examples');
             await freshIndex();
+        });
+
+        await check('M9 Quantum Sensing (L34) renders content and starts its quiz', async () => {
+            await freshIndex();
+            const out = await page.evaluate(async () => {
+                await window.course.showLesson('quantum_sensing');
+                const titleEl = document.querySelector('#lessonContainer .lesson-header .lesson-title');
+                const content = document.querySelector('#lessonContainer .lesson-content');
+                const sections = content ? content.querySelectorAll('.lesson-section').length : 0;
+                const text = content ? content.textContent : '';
+                window.course.startQuiz('quantum_sensing');
+                const q = window.quizSystem.currentQuiz;
+                return {
+                    title: titleEl ? titleEl.textContent.trim() : null,
+                    sections,
+                    text,
+                    activeLesson: window.course.currentLessonId,
+                    quizLessonId: q ? q._lessonId : null,
+                    qCount: q ? q.questions.length : 0
+                };
+            });
+            assert.ok(/Quantum Sensing/i.test(out.title || ''), 'title=' + out.title);
+            assert.equal(out.activeLesson, 'quantum_sensing');
+            assert.ok(out.sections >= 6, 'sections=' + out.sections);
+            for (const term of ['Ramsey', 'atom interferometer', 'gravimeter', 'SQUID', 'squeezing', 'QED-C']) {
+                assert.ok(out.text.toLowerCase().includes(term.toLowerCase()), 'M9 content missing: ' + term);
+            }
+            assert.equal(out.quizLessonId, 'quantum_sensing');
+            assert.ok(out.qCount >= 6, 'quiz questions=' + out.qCount);
+            await freshIndex();
+        });
+
+        await check('capstone.html renders Tiers 1-3 with their starter code blocks', async () => {
+            await page.goto(baseUrl + '/capstone.html', { waitUntil: 'load' });
+            const out = await page.evaluate(() => {
+                const ids = ['tier-1', 'tier-2', 'tier-3'];
+                const headings = ids.map(id => {
+                    const sec = document.getElementById(id);
+                    const h = sec ? sec.querySelector('h2') : null;
+                    return h ? h.textContent.trim() : null;
+                });
+                const links = Array.from(document.querySelectorAll('nav.capstone-nav a[href^="#tier-"]'))
+                    .map(a => a.getAttribute('href'));
+                const blocks = Array.from(document.querySelectorAll('pre code')).map(c => c.textContent);
+                const missingTargets = links.filter(href => !document.querySelector(href));
+                const h1s = document.querySelectorAll('h1').length;
+                return { headings, links, blocks: blocks.length, missingTargets, h1s };
+            });
+            assert.ok(/Tier 1/i.test(out.headings[0] || '') && /Bell/i.test(out.headings[0] || ''), 'tier-1 heading');
+            assert.ok(/Tier 2/i.test(out.headings[1] || '') && /Grover/i.test(out.headings[1] || ''), 'tier-2 heading');
+            assert.ok(/Tier 3/i.test(out.headings[2] || '') && /Variational|VQC/i.test(out.headings[2] || ''), 'tier-3 heading');
+            assert.deepEqual(out.links, ['#tier-1', '#tier-2', '#tier-3']);
+            assert.deepEqual(out.missingTargets, []);
+            assert.equal(out.blocks, 3, 'expected 3 runnable starter code blocks');
+            assert.equal(out.h1s, 1);
         });
 
         await check('no uncaught page errors during smoke run', async () => {

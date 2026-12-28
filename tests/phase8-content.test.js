@@ -99,3 +99,24 @@ test('M9 wiring: phase8-modules.js loads after phase5-modules.js and before gena
     assert.strictEqual(counts.lessons, 34);
     assert.strictEqual(counts.questions, 345);
 });
+
+test('Capstone Tiers 2-3: admin grading reference + verify-samples covers both new samples', () => {
+    const admin = read('quantum-course/admin.html');
+    for (const marker of ['Capstone grading reference (Tiers 1–3)', 'Tier 1 — Bell pair', 'Tier 2 — Grover', 'Tier 3 — VQC',
+        '30%', '25%', '10%', 'capstone.html']) {
+        assert.ok(admin.includes(marker), 'admin capstone grading reference missing: ' + marker);
+    }
+    const verify = read('scripts/verify-samples.py');
+    for (const marker of ['"capstone-grover"', '"capstone-vqc"', 'capstone_grover', 'capstone_vqc',
+        'check("capstone-grover"', 'check("capstone-vqc"', 'all 10 executable samples']) {
+        assert.ok(verify.includes(marker), 'verify-samples.py missing: ' + marker);
+    }
+    // Verify-samples must actually pass with the pinned venv when available.
+    const venv = '/tmp/qcourse-venv/bin/python';
+    if (fs.existsSync(venv)) {
+        const { spawnSync } = require('node:child_process');
+        const r = spawnSync(venv, [path.join(ROOT, 'scripts', 'verify-samples.py')], { encoding: 'utf8', timeout: 120000 });
+        assert.strictEqual(r.status, 0, 'verify-samples.py failed:\n' + r.stdout + r.stderr);
+        assert.ok(/all 10 executable samples \+ 4 cloud syntax checks passed/.test(r.stdout), r.stdout);
+    }
+});

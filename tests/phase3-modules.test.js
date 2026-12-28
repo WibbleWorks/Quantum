@@ -139,37 +139,52 @@ test('M3 Reading Quantum Claims Critically (L29): structure, ledger content, aut
     }
 });
 
-test('M7 Capstone Tier 1: page, verified noisy-Bell sample, nav + README links', () => {
+test('M7 Capstone Tiers 1–3: page, verified samples, tier rubrics, nav + README links', () => {
     const fs = require('node:fs');
     const path = require('node:path');
     const root = path.join(__dirname, '..');
     const html = fs.readFileSync(path.join(root, 'quantum-course', 'capstone.html'), 'utf8');
-    for (const marker of ['Capstone Project Track', 'Tier 1', 'Bell', 'StatevectorSampler', 'AerSimulator',
-        'NoiseModel', 'depolarizing_error', 'Rubric', 'Deliverables', 'Self-check', 'styles.css']) {
+    for (const marker of ['Capstone Project Track', 'Tier 1', 'Tier 2', 'Tier 3', 'Bell', 'Grover',
+        'barren plateau', 'StatevectorSampler', 'AerSimulator', 'NoiseModel', 'depolarizing_error',
+        'PennyLane', 'pennylane', 'amplitude', 'Rubric', 'Deliverables', 'Self-check', 'styles.css',
+        'id="tier-1"', 'id="tier-2"', 'id="tier-3"', 'href="#tier-2"', 'href="#tier-3"']) {
         assert.ok(html.includes(marker), 'capstone.html missing: ' + marker);
     }
     const main = fs.readFileSync(path.join(root, 'quantum-course', 'main.js'), 'utf8');
     assert.ok(main.includes('capstone.html'), 'main.js should link the capstone page');
     const readme = fs.readFileSync(path.join(root, 'quantum-course', 'README.md'), 'utf8');
     assert.ok(readme.includes('capstone.html'), 'README should link the capstone page');
+    assert.ok(/Capstone Tiers 1[–-]3/.test(readme), 'README should describe Capstone Tiers 1-3');
     const verify = fs.readFileSync(path.join(root, 'scripts', 'verify-samples.py'), 'utf8');
-    for (const marker of ['capstone-noise', 'StatevectorSampler', 'NoiseModel']) {
+    for (const marker of ['capstone-noise', 'capstone-grover', 'capstone-vqc', 'StatevectorSampler', 'NoiseModel', 'pennylane']) {
         assert.ok(verify.includes(marker), 'verify-samples.py missing capstone marker: ' + marker);
     }
-    // The executable sample in verify-samples.py must match the code shown on the page.
-    const htmlCode = (html.match(/<pre><code>([\s\S]*?)<\/code><\/pre>/) || [])[1] || '';
-    const pySample = (verify.match(/"capstone-noise":\s*'''([\s\S]*?)'''/) || [])[1] || '';
+    // Every executable capstone sample in verify-samples.py must match the code shown on the page in order.
+    const blocks = [...html.matchAll(/<pre><code>([\s\S]*?)<\/code><\/pre>/g)].map(m => m[1]);
+    assert.strictEqual(blocks.length, 3, 'capstone page should contain exactly 3 runnable code blocks');
     const norm = (s) => s.split('\n').map(l => l.trim()).filter(Boolean).join('\n');
-    assert.ok(norm(pySample).length > 100, 'capstone-noise sample not found in verify-samples.py');
-    assert.strictEqual(norm(htmlCode), norm(pySample), 'capstone.html starter snippet must match the verified sample');
-    assert.ok(!html.includes('verified in CI'), 'no CI workflow runs verify-samples.py; do not claim "verified in CI"');
-    // Rubric weights must sum to 100.
-    const weights = [];
-    const rowRe = /<tr><td>[^<]*<\/td><td>(\d+)<\/td>/g;
-    let m;
-    while ((m = rowRe.exec(html)) !== null) weights.push(Number(m[1]));
-    assert.ok(weights.length >= 4, 'rubric rows not found');
-    assert.strictEqual(weights.reduce((a, b) => a + b, 0), 100, 'rubric weights must sum to 100');
+    const names = ['capstone-noise', 'capstone-grover', 'capstone-vqc'];
+    names.forEach((name, i) => {
+        const m = verify.match(new RegExp('"' + name + '":\\s*\'\'\'([\\s\\S]*?)\'\'\''));
+        const pySample = m ? m[1] : '';
+        assert.ok(norm(pySample).length > 100, name + ' sample not found in verify-samples.py');
+        assert.strictEqual(norm(blocks[i]), norm(pySample), name + ' starter snippet must match the verified sample');
+    });
+    assert.ok(!html.includes('verified in CI'), 'do not claim "verified in CI" in page copy');
+    // Each tier rubric weights must sum to 100.
+    const t1 = html.indexOf('id="tier-1"');
+    const t2 = html.indexOf('id="tier-2"');
+    const t3 = html.indexOf('id="tier-3"');
+    assert.ok(t1 >= 0 && t2 > t1 && t3 > t2, 'tier anchors must be in order');
+    const tierSections = [html.slice(t1, t2), html.slice(t2, t3), html.slice(t3)];
+    tierSections.forEach((sec, idx) => {
+        const weights = [];
+        const rowRe = /<tr><td>[^<]*<\/td><td>(\d+)<\/td>/g;
+        let m;
+        while ((m = rowRe.exec(sec)) !== null) weights.push(Number(m[1]));
+        assert.ok(weights.length >= 4, 'tier-' + (idx + 1) + ' rubric rows not found');
+        assert.strictEqual(weights.reduce((a, b) => a + b, 0), 100, 'tier-' + (idx + 1) + ' rubric weights must sum to 100');
+    });
     // Accessibility: exactly one h1; all aria-labelledby targets exist.
     assert.strictEqual((html.match(/<h1\b/g) || []).length, 1, 'capstone page must have exactly one h1');
     const labelled = [...html.matchAll(/aria-labelledby="([^"]+)"/g)].map(x => x[1]);
