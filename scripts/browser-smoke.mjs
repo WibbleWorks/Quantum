@@ -13,7 +13,11 @@
 //   8. placement diagnostic (10 Qs, apply recommendation, skipped levels excluded from certs)
 //   9. spaced repetition (due review schedules + concept re-quiz)
 //  10. Phase 5 lessons L30-L33 render content and start quizzes
-//  11. no uncaught page errors during the run
+//  11. offline quiz-attempt queue: real attempt numbers + ordered flush
+//  12. attempt queue is scoped per signed-in account (shared browser)
+//  13. admin.html renders safely when Supabase is not configured
+//  14. Executive toggle hides lesson math/code but not quiz code-reading snippets
+//  15. no uncaught page errors during the run
 // Note: this filename intentionally avoids Node's `*-test.mjs` discovery
 // pattern so `npm test` (node --test) never launches a browser.
 // Usage: npm run test:smoke   (requires `npx playwright install chromium`)
@@ -400,6 +404,140 @@ async function main() {
                 assert.ok(row.qCount >= 6, row.id + ' quiz should sample >=6 questions, got ' + row.qCount);
                 assert.equal(row.rendered, true, row.id + ' quiz options not rendered');
             }
+            await freshIndex();
+        });
+
+        await check('offline quiz attempt queue numbers attempts and flushes in order', async () => {
+            await freshIndex();
+            const out = await page.evaluate(async () => {
+                window.course.recordQuizAttempt({ lessonId: 'quantum_mechanics_intro', scorePct: 80, passed: true, weakConcepts: [], masteredConcepts: [], questionCount: 10, durationSeconds: 12 });
+                window.course.recordQuizAttempt({ lessonId: 'quantum_mechanics_intro', scorePct: 70, passed: false, weakConcepts: ['C'], masteredConcepts: [], questionCount: 10, durationSeconds: 9 });
+                const queued = JSON.parse(localStorage.getItem('quantumCoursePendingAttempts') || '[]');
+                const saved = JSON.parse(localStorage.getItem('quantumCourseProgress') || '{}');
+                const sent = [];
+                window.quantumAuth = {
+                    isConfigured: () => true,
+                    isSignedIn: () => true,
+                    getCurrentUserId: () => 'smoke-user',
+                    recordQuizAttempt: async (item) => { sent.push(JSON.parse(JSON.stringify(item))); return true; }
+                };
+                const res = await window.course.flushQuizAttempts();
+                let remaining = 0;
+                try { remaining = JSON.parse(localStorage.getItem('quantumCoursePendingAttempts') || '[]').length; } catch (e) { remaining = -1; }
+                return {
+                    queuedNums: queued.map(q => q.attemptNumber),
+                    count: saved.attemptCounts ? saved.attemptCounts.quantum_mechanics_intro : null,
+                    sentNums: sent.map(s => s.attemptNumber),
+                    sentLessons: sent.map(s => s.lessonId),
+                    resSent: res.sent,
+                    resFailed: !!res.failed,
+                    remaining
+                };
+            });
+            assert.deepEqual(out.queuedNums, [1, 2]);
+            assert.equal(out.count, 2);
+            assert.deepEqual(out.sentNums, [1, 2]);
+            assert.deepEqual(out.sentLessons, ['quantum_mechanics_intro', 'quantum_mechanics_intro']);
+            assert.equal(out.resSent, 2);
+            assert.equal(out.resFailed, false);
+            assert.equal(out.remaining, 0);
+            await freshIndex();
+        });
+
+        await check('attempt queue is scoped per signed-in account (shared browser)', async () => {
+            await freshIndex();
+            const out = await page.evaluate(async () => {
+                // Seed one attempt for user A and one anonymous (signed-out) attempt.
+                // Pretend the cloud already holds two attempts of the anonymous
+                // lesson, so the claimed attempt must be renumbered to 3.
+                window.course._writePendingAttempts([{ lessonId: 'quantum_mechanics_intro', attemptNumber: 1 }], 'userA');
+                window.course._writePendingAttempts([{ lessonId: 'wave_particle_duality', attemptNumber: 1 }], null);
+                window.course._cloudAttemptCounts = { wave_particle_duality: 2 };
+                const sentB = [];
+                window.quantumAuth = {
+                    isConfigured: () => true, isSignedIn: () => true, getCurrentUserId: () => 'userB',
+                    saveProgressToCloud: async () => {},
+                    recordQuizAttempt: async (item) => { sentB.push(JSON.parse(JSON.stringify(item))); return true; }
+                };
+                const resB = await window.course.flushQuizAttempts();
+                const afterB = {
+                    anonLeft: JSON.parse(localStorage.getItem('quantumCoursePendingAttempts') || '[]').length,
+                    userAQueue: JSON.parse(localStorage.getItem('quantumCoursePendingAttempts::user::userA') || '[]').length,
+                    userBQueue: JSON.parse(localStorage.getItem('quantumCoursePendingAttempts::user::userB') || '[]').length
+                };
+                const sentA = [];
+                window.quantumAuth = {
+                    isConfigured: () => true, isSignedIn: () => true, getCurrentUserId: () => 'userA',
+                    saveProgressToCloud: async () => {},
+                    recordQuizAttempt: async (item) => { sentA.push(JSON.parse(JSON.stringify(item))); return true; }
+                };
+                const resA = await window.course.flushQuizAttempts();
+                return {
+                    sentB: sentB.map(s => s.lessonId + ':' + s.attemptNumber), resBSent: resB.sent,
+                    afterB,
+                    sentA: sentA.map(s => s.lessonId), resASent: resA.sent,
+                    userAQueueAfter: JSON.parse(localStorage.getItem('quantumCoursePendingAttempts::user::userA') || '[]').length
+                };
+            });
+            assert.deepEqual(out.sentB, ['wave_particle_duality:3'], 'user B should receive only the claimed anonymous attempt, renumbered past cloud counts');
+            assert.equal(out.resBSent, 1);
+            assert.deepEqual(out.afterB, { anonLeft: 0, userAQueue: 1, userBQueue: 0 });
+            assert.deepEqual(out.sentA, ['quantum_mechanics_intro'], 'user A should receive only their own queued attempt');
+            assert.equal(out.resASent, 1);
+            assert.equal(out.userAQueueAfter, 0);
+            await freshIndex();
+        });
+
+        await check('admin.html renders safely when cloud sync is not configured', async () => {
+            await page.goto(baseUrl + '/admin.html', { waitUntil: 'load' });
+            await page.waitForFunction(() => typeof window.quantumAuth !== 'undefined');
+            const out = await page.evaluate(() => {
+                const status = document.getElementById('adminStatus');
+                const dashboard = document.getElementById('adminDashboard');
+                const authBar = document.getElementById('adminAuthBar');
+                return {
+                    title: document.title,
+                    statusText: status ? status.textContent : null,
+                    dashboardHidden: dashboard ? dashboard.hidden : null,
+                    authBarText: authBar ? authBar.textContent : null
+                };
+            });
+            assert.ok(/Instructor Dashboard/i.test(out.title), out.title);
+            assert.ok(/not configured/i.test(out.statusText || ''), 'status should explain missing cloud config: ' + out.statusText);
+            assert.equal(out.dashboardHidden, true, 'dashboard must stay hidden without admin session');
+            assert.ok(/Cloud sync off/i.test(out.authBarText || ''), 'auth bar should show Cloud sync off: ' + out.authBarText);
+        });
+
+        await check('Executive toggle hides lesson math + code examples while quiz code-reading stays visible', async () => {
+            await freshIndex();
+            const out = await page.evaluate(async () => {
+                await window.course.showLesson('practical_qiskit');
+                const pre = document.querySelector('#lessonContainer .lesson-content pre');
+                const select = document.getElementById('trackSelect');
+                const toggle = document.getElementById('mathDepthToggle');
+                select.value = 'executive';
+                select.dispatchEvent(new Event('change'));
+                const preHidden = pre ? getComputedStyle(pre).display : null;
+                const toggleUnchecked = toggle.checked === false;
+                // Start a practical_qiskit quiz and render its code-reading question
+                // while hide-math is still active.
+                window.course.startQuiz('practical_qiskit', { subsetSize: 20, shuffle: false });
+                const qs = window.quizSystem;
+                const codeIdx = qs.currentQuiz.questions.findIndex(q => q.type === 'code-reading');
+                qs.currentQuestionIndex = codeIdx;
+                qs.renderQuestion();
+                const codeEl = document.querySelector('#quizContainer .quiz-code');
+                const codeDisplay = codeEl ? getComputedStyle(codeEl).display : null;
+                toggle.checked = true;
+                toggle.dispatchEvent(new Event('change'));
+                const preShown = pre ? getComputedStyle(pre).display : null;
+                return { preHidden, toggleUnchecked, codeDisplay, preShown, codeIdx };
+            });
+            assert.equal(out.preHidden, 'none', 'Executive should hide lesson code examples');
+            assert.equal(out.toggleUnchecked, true);
+            assert.ok(out.codeIdx >= 0, 'practical_qiskit should have a code-reading question');
+            assert.notEqual(out.codeDisplay, 'none', 'quiz code-reading snippet must remain visible');
+            assert.notEqual(out.preShown, 'none', 'toggling show-math back on restores lesson code examples');
             await freshIndex();
         });
 

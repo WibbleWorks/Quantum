@@ -26,7 +26,7 @@ The schema creates:
 - **`public.progress`** — one row per learner (UUID primary key = `auth.users.id`); RLS so a learner can only read/update/insert their row.
 - **`public.quiz_attempts`** — one row per quiz attempt (pass OR fail); RLS read-only on your own rows, insert-only on attempts (auditable, can't rewrite history).
 - **Trigger** `trg_ensure_progress_row` so a `progress` row is auto-created on first sign-in — saves the client having to do an insert-before-upsert dance.
-- **View** `public.progress_admin_view` — aggregate rows *without* `user_id` (privacy-preserving:学习者 status visible only by their pseudonymised SHA-256 hash). Gated to learners carrying the `course_admin` claim (see §5).
+- **View** `public.progress_admin_view` — aggregate rows *without* `user_id` (privacy-preserving:learner status visible only by their pseudonymised SHA-256 hash). Gated to learners carrying the `course_admin` claim (see §5).
 - **Function** `public.cohort_pass_rate(target_lesson)` — pass-rate per lesson over the `quiz_attempts` audit table.
 
 ## 3. Enable the three auth providers
@@ -87,11 +87,17 @@ By default, *every* signed-in learner (including you) sees only their own row: t
 
 The claim persists across sessions. To revoke, set `course_admin` back to `'false'::jsonb` for that row.
 
-## 6. Cohort analytics (optional read-only admin endpoint)
+## 6. Instructor dashboard (`quantum-course/admin.html`)
 
-There's no admin UI in this commit — the view + function are accessible via SQL Editor or via the supabase-js client with an admin-claim-bearing token. Easy add-on (left as future work): a small static `/admin.html` page in this repo that's auth-gated to admins and renders `cohort_pass_rate` per lesson.
+The repo ships an auth-gated **Instructor Cohort Dashboard** at `quantum-course/admin.html`:
 
-Example queries against the audit table:
+- Uses the same sign-in controls (`quantumAuth.renderAuthBar`) as the course and the same `supabase-config.js` / CDN setup.
+- Shows a clear message when cloud sync is not configured, when signed out, or when the signed-in account lacks the `course_admin` claim.
+- For admins: cohort summary cards + pseudonymous leaderboard from `progress_admin_view` (max 500 rows), a per-lesson **pass-rate lookup** that calls the `cohort_pass_rate(target_lesson)` RPC, a **Capstone Tier 1 grading reference** (rubric weights + link to `capstone.html`), and an offline **certificate code check** (recomputes the deterministic `QC-…` checksum).
+- Security boundary: the page is UX-gated on `quantumAuth.isAdmin()`, but the real enforcement is server-side — `progress_admin_view` filters rows in its `WHERE` clause and `cohort_pass_rate` returns zero rows for non-admins (both read the JWT `app_metadata.role.course_admin` claim).
+- Assignments and capstone-submission tables are **not** in the current schema; the dashboard explains this and does not fake those panels (add a migration first).
+
+Example queries against the audit table (SQL Editor / psql):
 
 ```sql
 -- Per-lesson pass-rate, ordered hardest-first
@@ -135,7 +141,7 @@ A course the size of this one (33 lessons, ~10 quiz attempts per learner × 1000
 - **Sign-in bounces back to the home page but `#authBar` still says "Sign in"**: the JWT's `redirectTo` and the dashboard *Site URL* must agree. Make sure the origin you host the static site from is listed under Authentication → URL configuration → Site URL. Refreshing usually flips the bar within 2 seconds; if not, do a hard refresh (`Cmd/Ctrl+Shift+R`).
 - **`loadProgressFromCloud` returns null even though you signed in elsewhere**: trigger `trg_ensure_progress_row` only fires on INSERT to `auth.users`, which OAuth new-users go through. If you manually inserted a user, run `insert into public.progress(user_id) values ('<your-uuid>') on conflict do nothing;`. Once a single upsert lands from the browser client the row exists.
 - **Scores / progress sync slower than expected**: dedup happens at the browser write-through layer (`saveProgressToCloud` overlaps are chained to a single promise); on the server side you may see one row per click. Opt-in batch writes are out of scope for Phase A; this is good enough for a course.
-- **Quiz attempt `attempt_number` is always 1**: true; we left the per-user/per-lesson attempt count to a future query (or compute client-side by querying the audit table). The schema side carries the column; the client side just doesn't compute it.
+- **Quiz attempts queue offline + real `attempt_number` (fixed Phase 7)**: every quiz attempt is appended to a local pending-attempt queue with a sequential per-lesson `attemptNumber` (tracked in the progress blob's `attemptCounts` and merged by max across devices). Queues are scoped per account (`quantumCoursePendingAttempts` for signed-out attempts, which are claimed on first sign-in; `quantumCoursePendingAttempts::user::<id>` for signed-in attempts), capped at 200 entries, and renumbered when a cloud merge reveals colliding attempt numbers. When signed in + online, queued attempts flush in order to `quiz_attempts`; failed sends stay queued for the next sign-in/online flush (concurrently recorded attempts are preserved and flushed in a follow-up pass). Note: there is no unique constraint on `(user_id, lesson_id, attempt_number)`, so truly simultaneous multi-device sessions can still interleave numbers — the column is an audit convenience, not a strict sequence.
 
 ## 10. Where what lives
 
@@ -147,6 +153,8 @@ A course the size of this one (33 lessons, ~10 quiz attempts per learner × 1000
 | `quantum-course/main.js` | Wires `saveProgress` / `loadProgress` into `quantumAuth` (offline-first write-through) |
 | `quantum-course/quiz-system.js` | Calls `recordQuizAttempt` on every quiz finish (audit trail) |
 | `quantum-course/index.html` | Includes the CDN, the config, the auth slot in `<header>` |
+| `quantum-course/admin.html` | Auth-gated instructor cohort dashboard (progress view, leaderboard, pass-rate lookup, certificate check) |
+| `quantum-course/attempt-queue.js` | Pure offline quiz-attempt queue + attempt numbering (used by `main.js`) |
 | `docs/SUPABASE_SETUP.md` | (this file) |
 
 — end —

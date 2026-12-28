@@ -72,6 +72,14 @@
             return out;
         }
 
+        // attemptCounts: per-lesson local attempt counters; take max per key
+        // so attempt_number keeps increasing across devices.
+        var attempts = {};
+        Object.keys(l.attemptCounts || {}).forEach(function (k) { attempts[k] = Number(l.attemptCounts[k]) || 0; });
+        Object.keys(c.attemptCounts || {}).forEach(function (k) {
+            attempts[k] = Math.max(attempts[k] || 0, Number(c.attemptCounts[k]) || 0);
+        });
+
         return {
             completedLessons: Object.keys(completed),
             scores: scores,
@@ -84,7 +92,8 @@
             // if a stale device still lists it as skipped). Failed attempts
             // write scores too, so scores alone are NOT a pass signal.
             placementSkipped: Object.keys(skipped).filter(function (id) { return !passed[id]; }),
-            passedLessons: Object.keys(passed)
+            passedLessons: Object.keys(passed),
+            attemptCounts: attempts
         };
     }
 
@@ -133,12 +142,15 @@
         } catch (e) { /* backup is best-effort */ }
         var cleared = {
             completedLessons: [], scores: {}, weakAreas: [], timeSpent: 0,
-            confidenceLevels: {}, reviewSchedule: {}, placementSkipped: [], passedLessons: []
+            confidenceLevels: {}, reviewSchedule: {}, placementSkipped: [], passedLessons: [], attemptCounts: {}
         };
         try {
             storage.setItem('quantumCourseProgress', JSON.stringify(cleared));
             // Certificate issue dates reference old completions; reset them too.
             storage.setItem('quantumCourseCertificateDates', '{}');
+            // Drop the anonymous pending-attempt queue too (main.js also clears
+            // per-user queue keys via course.clearPendingAttempts()).
+            storage.setItem('quantumCoursePendingAttempts', '[]');
         } catch (e) { /* local write best-effort */ }
         if (typeof opts.onCleared === 'function') opts.onCleared(cleared);
 

@@ -81,7 +81,7 @@
                     </div>
                     <label class="study-tool-check" for="mathDepthToggle">
                         <input type="checkbox" id="mathDepthToggle" checked>
-                        Show matrix math
+                        Show math &amp; code examples
                     </label>
                     <p id="trackDescription" class="study-tool-hint"></p>
                     <button id="placementBtn" class="btn-secondary study-tool-btn" type="button">
@@ -218,6 +218,7 @@
     <script src="genai-extensions.js"></script>
     <script src="practical-examples.js"></script>
     <script src="progress-merge.js"></script>
+    <script src="attempt-queue.js"></script>
     <!-- supabase.js depends on supabase-config.js + the CDN; load it AFTER
          the data files so main.js (next line) sees a fully-constructed
          quantumAuth object. If the CDN is still in flight (async tag),

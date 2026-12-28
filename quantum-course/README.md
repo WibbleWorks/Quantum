@@ -27,9 +27,11 @@ quantum-course/
 ├── study-tools.js          # Phase 4 pure helpers: spaced repetition, placement, tracks, certificates, partial credit, shuffling, circuit grading
 ├── capstone.html           # Capstone Project Track — Tier 1 assessment (not a numbered lesson)
 ├── certificate.html        # Certificates page: earned level/course certificates + verification links (printable)
+├── admin.html              # Instructor cohort dashboard (auth-gated; progress_admin_view / cohort_pass_rate / certificate check)
 ├── genai-extensions.js     # L13, L14, L18, L19 GenAI + Impact (via CourseRegistry)
 ├── practical-examples.js   # L9, L10, L15-L17, L20 hands-on + QuantumLab (via CourseRegistry)
 ├── progress-merge.js       # Pure merge logic for cloud+local progress (unit-tested)
+├── attempt-queue.js        # Pure offline quiz-attempt queue + per-lesson attempt numbering
 ├── quantum-sim.js          # Pure quantum simulation core (statevector/gates/Bloch/noise), no DOM
 ├── quantum-animations.js   # Interactive quantum visualizations
 ├── quiz-system.js          # Adaptive quiz + multi-select/ordering/re-quiz renderer
@@ -105,8 +107,10 @@ Supabase project by following **`docs/SUPABASE_SETUP.md`**:
 3. Paste your Project URL + "anon public" key into `quantum-course/supabase-config.js`.
 4. Redeploy the static site — within seconds `#authBar` in the header paints the
    sign-in buttons, signed-in users' `localStorage` write-throughs to the cloud
-   `public.progress` table, and every quiz attempt is appended to
-   `public.quiz_attempts` for cohort analytics.
+   `public.progress` table, and every quiz attempt is queued locally and
+   flushed to `public.quiz_attempts` (with a real per-lesson `attempt_number`)
+   for cohort analytics. Offline attempts stay queued and flush on next
+   sign-in/online; see `attempt-queue.js`.
 
 If `supabase-config.js` is left as-shipped (blank URL / blank key), the bar shows a
 small "Cloud sync off" grey pill and everything else keeps working — the offline
@@ -176,8 +180,10 @@ Assessment & credentials: **Capstone Tier 1** ([capstone.html](capstone.html)) �
 ### 🧭 Study Tools, Spaced Repetition & Certificates
 - **Spaced repetition**: quiz results schedule weak concepts for 1/3/7-day reviews (SM-2-lite). Due concepts appear in the sidebar under "Due for Review"; clicking one starts a concept re-quiz. The schedule is stored in your progress blob and merged across devices.
 - **Placement diagnostic**: click "🎯 Placement diagnostic" in the sidebar for a 10-question diagnostic across all five levels; the results screen recommends a starting level and can mark earlier levels as known.
-- **Learning tracks**: choose Physics (math-forward), Computer Science (code-forward), or Executive (concepts + implications; matrix math hidden) in the sidebar, with a "Show matrix math" checkbox to override per browser.
+- **Learning tracks**: choose Physics (math-forward), Computer Science (code-forward), or Executive (concepts + implications; math displays and lesson code examples hidden) in the sidebar, with a "Show math & code examples" checkbox to override per browser.
 - **Certificates**: open [`certificate.html`](certificate.html) (linked from the sidebar) once you complete a level to view/print its certificate and copy a verification link. Offline verification is a deterministic checksum; cloud cohort instructors can confirm underlying attempts via `quiz_attempts` / `progress_admin_view` / `cohort_pass_rate`.
+- **Instructor dashboard**: [`admin.html`](admin.html) is an auth-gated cohort dashboard (requires a Supabase account with `app_metadata.role.course_admin = true`). It shows a pseudonymous cohort summary + leaderboard (`progress_admin_view`), per-lesson pass-rate lookup (`cohort_pass_rate`), the Capstone Tier 1 grading rubric reference, and an offline certificate-code checker. Assignments/capstone-submission tables are not in the schema yet (documented on the page).
+- **Offline quiz-attempt queue**: every attempt is queued locally with a sequential per-lesson `attempt_number` and flushed to Supabase when signed in + online (failed sends stay queued; queue is scoped per account so shared browsers do not cross-attribute, anonymous attempts are claimed on sign-in, queued numbers are renumbered after cloud merges, and the queue is capped at 200 entries). Counts merge by max across devices; truly simultaneous multi-device sessions can still interleave numbers (audit-only; no unique constraint).
 
 ### 🏁 Capstone Project Track (Assessment)
 A project-based assessment track alongside the lessons, not a numbered lesson:
@@ -211,7 +217,7 @@ A project-based assessment track alongside the lessons, not a numbered lesson:
 - Recommends reinforcement content (toast is a polite live region)
 - Spaced repetition: weak concepts are scheduled for 1/3/7-day reviews and surface under "Due for Review" in the sidebar
 - Placement diagnostic (10 questions across levels) recommends a starting level and can mark earlier levels as known
-- Audience tracks (Physics / Computer Science / Executive) + "Show matrix math" toggle
+- Audience tracks (Physics / Computer Science / Executive) + "Show math & code examples" toggle (Executive hides matrix displays and lesson code examples; quiz code snippets stay visible)
 - Keyboard-accessible multi-select / ordering options (checkbox roles, aria-checked, Enter/Space)
 - Mobile Learn / Lab / Quiz tabs at <= 900px with canvas re-sizing
 
@@ -459,7 +465,7 @@ Planned features for future versions:
 4. **Multi-language Support**: Translations to other languages
 5. **Mobile App**: Native mobile applications
 6. **VR/AR**: Virtual reality quantum visualizations
-7. **Instructor cohort UI**: an auth-gated admin page on top of the existing cohort view/function
+7. **Cohort assignments/submissions**: schema migrations for instructor assignments and capstone submissions on top of `admin.html` (dashboard currently covers progress, leaderboard, pass rates, certificate checks)
 
 *Already shipped: 33 lessons with 333 quiz questions (including M4 AI × Quantum, M5 Software Stack Lab, M6 Quantum Networking, M8 Careers), the Capstone Tier 1 assessment track, spaced repetition, placement diagnostic, audience tracks, certificates, mobile tabs, CourseRegistry loader + CI validator + Playwright smoke suite, visible freshness badges, ~100 code examples (Qiskit, Cirq, PennyLane, TFQ, Braket — refreshed against Dec-2026 releases: Qiskit 2.6, Cirq 1.8, PennyLane 0.45, Braket SDK 1.129; TFQ kept as a legacy notice), real Bloch/double-slit/circuit simulations, a simulated interactive lab, export/import, optional cloud sync, Lighthouse-100 accessibility pass.*
 

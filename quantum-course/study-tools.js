@@ -235,7 +235,7 @@
         executive: {
             label: 'Executive',
             showMath: false,
-            description: 'Concept + implications only: matrix math hidden until you toggle it on.'
+            description: 'Concept + implications only: matrix math and lesson code examples are hidden until you toggle them on.'
         }
     };
 

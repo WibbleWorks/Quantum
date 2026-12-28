@@ -15,6 +15,12 @@ class QuantumCourse {
         this.reviewSchedule = {};
         this.placementSkipped = [];
         this.passedLessons = [];
+        this.attemptCounts = {};
+        this._pendingAttemptsKey = 'quantumCoursePendingAttempts';
+        this._attemptFlusher = null;
+        this._attemptFlusherOwner = null;
+        this._queueEpoch = 0;
+        this._cloudAttemptCounts = null;
         this.startTime = Date.now();
 
         // Phase 4 experience-layer state
@@ -93,8 +99,9 @@ class QuantumCourse {
         this.quiz = (typeof window.quizSystem !== 'undefined' && window.quizSystem)
             || (typeof quizSystem !== 'undefined' ? quizSystem : null);
         
-        // Load saved progress
-        this.loadProgress();
+        // Load saved progress, then flush queued quiz attempts only AFTER any
+        // cloud merge/renumbering has settled.
+        this.loadProgress().then(() => { this.flushQuizAttempts(); });
 
         // Phase 4: audience track + math-depth toggle, spaced-repetition
         // sidebar, placement button, certificate hint, mobile tabs.
@@ -118,10 +125,19 @@ class QuantumCourse {
                 // reflect the cross-device state immediately.
                 window.quantumAuth.onAuthChange((signedIn) => {
                     if (signedIn) {
-                        // Pull cloud + merge (no await to block UI).
-                        this.loadProgress().then(() => this.buildNavigation());
+                        // Pull cloud + merge (no await to block UI), then flush
+                        // any quiz attempts queued while offline.
+                        this.loadProgress().then(() => {
+                            this.buildNavigation();
+                            this.flushQuizAttempts();
+                        });
                     } else {
-                        // Signed out: clear out the (now-unowned) cloud progress
+                        // Signed out: drop cached cloud-bound state so the next
+                        // account cannot renumber or attribute against this one.
+                        this._cloudAttemptCounts = null;
+                        this._attemptFlusher = null;
+                        this._attemptFlusherOwner = null;
+                        // Clear out the (now-unowned) cloud progress
                         // so the visible state reflects the localStorage cache
                         // only and never shows stale signed-in-elsewhere data
                         // to a stranger on a shared machine.
@@ -217,6 +233,7 @@ class QuantumCourse {
                 this.reviewSchedule = (progress.reviewSchedule && typeof progress.reviewSchedule === 'object') ? progress.reviewSchedule : {};
                 this.placementSkipped = Array.isArray(progress.placementSkipped) ? progress.placementSkipped.slice() : [];
                 this.passedLessons = Array.isArray(progress.passedLessons) ? progress.passedLessons.slice() : [];
+                this.attemptCounts = (progress.attemptCounts && typeof progress.attemptCounts === 'object') ? progress.attemptCounts : {};
                 console.log('Progress loaded (local):', progress);
             }
         } catch (e) {
@@ -256,7 +273,8 @@ class QuantumCourse {
                     confidenceLevels: this.confidenceLevels,
                     reviewSchedule: this.reviewSchedule,
                     placementSkipped: this.placementSkipped,
-                    passedLessons: this.passedLessons
+                    passedLessons: this.passedLessons,
+                    attemptCounts: this.attemptCounts
                 };
                 var merged = (typeof window.mergeProgress === 'function')
                     ? window.mergeProgress(localBlob, cloud)
@@ -269,6 +287,10 @@ class QuantumCourse {
                 this.reviewSchedule = merged.reviewSchedule || {};
                 this.placementSkipped = Array.isArray(merged.placementSkipped) ? merged.placementSkipped.slice() : [];
                 this.passedLessons = Array.isArray(merged.passedLessons) ? merged.passedLessons.slice() : [];
+                this.attemptCounts = (merged.attemptCounts && typeof merged.attemptCounts === 'object') ? merged.attemptCounts : {};
+                this._cloudAttemptCounts = (cloud.attemptCounts && typeof cloud.attemptCounts === 'object') ? cloud.attemptCounts : {};
+                // Renumber queued attempts that would collide with cloud rows.
+                this._renumberQueuedAttempts(this._cloudAttemptCounts);
 
                 // Write-through so localStorage catches up.
                 this._writeLocalStorage();
@@ -294,7 +316,8 @@ class QuantumCourse {
             confidenceLevels: this.confidenceLevels,
             reviewSchedule: this.reviewSchedule,
             placementSkipped: this.placementSkipped,
-            passedLessons: this.passedLessons
+            passedLessons: this.passedLessons,
+            attemptCounts: this.attemptCounts
         };
         // 1. Local write-through FIRST (never block UI on the network):
         try {
@@ -328,7 +351,8 @@ class QuantumCourse {
                 confidenceLevels: this.confidenceLevels,
                 reviewSchedule: this.reviewSchedule,
                 placementSkipped: this.placementSkipped,
-                passedLessons: this.passedLessons
+                passedLessons: this.passedLessons,
+                attemptCounts: this.attemptCounts
             }));
         } catch (e) {
             console.error('Failed to save progress locally:', e);
@@ -411,6 +435,9 @@ class QuantumCourse {
                 this.setMobileTab(mobileTabs[nextIdx].getAttribute('data-mobile-tab'));
             });
         });
+
+        // Phase 7: flush queued quiz attempts when the browser comes back online.
+        window.addEventListener('online', () => { this.flushQuizAttempts(); });
     }
 
     // ---- Phase 4: modal focus management ----
@@ -623,6 +650,161 @@ class QuantumCourse {
             );
             this.certificateCountEl.textContent = earned.length ? '(' + earned.length + ')' : '';
         } catch (e) { this.certificateCountEl.textContent = ''; }
+    }
+
+    // ---- Phase 7: offline-first quiz attempt queue ----
+    _pendingKeyFor(ownerId) {
+        var base = this._pendingAttemptsKey || 'quantumCoursePendingAttempts';
+        if (typeof window !== 'undefined' && window.AttemptQueue && typeof window.AttemptQueue.ownerStorageKey === 'function') {
+            return window.AttemptQueue.ownerStorageKey(base, ownerId);
+        }
+        return ownerId ? (base + '::user::' + ownerId) : base;
+    }
+
+    _readPendingAttempts(ownerId) {
+        try {
+            var raw = localStorage.getItem(this._pendingKeyFor(ownerId));
+            var arr = raw ? JSON.parse(raw) : [];
+            return Array.isArray(arr) ? arr : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    _writePendingAttempts(queue, ownerId) {
+        try {
+            localStorage.setItem(this._pendingKeyFor(ownerId), JSON.stringify(queue || []));
+        } catch (e) { /* local queue write best-effort */ }
+    }
+
+    _currentOwnerId() {
+        var auth = (typeof window !== 'undefined') ? window.quantumAuth : null;
+        if (auth && typeof auth.isConfigured === 'function' && auth.isConfigured() &&
+            typeof auth.isSignedIn === 'function' && auth.isSignedIn() &&
+            typeof auth.getCurrentUserId === 'function') {
+            return auth.getCurrentUserId() || null;
+        }
+        return null;
+    }
+
+    clearPendingAttempts() {
+        var base = this._pendingAttemptsKey || 'quantumCoursePendingAttempts';
+        // Invalidate any in-flight drain so a reset cannot be followed by
+        // uploads from its snapshot; the next flush builds a fresh flusher.
+        this._queueEpoch = (this._queueEpoch || 0) + 1;
+        this._attemptFlusher = null;
+        this._attemptFlusherOwner = null;
+        try {
+            if (typeof localStorage.length === 'number' && typeof localStorage.key === 'function') {
+                var keys = [];
+                for (var i = 0; i < localStorage.length; i++) {
+                    var k = localStorage.key(i);
+                    if (k && k.indexOf(base) === 0) keys.push(k);
+                }
+                keys.forEach(function (k) { localStorage.removeItem(k); });
+            } else {
+                localStorage.removeItem(base);
+            }
+        } catch (e) {
+            try { localStorage.setItem(base, '[]'); } catch (e2) { /* ignore */ }
+        }
+    }
+
+    _renumberQueuedAttempts(cloudAttemptCounts) {
+        var AQ = (typeof window !== 'undefined') ? window.AttemptQueue : null;
+        if (!AQ || typeof AQ.renumberQueue !== 'function') return;
+        var owner = this._currentOwnerId();
+        var queued = this._readPendingAttempts(owner);
+        if (!queued.length) return;
+        var result = AQ.renumberQueue(queued, cloudAttemptCounts || {}, this.attemptCounts || {});
+        this._writePendingAttempts(result.queue, owner);
+        this.attemptCounts = result.attemptCounts || this.attemptCounts;
+    }
+
+    recordQuizAttempt(attempt) {
+        if (!attempt || !attempt.lessonId) return null;
+        var AQ = (typeof window !== 'undefined') ? window.AttemptQueue : null;
+        if (!AQ || typeof AQ.nextAttemptNumber !== 'function') return null;
+        var owner = this._currentOwnerId();
+        var step = AQ.nextAttemptNumber(this.attemptCounts, attempt.lessonId);
+        this.attemptCounts = step.counts;
+        var payload = {
+            lessonId: attempt.lessonId,
+            attemptNumber: step.attemptNumber,
+            scorePct: attempt.scorePct,
+            passed: !!attempt.passed,
+            weakConcepts: attempt.weakConcepts || [],
+            masteredConcepts: attempt.masteredConcepts || [],
+            questionCount: (typeof attempt.questionCount === 'number' && isFinite(attempt.questionCount)) ? attempt.questionCount : 0,
+            durationSeconds: attempt.durationSeconds || 0
+        };
+        var queued = AQ.enqueue(this._readPendingAttempts(owner), payload);
+        this._writePendingAttempts(queued, owner);
+        this.saveProgress();
+        this.flushQuizAttempts();
+        return payload;
+    }
+
+    flushQuizAttempts() {
+        var AQ = (typeof window !== 'undefined') ? window.AttemptQueue : null;
+        var auth = (typeof window !== 'undefined') ? window.quantumAuth : null;
+        if (!AQ || typeof AQ.drain !== 'function' || typeof AQ.createAttemptFlusher !== 'function') {
+            return Promise.resolve({ sent: 0, skipped: true });
+        }
+        if (!auth || typeof auth.isConfigured !== 'function' || !auth.isConfigured() ||
+            typeof auth.isSignedIn !== 'function' || !auth.isSignedIn() ||
+            typeof auth.recordQuizAttempt !== 'function') {
+            return Promise.resolve({ sent: 0, skipped: true });
+        }
+        var owner = (typeof auth.getCurrentUserId === 'function') ? (auth.getCurrentUserId() || null) : null;
+        if (!owner) return Promise.resolve({ sent: 0, skipped: true });
+        // Claim anonymous (signed-out) attempts for this account on first flush.
+        var anon = this._readPendingAttempts(null);
+        if (anon.length) {
+            var mine = this._readPendingAttempts(owner);
+            var claimed = AQ.claimAnonymousQueue(anon, mine);
+            // Signed-out attempts were numbered against local-only counts;
+            // renumber them against the cloud counts so they do not collide
+            // with attempts already stored server-side.
+            if (typeof AQ.renumberQueue === 'function' && this._cloudAttemptCounts) {
+                var renumbered = AQ.renumberQueue(claimed.userQueue, this._cloudAttemptCounts, this.attemptCounts || {});
+                claimed.userQueue = renumbered.queue;
+                this.attemptCounts = renumbered.attemptCounts || this.attemptCounts;
+                this.saveProgress();
+            }
+            this._writePendingAttempts(claimed.userQueue, owner);
+            this._writePendingAttempts([], null);
+        }
+        if (!this._attemptFlusher || this._attemptFlusherOwner !== owner) {
+            var self = this;
+            var authRef = auth;
+            var epochAtCreate = this._queueEpoch;
+            this._attemptFlusherOwner = owner;
+            this._attemptFlusher = AQ.createAttemptFlusher({
+                // If the epoch changed mid-drain (reset), do not read or write
+                // the queue: the stale drain must not delete attempts recorded
+                // after the reset.
+                readQueue: function () {
+                    return self._queueEpoch === epochAtCreate ? self._readPendingAttempts(owner) : [];
+                },
+                writeQueue: function (q) {
+                    if (self._queueEpoch === epochAtCreate) self._writePendingAttempts(q, owner);
+                },
+                send: function (item) {
+                    // Bind each flush to the account + epoch it started with:
+                    // stop (keeping unsent items in the owner's queue) if the
+                    // account/session changes or the queued data is reset
+                    // while a multi-item drain is in flight.
+                    if (self._queueEpoch !== epochAtCreate) return false;
+                    if (window.quantumAuth !== authRef) return false;
+                    if (typeof authRef.isSignedIn === 'function' && !authRef.isSignedIn()) return false;
+                    if (typeof authRef.getCurrentUserId === 'function' &&
+                        (authRef.getCurrentUserId() || null) !== owner) return false;
+                    return authRef.recordQuizAttempt(item);
+                }
+            });
+        }
+        return this._attemptFlusher.flush();
     }
 
     // ---- Phase 4: spaced repetition ----
@@ -1392,6 +1574,8 @@ class QuantumCourse {
                     self.reviewSchedule = {};
                     self.placementSkipped = [];
                     self.passedLessons = [];
+                    self.attemptCounts = {};
+                    if (typeof self.clearPendingAttempts === 'function') self.clearPendingAttempts();
                 }
             });
         }
@@ -1413,6 +1597,8 @@ class QuantumCourse {
         this.reviewSchedule = {};
         this.placementSkipped = [];
         this.passedLessons = [];
+        this.attemptCounts = {};
+        if (typeof this.clearPendingAttempts === 'function') this.clearPendingAttempts();
         try { localStorage.setItem('quantumCourseCertificateDates', '{}'); } catch (e) { /* ignore */ }
         this.saveProgress();
         location.reload();
@@ -1454,7 +1640,8 @@ class QuantumCourse {
                 confidenceLevels: this.confidenceLevels,
                 reviewSchedule: this.reviewSchedule,
                 placementSkipped: this.placementSkipped,
-                passedLessons: this.passedLessons
+                passedLessons: this.passedLessons,
+                attemptCounts: this.attemptCounts
             }
         }, null, 2);
         var blob = new Blob([payload], { type: 'application/json' });
@@ -1488,7 +1675,8 @@ class QuantumCourse {
             confidenceLevels: (p.confidenceLevels && typeof p.confidenceLevels === 'object') ? p.confidenceLevels : {},
             reviewSchedule: (p.reviewSchedule && typeof p.reviewSchedule === 'object') ? p.reviewSchedule : {},
             placementSkipped: Array.isArray(p.placementSkipped) ? p.placementSkipped : [],
-            passedLessons: Array.isArray(p.passedLessons) ? p.passedLessons : []
+            passedLessons: Array.isArray(p.passedLessons) ? p.passedLessons : [],
+            attemptCounts: (p.attemptCounts && typeof p.attemptCounts === 'object') ? p.attemptCounts : {}
         };
         var localBlob = {
             completedLessons: Array.from(this.completedLessons),
@@ -1498,7 +1686,8 @@ class QuantumCourse {
             confidenceLevels: this.confidenceLevels,
             reviewSchedule: this.reviewSchedule,
             placementSkipped: this.placementSkipped,
-            passedLessons: this.passedLessons
+            passedLessons: this.passedLessons,
+            attemptCounts: this.attemptCounts
         };
         var merged = (typeof window.mergeProgress === 'function')
             ? window.mergeProgress(localBlob, incoming)
@@ -1511,6 +1700,9 @@ class QuantumCourse {
         this.reviewSchedule = merged.reviewSchedule || {};
         this.placementSkipped = Array.isArray(merged.placementSkipped) ? merged.placementSkipped.slice() : [];
         this.passedLessons = Array.isArray(merged.passedLessons) ? merged.passedLessons.slice() : [];
+        this.attemptCounts = (merged.attemptCounts && typeof merged.attemptCounts === 'object') ? merged.attemptCounts : {};
+        this._cloudAttemptCounts = (incoming.attemptCounts && typeof incoming.attemptCounts === 'object') ? incoming.attemptCounts : {};
+        this._renumberQueuedAttempts(this._cloudAttemptCounts);
         this.saveProgress();
         this.buildNavigation();
         this.updateProgress();
