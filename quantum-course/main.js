@@ -19,6 +19,8 @@ class QuantumCourse {
         this._pendingAttemptsKey = 'quantumCoursePendingAttempts';
         this._attemptFlusher = null;
         this._attemptFlusherOwner = null;
+        this._queueEpoch = 0;
+        this._cloudAttemptCounts = null;
         this.startTime = Date.now();
 
         // Phase 4 experience-layer state
@@ -97,10 +99,9 @@ class QuantumCourse {
         this.quiz = (typeof window.quizSystem !== 'undefined' && window.quizSystem)
             || (typeof quizSystem !== 'undefined' ? quizSystem : null);
         
-        // Load saved progress
-        this.loadProgress();
-        // Flush any quiz attempts queued while offline (no-op if signed out).
-        this.flushQuizAttempts();
+        // Load saved progress, then flush queued quiz attempts only AFTER any
+        // cloud merge/renumbering has settled.
+        this.loadProgress().then(() => { this.flushQuizAttempts(); });
 
         // Phase 4: audience track + math-depth toggle, spaced-repetition
         // sidebar, placement button, certificate hint, mobile tabs.
@@ -282,8 +283,9 @@ class QuantumCourse {
                 this.placementSkipped = Array.isArray(merged.placementSkipped) ? merged.placementSkipped.slice() : [];
                 this.passedLessons = Array.isArray(merged.passedLessons) ? merged.passedLessons.slice() : [];
                 this.attemptCounts = (merged.attemptCounts && typeof merged.attemptCounts === 'object') ? merged.attemptCounts : {};
+                this._cloudAttemptCounts = (cloud.attemptCounts && typeof cloud.attemptCounts === 'object') ? cloud.attemptCounts : {};
                 // Renumber queued attempts that would collide with cloud rows.
-                this._renumberQueuedAttempts(cloud.attemptCounts || {});
+                this._renumberQueuedAttempts(this._cloudAttemptCounts);
 
                 // Write-through so localStorage catches up.
                 this._writeLocalStorage();
@@ -682,6 +684,11 @@ class QuantumCourse {
 
     clearPendingAttempts() {
         var base = this._pendingAttemptsKey || 'quantumCoursePendingAttempts';
+        // Invalidate any in-flight drain so a reset cannot be followed by
+        // uploads from its snapshot; the next flush builds a fresh flusher.
+        this._queueEpoch = (this._queueEpoch || 0) + 1;
+        this._attemptFlusher = null;
+        this._attemptFlusherOwner = null;
         try {
             if (typeof localStorage.length === 'number' && typeof localStorage.key === 'function') {
                 var keys = [];
@@ -751,16 +758,38 @@ class QuantumCourse {
         if (anon.length) {
             var mine = this._readPendingAttempts(owner);
             var claimed = AQ.claimAnonymousQueue(anon, mine);
+            // Signed-out attempts were numbered against local-only counts;
+            // renumber them against the cloud counts so they do not collide
+            // with attempts already stored server-side.
+            if (typeof AQ.renumberQueue === 'function' && this._cloudAttemptCounts) {
+                var renumbered = AQ.renumberQueue(claimed.userQueue, this._cloudAttemptCounts, this.attemptCounts || {});
+                claimed.userQueue = renumbered.queue;
+                this.attemptCounts = renumbered.attemptCounts || this.attemptCounts;
+                this.saveProgress();
+            }
             this._writePendingAttempts(claimed.userQueue, owner);
             this._writePendingAttempts([], null);
         }
         if (!this._attemptFlusher || this._attemptFlusherOwner !== owner) {
             var self = this;
+            var authRef = auth;
+            var epochAtCreate = this._queueEpoch;
             this._attemptFlusherOwner = owner;
             this._attemptFlusher = AQ.createAttemptFlusher({
                 readQueue: function () { return self._readPendingAttempts(owner); },
                 writeQueue: function (q) { self._writePendingAttempts(q, owner); },
-                send: function (item) { return window.quantumAuth.recordQuizAttempt(item); }
+                send: function (item) {
+                    // Bind each flush to the account + epoch it started with:
+                    // stop (keeping unsent items in the owner's queue) if the
+                    // account/session changes or the queued data is reset
+                    // while a multi-item drain is in flight.
+                    if (self._queueEpoch !== epochAtCreate) return false;
+                    if (window.quantumAuth !== authRef) return false;
+                    if (typeof authRef.isSignedIn === 'function' && !authRef.isSignedIn()) return false;
+                    if (typeof authRef.getCurrentUserId === 'function' &&
+                        (authRef.getCurrentUserId() || null) !== owner) return false;
+                    return authRef.recordQuizAttempt(item);
+                }
             });
         }
         return this._attemptFlusher.flush();
@@ -1660,7 +1689,8 @@ class QuantumCourse {
         this.placementSkipped = Array.isArray(merged.placementSkipped) ? merged.placementSkipped.slice() : [];
         this.passedLessons = Array.isArray(merged.passedLessons) ? merged.passedLessons.slice() : [];
         this.attemptCounts = (merged.attemptCounts && typeof merged.attemptCounts === 'object') ? merged.attemptCounts : {};
-        this._renumberQueuedAttempts(incoming.attemptCounts || {});
+        this._cloudAttemptCounts = (incoming.attemptCounts && typeof incoming.attemptCounts === 'object') ? incoming.attemptCounts : {};
+        this._renumberQueuedAttempts(this._cloudAttemptCounts);
         this.saveProgress();
         this.buildNavigation();
         this.updateProgress();

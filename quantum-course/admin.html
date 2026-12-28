@@ -286,7 +286,7 @@
                 var req = ++cohortReqSeq;
                 tbody.innerHTML = '<tr><td colspan="6">Loading cohort…</td></tr>';
                 var res = await auth.listCohortProgress();
-                if (req !== cohortReqSeq) return; // stale response (account changed / newer load)
+                if (req !== cohortReqSeq || dashboard.hidden) return; // stale response (account changed / signed out)
                 if (res.error) {
                     tbody.innerHTML = '';
                     var trErr = document.createElement('tr');
@@ -308,7 +308,7 @@
                 passRateResult.className = 'admin-result';
                 passRateResult.textContent = 'Loading pass rate for ' + lessonId + '…';
                 var res = await auth.getCohortPassRate(lessonId);
-                if (seq !== passRateSeq) return; // stale response
+                if (seq !== passRateSeq || dashboard.hidden) return; // stale response / signed out
                 if (res.error) {
                     passRateResult.className = 'admin-result invalid';
                     passRateResult.textContent = 'Pass-rate lookup failed: ' + res.error;
@@ -350,22 +350,33 @@
             }
 
             function updateView() {
-                if (!auth || typeof auth.isConfigured !== 'function' || !auth.isConfigured()) {
-                    setStatus('Cloud sync is not configured on this deployment (blank supabase-config.js or offline). The instructor dashboard needs a configured Supabase project — see docs/SUPABASE_SETUP.md.', 'warn');
+                function hideDashboard() {
                     dashboard.hidden = true;
                     cohortLoadedUserId = null;
+                    cohortReqSeq++;
+                    passRateSeq++;
+                    // Drop the previous admin's cohort rows from the DOM so a
+                    // later non-admin/signed-out state cannot reveal them.
+                    summaryEl.innerHTML = '';
+                    tbody.innerHTML = '';
+                    passRateResult.textContent = '';
+                    passRateResult.className = 'admin-result';
+                    certCheckResult.textContent = '';
+                    certCheckResult.className = 'admin-result';
+                }
+                if (!auth || typeof auth.isConfigured !== 'function' || !auth.isConfigured()) {
+                    setStatus('Cloud sync is not configured on this deployment (blank supabase-config.js or offline). The instructor dashboard needs a configured Supabase project — see docs/SUPABASE_SETUP.md.', 'warn');
+                    hideDashboard();
                     return;
                 }
                 if (typeof auth.isSignedIn !== 'function' || !auth.isSignedIn()) {
                     setStatus('Sign in with an instructor account using the controls above. The dashboard requires app_metadata.role.course_admin = true.', 'warn');
-                    dashboard.hidden = true;
-                    cohortLoadedUserId = null;
+                    hideDashboard();
                     return;
                 }
                 if (typeof auth.isAdmin !== 'function' || !auth.isAdmin()) {
                     setStatus('Signed in, but this account does not carry the course_admin claim (app_metadata.role.course_admin = true). Ask the project owner to grant it (docs/SUPABASE_SETUP.md).', 'warn');
-                    dashboard.hidden = true;
-                    cohortLoadedUserId = null;
+                    hideDashboard();
                     return;
                 }
                 setStatus('Signed in as a course administrator. Cohort data is fetched from progress_admin_view and cohort_pass_rate; both enforce the claim server-side.', 'ok');

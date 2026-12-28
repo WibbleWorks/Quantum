@@ -448,11 +448,15 @@ async function main() {
             await freshIndex();
             const out = await page.evaluate(async () => {
                 // Seed one attempt for user A and one anonymous (signed-out) attempt.
+                // Pretend the cloud already holds two attempts of the anonymous
+                // lesson, so the claimed attempt must be renumbered to 3.
                 window.course._writePendingAttempts([{ lessonId: 'quantum_mechanics_intro', attemptNumber: 1 }], 'userA');
                 window.course._writePendingAttempts([{ lessonId: 'wave_particle_duality', attemptNumber: 1 }], null);
+                window.course._cloudAttemptCounts = { wave_particle_duality: 2 };
                 const sentB = [];
                 window.quantumAuth = {
                     isConfigured: () => true, isSignedIn: () => true, getCurrentUserId: () => 'userB',
+                    saveProgressToCloud: async () => {},
                     recordQuizAttempt: async (item) => { sentB.push(JSON.parse(JSON.stringify(item))); return true; }
                 };
                 const resB = await window.course.flushQuizAttempts();
@@ -464,17 +468,18 @@ async function main() {
                 const sentA = [];
                 window.quantumAuth = {
                     isConfigured: () => true, isSignedIn: () => true, getCurrentUserId: () => 'userA',
+                    saveProgressToCloud: async () => {},
                     recordQuizAttempt: async (item) => { sentA.push(JSON.parse(JSON.stringify(item))); return true; }
                 };
                 const resA = await window.course.flushQuizAttempts();
                 return {
-                    sentB: sentB.map(s => s.lessonId), resBSent: resB.sent,
+                    sentB: sentB.map(s => s.lessonId + ':' + s.attemptNumber), resBSent: resB.sent,
                     afterB,
                     sentA: sentA.map(s => s.lessonId), resASent: resA.sent,
                     userAQueueAfter: JSON.parse(localStorage.getItem('quantumCoursePendingAttempts::user::userA') || '[]').length
                 };
             });
-            assert.deepEqual(out.sentB, ['wave_particle_duality'], 'user B should receive only the claimed anonymous attempt');
+            assert.deepEqual(out.sentB, ['wave_particle_duality:3'], 'user B should receive only the claimed anonymous attempt, renumbered past cloud counts');
             assert.equal(out.resBSent, 1);
             assert.deepEqual(out.afterB, { anonLeft: 0, userAQueue: 1, userBQueue: 0 });
             assert.deepEqual(out.sentA, ['quantum_mechanics_intro'], 'user A should receive only their own queued attempt');

@@ -312,6 +312,10 @@ test('main.js / index.html wire attempt queue, online flush and attemptCounts pe
         assert.ok(main.includes(marker), 'main.js missing: ' + marker);
     }
     assert.ok(main.includes('this.flushQuizAttempts();'), 'init/auth should flush queued attempts');
+    assert.ok(main.includes('_cloudAttemptCounts'), 'cloud attempt counts must be retained for claimed-queue renumbering');
+    assert.ok(main.includes('this.loadProgress().then(() => { this.flushQuizAttempts(); })'), 'initial flush must wait for cloud merge/renumber');
+    assert.ok(main.includes('_queueEpoch'), 'reset must invalidate in-flight flushes');
+    assert.ok(main.includes('self._queueEpoch !== epochAtCreate'), 'in-flight sends must stop after reset/account change');
     const html = fs.readFileSync(path.join(__dirname, '..', 'quantum-course', 'index.html'), 'utf8');
     assert.ok(html.indexOf('src="attempt-queue.js"') < html.indexOf('src="main.js"'), 'attempt-queue.js must load before main.js');
     assert.ok(html.indexOf('src="progress-merge.js"') < html.indexOf('src="attempt-queue.js"'), 'attempt-queue.js loads after progress-merge.js');
@@ -415,5 +419,7 @@ test('main.js Phase 7 review hardening: per-owner queue keys, clear on reset, re
     assert.ok(merge.includes("quantumCoursePendingAttempts', '[]'"), 'reset flow should clear pending queue');
     const admin = fs.readFileSync(path.join(__dirname, '..', 'quantum-course', 'admin.html'), 'utf8');
     assert.ok(admin.includes('cohortReqSeq') && admin.includes('passRateSeq'), 'admin should sequence async requests');
+    assert.ok(admin.includes('function hideDashboard()'), 'admin should clear prior cohort DOM when hiding dashboard');
+    assert.ok(admin.includes('req !== cohortReqSeq || dashboard.hidden'), 'stale cohort response must not render after sign-out');
     assert.ok(/if \(s < 60\) return/.test(admin), 'admin duration formatter should show seconds under a minute');
 });
