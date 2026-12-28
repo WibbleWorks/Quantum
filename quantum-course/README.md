@@ -24,8 +24,9 @@ quantum-course/
 ├── phase3-curriculum.js    # L11, L12, L21-L26 (via CourseRegistry)
 ├── quantum-modules.js      # L27-L29 (Fault Tolerance, PQC Migration, Reading Quantum Claims) + magic-state calculator (via CourseRegistry)
 ├── phase5-modules.js       # L30-L33 (AI × Quantum, Software Stack Lab, Quantum Networking, Careers) + memory-wall/career widgets (via CourseRegistry)
+├── phase8-modules.js       # L34 M9 Quantum Sensing Primer (via CourseRegistry)
 ├── study-tools.js          # Phase 4 pure helpers: spaced repetition, placement, tracks, certificates, partial credit, shuffling, circuit grading
-├── capstone.html           # Capstone Project Track — Tier 1 assessment (not a numbered lesson)
+├── capstone.html           # Capstone Project Track — Tiers 1–3 (Bell pair, Grover, VQC/barren plateau; not a numbered lesson)
 ├── certificate.html        # Certificates page: earned level/course certificates + verification links (printable)
 ├── admin.html              # Instructor cohort dashboard (auth-gated; progress_admin_view / cohort_pass_rate / certificate check)
 ├── genai-extensions.js     # L13, L14, L18, L19 GenAI + Impact (via CourseRegistry)
@@ -49,9 +50,10 @@ quantum-course/
 
 Repo root (outside quantum-course/):
 ├── scripts/validate-curriculum.js  # CI validator (same load order as index.html)
-├── scripts/verify-samples.py       # Framework + capstone Python sample verification (pinned venv)
+├── scripts/verify-samples.py       # Framework + capstone Python sample verification (10 executable samples, pinned venv)
 ├── scripts/generate-readme.js      # Regenerates the course overview block above (`npm run gen:readme`)
 ├── scripts/browser-smoke.mjs       # Playwright browser smoke suite (`npm run test:smoke`)
+├── scripts/check-freshness.js     # Quarterly freshness audit (`npm run check:freshness`, CI-gated)
 ├── requirements-verify.txt         # Pinned Python frameworks used by CI for verify-samples.py
 ├── .github/workflows/ci.yml        # CI: tests + validator + README check + pinned Python samples + Playwright smoke
 ├── docs/LIGHTHOUSE_2026-12.md      # Latest Lighthouse audit (accessibility 100 mobile + desktop)
@@ -159,6 +161,7 @@ The course is organized into **5 progressive levels** (lesson numbers are non-li
 29. Reading Quantum Claims Critically *(last reviewed 2026-12)*
 30. AI × Quantum: Both Directions *(last reviewed 2026-12)*
 31. The Quantum Software Stack Lab *(Lab Track)* *(last reviewed 2026-12)*
+34. Quantum Sensing: The Third Pillar *(last reviewed 2026-12)*
 
 ### 🎓 Level 5: Research Frontiers (PhD)
 **Prerequisites**: Level 4 completion
@@ -171,9 +174,9 @@ The course is organized into **5 progressive levels** (lesson numbers are non-li
 26. Advanced Quantum Machine Learning *(last reviewed 2026-12)*
 32. Quantum Networking & Distributed Quantum Computing *(last reviewed 2026-12)*
 
-**33 lessons, 333 quiz questions** (multiple-choice: 262, multi-select: 34, ordering: 33, code-reading: 3, circuit-construction: 1), 5 levels + the hands-on Lab Track. Run `npm run validate` / `npm test` at the repo root to verify the curriculum invariants.
+**34 lessons, 345 quiz questions** (multiple-choice: 272, multi-select: 35, ordering: 34, code-reading: 3, circuit-construction: 1), 5 levels + the hands-on Lab Track. Run `npm run validate` / `npm test` at the repo root to verify the curriculum invariants.
 
-Assessment & credentials: **Capstone Tier 1** ([capstone.html](capstone.html)) · **Certificates** ([certificate.html](certificate.html)). Lessons carrying a `lastReviewed` date show a visible **Last reviewed: YYYY-MM** badge in the lesson header — see [docs/FRESHNESS.md](../docs/FRESHNESS.md) for the quarterly refresh ritual.
+Assessment & credentials: **Capstone Tiers 1–3** ([capstone.html](capstone.html)) · **Certificates** ([certificate.html](certificate.html)). Lessons carrying a `lastReviewed` date show a visible **Last reviewed: YYYY-MM** badge in the lesson header — see [docs/FRESHNESS.md](../docs/FRESHNESS.md) for the quarterly refresh ritual.
 
 <!-- COURSE_OVERVIEW:END -->
 
@@ -182,12 +185,16 @@ Assessment & credentials: **Capstone Tier 1** ([capstone.html](capstone.html)) �
 - **Placement diagnostic**: click "🎯 Placement diagnostic" in the sidebar for a 10-question diagnostic across all five levels; the results screen recommends a starting level and can mark earlier levels as known.
 - **Learning tracks**: choose Physics (math-forward), Computer Science (code-forward), or Executive (concepts + implications; math displays and lesson code examples hidden) in the sidebar, with a "Show math & code examples" checkbox to override per browser.
 - **Certificates**: open [`certificate.html`](certificate.html) (linked from the sidebar) once you complete a level to view/print its certificate and copy a verification link. Offline verification is a deterministic checksum; cloud cohort instructors can confirm underlying attempts via `quiz_attempts` / `progress_admin_view` / `cohort_pass_rate`.
-- **Instructor dashboard**: [`admin.html`](admin.html) is an auth-gated cohort dashboard (requires a Supabase account with `app_metadata.role.course_admin = true`). It shows a pseudonymous cohort summary + leaderboard (`progress_admin_view`), per-lesson pass-rate lookup (`cohort_pass_rate`), the Capstone Tier 1 grading rubric reference, and an offline certificate-code checker. Assignments/capstone-submission tables are not in the schema yet (documented on the page).
+- **Instructor dashboard**: [`admin.html`](admin.html) is an auth-gated cohort dashboard (requires a Supabase account with `app_metadata.role.course_admin = true`). It shows a pseudonymous cohort summary + leaderboard (`progress_admin_view`), per-lesson pass-rate lookup (`cohort_pass_rate`), the Capstone Tiers 1–3 grading rubric reference, and an offline certificate-code checker. Assignments/capstone-submission tables are not in the schema yet (documented on the page).
 - **Offline quiz-attempt queue**: every attempt is queued locally with a sequential per-lesson `attempt_number` and flushed to Supabase when signed in + online (failed sends stay queued; queue is scoped per account so shared browsers do not cross-attribute, anonymous attempts are claimed on sign-in, queued numbers are renumbered after cloud merges, and the queue is capped at 200 entries). Counts merge by max across devices; truly simultaneous multi-device sessions can still interleave numbers (audit-only; no unique constraint).
 
 ### 🏁 Capstone Project Track (Assessment)
 A project-based assessment track alongside the lessons, not a numbered lesson:
-- **[Capstone Tier 1 — Bell pair from simulator to noisy Qiskit](capstone.html)**: build a Bell pair in the in-browser circuit simulator, reproduce it in Qiskit 2.x, add depolarizing noise with `AerSimulator` + `NoiseModel`, compare histograms, and write a short report. Includes a rubric, deliverables/submission guidance, a verified starter snippet, and a self-check list. Linked from the sidebar under "Capstone Track".
+- **[Capstone Tiers 1–3](capstone.html)**: three project tiers with rubrics, deliverables and self-checks, each with a verified runnable starter snippet.
+  - **Tier 1 (Beginner, 2–4 h):** build a Bell pair in the in-browser circuit simulator, reproduce it in Qiskit 2.x, add depolarizing noise with `AerSimulator` + `NoiseModel`, compare histograms, and write a short report.
+  - **Tier 2 (Intermediate, 3–5 h):** implement Grover on 2–3 qubits, measure the success probability across iterations, plot the amplitude-amplification curve, and explain shot-noise deviations.
+  - **Tier 3 (Advanced, 4–6 h):** train a PennyLane VQC on a tiny XOR dataset, deliberately reproduce a barren plateau with a global cost, and fix it with a local cost function.
+Linked from the sidebar under "Capstone Track".
 
 ## 🎮 Interactive Features
 
@@ -278,7 +285,7 @@ confidence = max(0, min(100, confidence))
 ### Adding New Lessons
 To add a new lesson to the course:
 
-1. **Edit course-data.js** (for Level 1/2 content), **quantum-modules.js** (L27-L29), **phase5-modules.js** (L30-L33), **genai-extensions.js** (GenAI/Impact), or **practical-examples.js** (hands-on library lessons), and register new lessons through the single loader `CourseRegistry.registerLesson('<level>', lesson)` (do not mutate `COURSE_DATA.levels.*.lessons` directly):
+1. **Edit course-data.js** (for Level 1/2 content), **quantum-modules.js** (L27-L29), **phase5-modules.js** (L30-L33), **phase8-modules.js** (L34 M9), **genai-extensions.js** (GenAI/Impact), or **practical-examples.js** (hands-on library lessons), and register new lessons through the single loader `CourseRegistry.registerLesson('<level>', lesson)` (do not mutate `COURSE_DATA.levels.*.lessons` directly):
 
 ```javascript
 CourseRegistry.registerLesson('beginner', {
@@ -467,7 +474,7 @@ Planned features for future versions:
 6. **VR/AR**: Virtual reality quantum visualizations
 7. **Cohort assignments/submissions**: schema migrations for instructor assignments and capstone submissions on top of `admin.html` (dashboard currently covers progress, leaderboard, pass rates, certificate checks)
 
-*Already shipped: 33 lessons with 333 quiz questions (including M4 AI × Quantum, M5 Software Stack Lab, M6 Quantum Networking, M8 Careers), the Capstone Tier 1 assessment track, spaced repetition, placement diagnostic, audience tracks, certificates, mobile tabs, CourseRegistry loader + CI validator + Playwright smoke suite, visible freshness badges, ~100 code examples (Qiskit, Cirq, PennyLane, TFQ, Braket — refreshed against Dec-2026 releases: Qiskit 2.6, Cirq 1.8, PennyLane 0.45, Braket SDK 1.129; TFQ kept as a legacy notice), real Bloch/double-slit/circuit simulations, a simulated interactive lab, export/import, optional cloud sync, Lighthouse-100 accessibility pass.*
+*Already shipped: 34 lessons with 345 quiz questions (including M4 AI × Quantum, M5 Software Stack Lab, M6 Quantum Networking, M8 Careers, and M9 Quantum Sensing), the Capstone Tiers 1–3 assessment track (Bell pair, Grover, VQC/barren plateau), spaced repetition, placement diagnostic, audience tracks, certificates, mobile tabs, CourseRegistry loader + CI validator + Playwright smoke suite, visible freshness badges, ~100 code examples (Qiskit, Cirq, PennyLane, TFQ, Braket — refreshed against Dec-2026 releases: Qiskit 2.6, Cirq 1.8, PennyLane 0.45, Braket SDK 1.129; TFQ kept as a legacy notice), real Bloch/double-slit/circuit simulations, a simulated interactive lab, export/import, optional cloud sync, Lighthouse-100 accessibility pass.*
 
 ## 📞 Support
 

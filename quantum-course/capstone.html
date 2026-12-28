@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Capstone Project Track — Tier 1: take a Bell pair from the in-browser quantum simulator to a noisy Qiskit 2.x run, compare histograms, and write up the results.">
+    <meta name="description" content="Capstone Project Track — Tiers 1–3: Bell pair from simulator to noisy Qiskit, Grover amplitude amplification on 2–3 qubits, and a PennyLane variational classifier with a barren-plateau experiment.">
     <meta name="theme-color" content="#0f172a">
-    <title>Capstone Tier 1 — Bell Pair from Simulator to Noisy Qiskit | Quantum Computing Mastery</title>
+    <title>Capstone Project Track — Tiers 1–3 | Quantum Computing Mastery</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='28'%3E%E2%9A%9B%EF%B8%8F%3C/text%3E%3C/svg%3E">
     <link rel="stylesheet" href="styles.css">
     <style>
@@ -50,16 +50,23 @@
         <main class="capstone-page" id="main">
             <section class="capstone-hero" aria-labelledby="capstone-title">
                 <p style="text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.8rem; color: var(--accent-color); font-weight: 700;">Assessment Track &middot; Not a numbered lesson</p>
-                <h1 id="capstone-title">Capstone Project Track &mdash; Tier 1: Bell pair from simulator to noisy Qiskit</h1>
-                <p>Quizzes test recall; this project tests whether you can <strong>build, verify, compare and explain</strong> a Bell pair end to end. Tier 1 is the entry capstone and takes roughly 2&ndash;4 hours. It has no new theory: everything you need is in lessons L1&ndash;L9 (superposition, gates, circuits, entanglement, and the Qiskit lab).</p>
+                <h1 id="capstone-title">Capstone Project Track &mdash; Tiers 1&ndash;3</h1>
+                <p>Quizzes test recall; the Capstone track tests whether you can <strong>build, verify, compare and explain</strong> quantum code end to end. Three tiers scale from an entry Bell-pair project to a variational classifier and a barren-plateau experiment. Pick the tier that matches your level (or complete all three for a portfolio).</p>
+                <nav class="capstone-nav" aria-label="Jump to a capstone tier">
+                    <a class="btn-primary" href="#tier-1">Tier 1 &middot; Bell pair (Beginner, 2&ndash;4 h)</a>
+                    <a class="btn-secondary" href="#tier-2">Tier 2 &middot; Grover (Intermediate, 3&ndash;5 h)</a>
+                    <a class="btn-secondary" href="#tier-3">Tier 3 &middot; VQC &amp; barren plateau (Advanced, 4&ndash;6 h)</a>
+                </nav>
                 <div class="capstone-nav">
-                    <a class="btn-primary" href="index.html">Open the course &rarr; then pick L7 Entanglement &amp; Bell States</a>
+                    <a class="btn-secondary" href="index.html">Open the course &rarr; then pick L7 Entanglement &amp; Bell States</a>
                     <a class="btn-secondary" href="index.html">Open the course &rarr; then pick L9 Hands-on Qiskit</a>
                 </div>
             </section>
 
-            <section class="capstone-section" aria-labelledby="goal-heading">
-                <h2 id="goal-heading">🎯 Goal &amp; prerequisites</h2>
+
+
+            <section class="capstone-section" id="tier-1" aria-labelledby="goal-heading">
+                <h2 id="goal-heading">🎯 Tier 1 (Beginner, 2&ndash;4 hours) &mdash; Goal &amp; prerequisites: Bell pair</h2>
                 <p><strong>Goal:</strong> create the Bell state (|00&rangle; + |11&rangle;)/&radic;2 in two independent ways &mdash; the in-browser circuit simulator and Qiskit 2.x &mdash; then add depolarizing noise, compare the simulator&rsquo;s probability bars with Qiskit&rsquo;s sampled histogram, and explain how noise changes the outcome distribution.</p>
                 <p><strong>Prerequisites:</strong> L6 Quantum Circuits, L7 Entanglement &amp; Bell States, L9 Hands-on Qiskit, and a working Python environment with <code>qiskit 2.x</code> and <code>qiskit-aer</code> (the Dec-2026 course pins Qiskit 2.6.x and Aer 0.18.x).</p>
                 <div class="capstone-callout">
@@ -84,7 +91,7 @@
             <section class="capstone-section" aria-labelledby="part-b-heading">
                 <h2 id="part-b-heading">💻 Part B &mdash; Reproduce in Qiskit 2.x, then add noise (25% + 20%)</h2>
                 <p>First run the ideal Bell circuit with Qiskit&rsquo;s <code>StatevectorSampler</code>, then run the same circuit on <code>AerSimulator</code> with a <code>NoiseModel</code> that applies <code>depolarizing_error</code> to the <code>h</code> and <code>cx</code> gates. The starter snippet below is verified by <code>scripts/verify-samples.py</code> (run it with the pinned venv: <code>/tmp/qcourse-venv/bin/python scripts/verify-samples.py</code>); adapt it freely, but keep the same structure so your results are comparable.</p>
-<pre><code>from qiskit import QuantumCircuit
+<pre><code data-sample="capstone-noise">from qiskit import QuantumCircuit
 from qiskit.primitives import StatevectorSampler
 from qiskit_aer import AerSimulator
 from qiskit_aer.noise import NoiseModel, depolarizing_error
@@ -156,7 +163,7 @@ print("noisy:", noisy)</code></pre>
                 <ul>
                     <li>A Markdown/PDF report with: goal, methods, results tables (Parts A &amp; B), explanation (Part C), and a self-check section.</li>
                     <li>Your Qiskit script (a single <code>.py</code> file that runs end to end, or a notebook with outputs saved).</li>
-                    <li>Submission: publish the report and script in your own repository (or fork of this course) and link it, or submit through your instructor&rsquo;s cohort channel if you are taking the course with a class. If your instructor runs the cloud cohort, cohort analytics are visible through the course&rsquo;s existing Supabase admin cohort view (<code>progress_admin_view</code> / <code>cohort_pass_rate</code>) &mdash; no separate form is shipped here.</li>
+                    <li>Submission: publish the report and script in your own repository (or fork of this course) and link it, or submit through your instructor&rsquo;s cohort channel if you are taking the course with a class. Tiers 2 and 3 follow the same submission pattern (report + code). If your instructor runs the cloud cohort, cohort analytics are visible through the course&rsquo;s existing Supabase admin cohort view (<code>progress_admin_view</code> / <code>cohort_pass_rate</code>) and the grading reference on <code>admin.html</code> &mdash; no separate form is shipped here.</li>
                 </ul>
                 <p><strong>Academic honesty:</strong> you may use documentation and AI assistants for syntax help, but you must run the code yourself and be able to explain every number in your tables.</p>
             </section>
@@ -171,6 +178,208 @@ print("noisy:", noisy)</code></pre>
                     <li>I explained why <code>01</code>/<code>10</code> appear only with noise, and named one limitation of depolarizing noise.</li>
                     <li>I stated a falsifiable prediction about my results.</li>
                     <li>My report includes code, versions, shots, and run instructions so someone else can reproduce it.</li>
+                </ul>
+            </section>
+
+
+            <section class="capstone-section" id="tier-2" aria-labelledby="tier-2-heading">
+                <h2 id="tier-2-heading">Tier 2 &mdash; Grover on 2&ndash;3 qubits: amplitude amplification you can measure (Intermediate &middot; 3&ndash;5 hours)</h2>
+                <p><strong>Goal:</strong> implement Grover&rsquo;s algorithm for a marked state, measure the success probability as the number of iterations <em>k</em> varies, compare with the amplitude-amplification curve, and explain deviations using shot noise and the oracle/diffusion construction.</p>
+                <p><strong>Prerequisites:</strong> L5 Multi-Qubit Gates, L6 Quantum Circuits, L7 Entanglement &amp; Bell States, L8 Quantum Algorithms I (Grover intuition), and L9 Hands-on Qiskit. Use Python with <code>qiskit 2.x</code> (the Dec-2026 course pins Qiskit 2.6.x and Aer 0.18.x).</p>
+                <div class="capstone-callout">
+                    <p><strong>Deliverable format:</strong> a short report (Markdown or PDF) with your circuit, a table of measured success probabilities vs <em>k</em>, a plot of the amplitude-amplification curve, and 2&ndash;4 paragraphs of analysis. Publish it in a repo/PR or submit via your instructor&rsquo;s cohort channel.</p>
+                </div>
+                <h3>Part A &mdash; Theory: the amplitude-amplification curve</h3>
+                <p>Grover&rsquo;s algorithm alternates an <strong>oracle</strong> (phase-flip the marked state) with a <strong>diffusion</strong> operator (reflection about the uniform superposition). For one marked state out of <code>N = 2<sup>n</sup></code>, after <em>k</em> iterations the ideal success probability is</p>
+                <div class="math-display"><p>P(k) = sin<sup>2</sup>((2k + 1)&theta;), with &theta; = arcsin(1/&radic;N).</p></div>
+                <p>For <em>n</em> = 2 (<em>N</em> = 4) with marked state <code>|11&rang;</code>, &theta; = arcsin(1/2) = &pi;/6. The ideal probabilities are:</p>
+                <div class="capstone-table-wrap">
+                    <table class="capstone-table">
+                        <thead><tr><th scope="col">Iterations k</th><th scope="col">(2k + 1)&theta;</th><th scope="col">Ideal P(11)</th><th scope="col">Intuition</th></tr></thead>
+                        <tbody>
+                            <tr><td>0</td><td>&pi;/6</td><td>0.25</td><td>Uniform superposition: no amplification yet</td></tr>
+                            <tr><td>1</td><td>&pi;/2</td><td>1.00</td><td>Rotated exactly onto the marked state</td></tr>
+                            <tr><td>2</td><td>5&pi;/6</td><td>0.25</td><td>Overshoot: too many iterations rotate past the target</td></tr>
+                            <tr><td>3</td><td>7&pi;/6</td><td>0.25</td><td>Continues oscillating, never monotonically improving</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>For <em>n</em> = 3 (<em>N</em> = 8), &theta; = arcsin(1/&radic;8) &asymp; 20.7&deg;; the optimum is <em>k</em> = 2 with P = sin<sup>2</sup>(5&theta;) &asymp; 0.945 (94.5%), versus P &asymp; 0.781 at <em>k</em> = 1. This is the Tier 2 extension.</p>
+                <h3>Part B &mdash; Runnable Qiskit 2.x starter</h3>
+                <p>The oracle below is a <code>CZ</code> gate (it gives <code>|11&rang;</code> a &minus;1 phase); the diffusion operator is <code>H</code>, <code>X</code>, <code>CZ</code>, <code>X</code>, <code>H</code>, which reflects about the uniform superposition. The snippet is verified by <code>scripts/verify-samples.py</code> (run it with the pinned venv: <code>/tmp/qcourse-venv/bin/python scripts/verify-samples.py</code>); adapt it freely, but keep the same structure so results are comparable.</p>
+<pre><code data-sample="capstone-grover">from qiskit import QuantumCircuit
+from qiskit.primitives import StatevectorSampler
+
+def grover_circuit(iterations):
+    """2-qubit Grover marking |11>. Each loop is oracle + diffusion."""
+    qc = QuantumCircuit(2, 2)
+    qc.h([0, 1])
+    for _ in range(iterations):
+        qc.cz(0, 1)              # oracle: phase-flip |11>
+        qc.h([0, 1])             # diffusion: reflection about the uniform superposition
+        qc.x([0, 1])
+        qc.cz(0, 1)
+        qc.x([0, 1])
+        qc.h([0, 1])
+    qc.measure([0, 1], [0, 1])
+    return qc
+
+sampler = StatevectorSampler()
+probs = {}
+for k in range(4):
+    counts = sampler.run([grover_circuit(k)], shots=4096).result()[0].data.c.get_counts()
+    probs[k] = counts.get("11", 0) / 4096
+    print(f"k={k}: P(11) = {probs[k]:.3f}")</code></pre>
+                <ul>
+                    <li>Run <em>k</em> = 0, 1, 2, 3 with 4096 shots, five times each. Report the mean and range of P(11) at each <em>k</em>, and compare with the ideal values (0.25, 1.00, 0.25, 0.25).</li>
+                    <li>Plot the measured and ideal amplitude-amplification curve. Mark the overshoot at <em>k</em> = 2 and explain why it happens.</li>
+                    <li>Change the oracle to mark a different 2-qubit state (for example <code>|10&rang;</code> using <code>X</code> gates around the oracle) and confirm the peak still occurs at <em>k</em> = 1.</li>
+                    <li><strong>Extension (3 qubits):</strong> implement a 3-qubit oracle marking <code>|111&rang;</code> (a controlled-controlled-Z) and diffusion over three qubits; sweep <em>k</em> = 0..3 and confirm the peak near <em>k</em> = 2.</li>
+                    <li>Explain why more iterations do not keep improving the success probability, and what determines the optimal <em>k</em>.</li>
+                </ul>
+                <h3>Part C &mdash; Analysis questions</h3>
+                <ol>
+                    <li>Why is P(11) around 0.25 at <em>k</em> = 0 and <em>k</em> = 2, and 1.0 at <em>k</em> = 1? Refer to the two-dimensional rotation in the span of the marked and unmarked states.</li>
+                    <li>Why does a single run at 4096 shots not give exactly the ideal probability? What would you change to reduce the spread, and what cost does that have?</li>
+                    <li>How does the number of Grover iterations scale with <em>N</em>? Why is that a quadratic speedup over classical search, not an exponential one?</li>
+                    <li>What happens to the curve if the oracle phase is wrong (for example, a bit-flip instead of a phase-flip)? What would you observe?</li>
+                </ol>
+                <h3>Rubric (100 points, pass &ge; 70)</h3>
+                <div class="capstone-table-wrap">
+                    <table class="capstone-table">
+                        <thead><tr><th scope="col">Criterion</th><th scope="col">Weight</th><th scope="col">What earns full marks</th></tr></thead>
+                        <tbody>
+                            <tr><td>Grover circuit implementation</td><td>30</td><td>Correct 2-qubit oracle (phase-flip marked state) and diffusion (H/X/CZ/X/H), statevector sampling, and a working sweep of <em>k</em> = 0..3.</td></tr>
+                            <tr><td>Amplitude-amplification curve</td><td>25</td><td>Measured success probabilities at each <em>k</em>, ideal sin<sup>2</sup>((2k+1)&theta;) overlay, and a clear overshoot at <em>k</em> = 2.</td></tr>
+                            <tr><td>Shot-noise &amp; deviation analysis</td><td>25</td><td>Repeated runs summarized (mean/range), deviation from ideal explained by finite shots, and the 3-qubit extension attempted or correctly analyzed.</td></tr>
+                            <tr><td>Reproducibility</td><td>10</td><td>Code, versions/pins, shots, seeds where applicable, and run commands included so a reader can rerun it.</td></tr>
+                            <tr><td>Write-up</td><td>10</td><td>Accurate rotation intuition, quadratic-vs-exponential speedup, and a falsifiable prediction or sanity check.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3>Deliverables &amp; self-check (Tier 2)</h3>
+                <ul class="capstone-check">
+                    <li>I built a correct 2-qubit Grover circuit (oracle + diffusion) and ran <em>k</em> = 0..3 with Qiskit 2.x.</li>
+                    <li>My measured P(11) peaks at <em>k</em> = 1 and falls back near 0.25 at <em>k</em> = 2, matching the amplitude-amplification curve within shot noise.</li>
+                    <li>I repeated each shot setting and reported mean/range, and I explained deviations via finite shots.</li>
+                    <li>I computed the optimal iteration count from &theta; = arcsin(1/&radic;N) and explained why P(k) oscillates.</li>
+                    <li>I attempted or analyzed the 3-qubit extension (peak near <em>k</em> = 2) with versions, shots and run instructions in my report.</li>
+                </ul>
+            </section>
+
+            <section class="capstone-section" id="tier-3" aria-labelledby="tier-3-heading">
+                <h2 id="tier-3-heading">Tier 3 &mdash; Variational quantum classifier &amp; the barren plateau (Advanced &middot; 4&ndash;6 hours)</h2>
+                <p><strong>Goal:</strong> train a small variational quantum classifier (VQC) on a tiny classical dataset in PennyLane, then deliberately reproduce a barren plateau and fix it with a local cost function. Write up what you observed, including the optimisation landscape and the cost-function choice.</p>
+                <p><strong>Prerequisites:</strong> L13/L14 GenAI/QML, L15 Hands-on PennyLane, L30 AI &times; Quantum, and L31 Software Stack Lab (statevector memory / hybrid loops). Use Python with <code>pennylane 0.45.x</code> and NumPy.</p>
+                <div class="capstone-callout">
+                    <p><strong>Deliverable format:</strong> a short report with your VQC circuit diagram/ansatz, training curves (loss and accuracy), the barren-plateau gradient experiment (global vs local cost across widths), and 2&ndash;4 paragraphs explaining why the local cost helps and where it still fails.</p>
+                </div>
+                <h3>Part A &mdash; VQC on a tiny dataset</h3>
+                <p>Use the 4-point <strong>XOR</strong> dataset: inputs (0,0), (0,1), (1,0), (1,1) with labels 0, 1, 1, 0. Encode each input as rotations, apply a parameterised entangling ansatz, and read out a single-qubit expectation <code>&lang;Z<sub>0</sub>&rang;</code>. Convert to a probability <code>p = (1 &minus; &lang;Z<sub>0</sub>&rang;)/2</code>, train with mean-squared error against the labels, and report accuracy and final loss.</p>
+                <h3>Part B &mdash; Runnable PennyLane starter: train, then reproduce a barren plateau</h3>
+                <p>The snippet trains the XOR VQC, then compares two cost functions on random shallow circuits of increasing width <em>n</em>: a <strong>global projector</strong> cost <code>|0...0&rang;&lang;0...0|</code> versus a <strong>local</strong> cost (average of single-qubit <code>|0&rang;&lang;0|</code> projectors). The global cost&rsquo;s gradient shrinks as the circuit widens; the local cost&rsquo;s gradient stays sizeable &mdash; the practical fix. Verified by <code>scripts/verify-samples.py</code>.</p>
+<pre><code data-sample="capstone-vqc">import numpy as np
+import pennylane as qml
+from pennylane import numpy as pnp
+
+# 1. Tiny 4-point XOR dataset; train a 2-qubit VQC with a local readout.
+X = [[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]]
+Y = [0.0, 1.0, 1.0, 0.0]
+dev2 = qml.device("default.qubit", wires=2)
+
+@qml.qnode(dev2, interface="autograd")
+def vqc(x, weights):
+    qml.RY(np.pi * x[0], wires=0)
+    qml.RY(np.pi * x[1], wires=1)
+    qml.RY(weights[0], wires=0)
+    qml.RY(weights[1], wires=1)
+    qml.CNOT(wires=[0, 1])
+    qml.RY(weights[2], wires=0)
+    qml.RY(weights[3], wires=1)
+    qml.CNOT(wires=[1, 0])
+    return qml.expval(qml.PauliZ(0))
+
+def loss(weights):
+    total = 0.0
+    for x, y in zip(X, Y):
+        p = (1.0 - vqc(pnp.array(x), weights)) / 2.0
+        total = total + (p - y) ** 2
+    return total / len(X)
+
+rng = np.random.default_rng(42)
+weights = pnp.array(rng.uniform(-0.5, 0.5, size=4), requires_grad=True)
+opt = qml.optimize.AdamOptimizer(stepsize=0.2)
+for step in range(80):
+    weights, current = opt.step_and_cost(loss, weights)
+probs = [(1.0 - float(vqc(pnp.array(x), weights))) / 2.0 for x in X]
+pred = [1 if p >= 0.5 else 0 for p in probs]
+final_loss = float(loss(weights))
+accuracy = sum(a == b for a, b in zip(pred, Y)) / len(Y)
+print("XOR final loss:", round(final_loss, 5), "accuracy:", accuracy)
+print("XOR probabilities:", [round(p, 3) for p in probs])
+
+# 2. Barren plateau: compare a global projector cost with a local (sum of
+#    single-qubit) cost on random circuits of increasing width.
+def grad_norms(n, seed=0):
+    dev = qml.device("default.qubit", wires=n)
+    def make_qnode(local):
+        @qml.qnode(dev, interface="autograd")
+        def circuit(params):
+            for layer in range(2):
+                for i in range(n):
+                    qml.RY(params[layer, i], wires=i)
+                    qml.RZ(0.5 * params[layer, i], wires=i)
+                for i in range(n - 1):
+                    qml.CNOT(wires=[i, i + 1])
+            if local:
+                return qml.expval(qml.Hamiltonian([1.0 / n] * n, [qml.Projector([0], wires=i) for i in range(n)]))
+            return qml.expval(qml.Projector([0] * n, wires=list(range(n))))
+        return circuit
+    rg = np.random.default_rng(seed)
+    params = pnp.array(rg.uniform(0, 2 * np.pi, size=(2, n)), requires_grad=True)
+    return [float(np.linalg.norm(np.asarray(qml.grad(make_qnode(local))(params)))) for local in (False, True)]
+
+global_means, local_means = {}, {}
+for n in (4, 6, 8):
+    rows = [grad_norms(n, seed) for seed in range(3)]
+    global_means[n] = float(np.mean([r[0] for r in rows]))
+    local_means[n] = float(np.mean([r[1] for r in rows]))
+    print(f"n={n}: global grad mean={global_means[n]:.4f}, local grad mean={local_means[n]:.4f}")</code></pre>
+                <ul>
+                    <li>Run the snippet and record the XOR loss, accuracy and predicted probabilities. Run with at least three different random seeds and learning rates; report mean/range of final accuracy.</li>
+                    <li>For the barren-plateau probe, plot the global and local mean gradient norms against width <em>n</em> = 4, 6, 8. Explain why the global projector&rsquo;s gradient shrinks (concentration of measure / exponentially many Pauli terms) while the local cost stays trainable.</li>
+                    <li><strong>Deliberate plateau:</strong> try training the XOR VQC with a global cost (for example, a projector on all qubits or a parity observable) and random initialisations; record whether training stalls compared with the local <code>PauliZ(0)</code> readout.</li>
+                    <li><strong>Fix with a local cost:</strong> add a per-qubit/local loss term or local readouts, retrain, and compare convergence. Then vary width and depth in a small sweep to show the plateau worsening with <em>n</em>.</li>
+                    <li>Discuss limits: barren plateaus are architecture- and cost-dependent; local costs help but do not guarantee trainability, and measurement noise / finite shots matter on hardware.</li>
+                </ul>
+                <p><strong>Scope note:</strong> the probe is intentionally small (two layers, three seeds, widths 4&ndash;8). At narrow widths the global and local gradients are comparable, and local-gradient means need not be monotonic; the gap between global (shrinking) and local (staying sizeable) emerges as the circuit widens. Increase the number of seeds and layers to see the trend more sharply, and report the spread rather than a single seed.</p>
+                <h3>Part C &mdash; Analysis questions</h3>
+                <ol>
+                    <li>Why does a global cost function lead to an exponentially flat optimisation landscape in a wide random parameterised circuit, while a sum of local observables does not?</li>
+                    <li>What is the trade-off of switching from a global cost to a local cost? Does every local cost avoid barren plateaus?</li>
+                    <li>Why is the XOR dataset a good test for a variational classifier? Could a linear model solve it?</li>
+                    <li>What changes when the same VQC runs on finite-shot hardware instead of an exact statevector simulator, and how would you detect barren plateaus on real hardware?</li>
+                </ol>
+                <h3>Rubric (100 points, pass &ge; 70)</h3>
+                <div class="capstone-table-wrap">
+                    <table class="capstone-table">
+                        <thead><tr><th scope="col">Criterion</th><th scope="col">Weight</th><th scope="col">What earns full marks</th></tr></thead>
+                        <tbody>
+                            <tr><td>VQC implementation &amp; training</td><td>30</td><td>Correct data encoding, entangling ansatz, local readout, MSE loss and optimiser; reproducible accuracy on XOR with multiple seeds.</td></tr>
+                            <tr><td>Barren-plateau experiment</td><td>25</td><td>Global vs local cost gradient norms measured across widths; clear plot/table showing the global gradient shrinking while the local gradient stays trainable.</td></tr>
+                            <tr><td>Local-cost fix &amp; explanation</td><td>25</td><td>Deliberate plateau demonstrated and mitigated with a local cost; accurate explanation of concentration/observable support and its limits.</td></tr>
+                            <tr><td>Reproducibility</td><td>10</td><td>Code, PennyLane/NumPy versions, seeds, optimiser settings and run commands included.</td></tr>
+                            <tr><td>Write-up</td><td>10</td><td>Honest limits (architecture/cost dependence, shot noise, scaling) and a falsifiable check.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3>Deliverables &amp; self-check (Tier 3)</h3>
+                <ul class="capstone-check">
+                    <li>My VQC trains on the 4-point XOR dataset with a local readout and I report accuracy/loss across at least three seeds or learning rates.</li>
+                    <li>I deliberately reproduced a barren plateau with a global projector cost and recorded the gradient norm shrinking as circuit width grows.</li>
+                    <li>I fixed it with a local cost function, showed improved convergence, and explained why it helps (and where it still fails).</li>
+                    <li>I included code, PennyLane/NumPy versions, seeds, optimiser settings, and run instructions so someone else can reproduce my numbers.</li>
+                    <li>I answered the analysis questions with accurate reasoning and one falsifiable prediction or sanity check.</li>
                 </ul>
             </section>
 

@@ -181,6 +181,100 @@ SAMPLES = {
         result = task.result()
         print("Results:", result.measurement_counts)
     ''',
+    "capstone-grover": '''
+        from qiskit import QuantumCircuit
+        from qiskit.primitives import StatevectorSampler
+
+        def grover_circuit(iterations):
+            """2-qubit Grover marking |11>. Each loop is oracle + diffusion."""
+            qc = QuantumCircuit(2, 2)
+            qc.h([0, 1])
+            for _ in range(iterations):
+                qc.cz(0, 1)              # oracle: phase-flip |11>
+                qc.h([0, 1])             # diffusion: reflection about the uniform superposition
+                qc.x([0, 1])
+                qc.cz(0, 1)
+                qc.x([0, 1])
+                qc.h([0, 1])
+            qc.measure([0, 1], [0, 1])
+            return qc
+
+        sampler = StatevectorSampler()
+        probs = {}
+        for k in range(4):
+            counts = sampler.run([grover_circuit(k)], shots=4096).result()[0].data.c.get_counts()
+            probs[k] = counts.get("11", 0) / 4096
+            print(f"k={k}: P(11) = {probs[k]:.3f}")
+    ''',
+    "capstone-vqc": '''
+        import numpy as np
+        import pennylane as qml
+        from pennylane import numpy as pnp
+
+        # 1. Tiny 4-point XOR dataset; train a 2-qubit VQC with a local readout.
+        X = [[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]]
+        Y = [0.0, 1.0, 1.0, 0.0]
+        dev2 = qml.device("default.qubit", wires=2)
+
+        @qml.qnode(dev2, interface="autograd")
+        def vqc(x, weights):
+            qml.RY(np.pi * x[0], wires=0)
+            qml.RY(np.pi * x[1], wires=1)
+            qml.RY(weights[0], wires=0)
+            qml.RY(weights[1], wires=1)
+            qml.CNOT(wires=[0, 1])
+            qml.RY(weights[2], wires=0)
+            qml.RY(weights[3], wires=1)
+            qml.CNOT(wires=[1, 0])
+            return qml.expval(qml.PauliZ(0))
+
+        def loss(weights):
+            total = 0.0
+            for x, y in zip(X, Y):
+                p = (1.0 - vqc(pnp.array(x), weights)) / 2.0
+                total = total + (p - y) ** 2
+            return total / len(X)
+
+        rng = np.random.default_rng(42)
+        weights = pnp.array(rng.uniform(-0.5, 0.5, size=4), requires_grad=True)
+        opt = qml.optimize.AdamOptimizer(stepsize=0.2)
+        for step in range(80):
+            weights, current = opt.step_and_cost(loss, weights)
+        probs = [(1.0 - float(vqc(pnp.array(x), weights))) / 2.0 for x in X]
+        pred = [1 if p >= 0.5 else 0 for p in probs]
+        final_loss = float(loss(weights))
+        accuracy = sum(a == b for a, b in zip(pred, Y)) / len(Y)
+        print("XOR final loss:", round(final_loss, 5), "accuracy:", accuracy)
+        print("XOR probabilities:", [round(p, 3) for p in probs])
+
+        # 2. Barren plateau: compare a global projector cost with a local (sum of
+        #    single-qubit) cost on random circuits of increasing width.
+        def grad_norms(n, seed=0):
+            dev = qml.device("default.qubit", wires=n)
+            def make_qnode(local):
+                @qml.qnode(dev, interface="autograd")
+                def circuit(params):
+                    for layer in range(2):
+                        for i in range(n):
+                            qml.RY(params[layer, i], wires=i)
+                            qml.RZ(0.5 * params[layer, i], wires=i)
+                        for i in range(n - 1):
+                            qml.CNOT(wires=[i, i + 1])
+                    if local:
+                        return qml.expval(qml.Hamiltonian([1.0 / n] * n, [qml.Projector([0], wires=i) for i in range(n)]))
+                    return qml.expval(qml.Projector([0] * n, wires=list(range(n))))
+                return circuit
+            rg = np.random.default_rng(seed)
+            params = pnp.array(rg.uniform(0, 2 * np.pi, size=(2, n)), requires_grad=True)
+            return [float(np.linalg.norm(np.asarray(qml.grad(make_qnode(local))(params)))) for local in (False, True)]
+
+        global_means, local_means = {}, {}
+        for n in (4, 6, 8):
+            rows = [grad_norms(n, seed) for seed in range(3)]
+            global_means[n] = float(np.mean([r[0] for r in rows]))
+            local_means[n] = float(np.mean([r[1] for r in rows]))
+            print(f"n={n}: global grad mean={global_means[n]:.4f}, local grad mean={local_means[n]:.4f}")
+    ''',
 }
 
 
@@ -327,6 +421,24 @@ def main() -> int:
         assert sum(noisy.values()) == 1024, noisy
         assert any(k in noisy for k in ("01", "10")), f"noisy run should show 01/10 leakage, got {noisy}"
 
+
+    def capstone_grover():
+        ns = run_sample("capstone-grover")
+        probs = ns["probs"]
+        assert set(probs) == {0, 1, 2, 3}, ns
+        assert 0.15 <= probs[0] <= 0.35, probs
+        assert probs[1] > 0.95, probs
+        assert 0.15 <= probs[2] <= 0.35, probs
+
+    def capstone_vqc():
+        ns = run_sample("capstone-vqc")
+        assert ns["accuracy"] >= 0.75, ns
+        assert ns["final_loss"] < 0.05, ns
+        global_means = ns["global_means"]
+        local_means = ns["local_means"]
+        assert global_means[8] < global_means[4], (global_means, local_means)
+        assert global_means[8] < 0.5 * local_means[8], (global_means, local_means)
+
     def braket_bell():
         ns = run_sample("braket-bell")
         counts = ns["result"].measurement_counts
@@ -341,6 +453,8 @@ def main() -> int:
     check("pennylane-circuit", pennylane_circuit)
     check("pennylane-exercise", pennylane_exercise)
     check("capstone-noise", capstone_noise)
+    check("capstone-grover", capstone_grover)
+    check("capstone-vqc", capstone_vqc)
     check("braket-bell", braket_bell)
     for name, code in CLOUD_SNIPPETS.items():
         try:
@@ -353,7 +467,7 @@ def main() -> int:
     if failures:
         print(f"\n{len(failures)} sample(s) FAILED")
         return 1
-    print(f"\nverify-samples: all 8 executable samples + {len(CLOUD_SNIPPETS)} cloud syntax checks passed")
+    print(f"\nverify-samples: all 10 executable samples + {len(CLOUD_SNIPPETS)} cloud syntax checks passed")
     return 0
 
 

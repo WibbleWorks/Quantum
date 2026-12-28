@@ -3,9 +3,9 @@
 > **⚠️ CAVEAT — read this first.** This document was the original delivery brief
 > and reflects the *aspirational* scope of the project, not the shipped reality.
 > It is retained as historical context.
-> **Current state (Dec 2026 remediation, Phases 0–5):**
-> - **Lessons**: **33** (numbers 1..33 contiguous; this doc claimed "15+")
-> - **Quiz questions**: **333** (every lesson has ≥10; this doc claimed "100+")
+> **Current state (Dec 2026 remediation, Phases 0–8):**
+> - **Lessons**: **34** (numbers 1..34 contiguous; this doc claimed "15+")
+> - **Quiz questions**: **345** (every lesson has ≥10; this doc claimed "100+")
 > - **Question types**: `multiple-choice`, `multi-select`, `ordering`, `code-reading`, `circuit-construction`
 > - **Interactivity**: real statevector Bloch/double-slit/circuit simulations, keyboard-accessible quizzes, spaced repetition, placement diagnostic, certificates, mobile tabs
 > - **3D Bloch sphere / drag-and-drop gates / "60 FPS"**: NOT implemented (the Bloch sphere is a 2D interactive playground; circuit gates use wire-click targeting).
@@ -29,7 +29,7 @@ I have successfully created a **fully functional, interactive quantum computing 
 
 | Feature | Status | Details |
 |---------|--------|---------|
-| 🎓 **101 to PhD Curriculum** | ✅ **COMPLETE** | 5 levels, 33 lessons, 333 questions (see README) |
+| 🎓 **101 to PhD Curriculum** | ✅ **COMPLETE** | 5 levels, 34 lessons, 345 questions (see README) |
 | ✨ **Interactive Animations** | ✅ **COMPLETE** | Bloch Sphere, Double-Slit, Quantum Circuits |
 | 📝 **Interactive Quizzes** | ✅ **COMPLETE** | Multiple choice, timed, with explanations |
 | 🎯 **Knowledge Testing** | ✅ **COMPLETE** | End of each section, passing scores |

@@ -1,6 +1,6 @@
 # Curriculum Quality Remediation Plan (historical snapshot)
 
-> **📦 Historical snapshot (2026-09-19).** The scope and counts below describe the pre-remediation course (26 lessons, ~147→260 questions). Current state after the Dec 2026 remediation (Phases 0–5): **33 lessons / 333 questions** — see [`quantum-course/README.md`](../quantum-course/README.md) and [`docs/REVIEW_2026-12.md`](REVIEW_2026-12.md). Kept for the decision log.
+> **📦 Historical snapshot (2026-09-19).** The scope and counts below describe the pre-remediation course (26 lessons, ~147→260 questions). Current state after the Dec 2026 remediation (Phases 0–8): **34 lessons / 345 questions** — see [`quantum-course/README.md`](../quantum-course/README.md) and [`docs/REVIEW_2026-12.md`](REVIEW_2026-12.md). Kept for the decision log.
 
 **Date:** 2026-09-19
 **Trigger:** Blunt audit — 5 failures vs `docs/AUTHORING_GUIDE.md`

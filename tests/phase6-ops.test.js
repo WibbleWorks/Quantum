@@ -8,17 +8,19 @@ const { spawnSync } = require('node:child_process');
 const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 
-test('docs hygiene: top-level legacy summaries carry historical banners + current 33/333 counts', () => {
+test('docs hygiene: top-level legacy summaries carry historical banners + current 34/345 counts', () => {
     for (const f of ['QUANTUM_COURSE_SUMMARY.md', 'FINAL_DELIVERY.md', 'FINAL_IMPLEMENTATION_GUIDE.md']) {
         const s = read(f);
-        assert.ok(/historical/i.test(s.slice(0, 1200)), f + ' should be labelled historical in its header');
-        assert.ok(s.includes('33 lessons'), f + ' should state current lesson count');
-        assert.ok(s.includes('333'), f + ' should state current quiz-question count');
+        const banner = s.slice(0, 1600);
+        assert.ok(/historical/i.test(banner), f + ' should be labelled historical in its header');
+        assert.ok(/34 lessons|\*\*Lessons\*\*:\s*\*\*34\*\*/.test(banner), f + ' banner should state current lesson count');
+        assert.ok(/345/.test(banner), f + ' banner should state current quiz-question count');
+        assert.ok(!/\*\*33\*\*|333|33 lessons/.test(banner), f + ' banner still has stale 33/333 counts');
         assert.ok(s.includes('quantum-course/README.md'), f + ' should point to the current README');
         assert.ok(s.includes('docs/FRESHNESS.md'), f + ' should point to freshness rules');
     }
     assert.ok(read('docs/CURRICULUM_QUALITY_REMEDIATION_PLAN.md').slice(0, 600).includes('Historical snapshot'));
-    assert.ok(read('docs/SUPABASE_SETUP.md').includes('33 lessons'));
+    assert.ok(read('docs/SUPABASE_SETUP.md').includes('34 lessons'));
     for (const f of ['docs/CONTENT_IMPROVEMENT_ROADMAP.md', 'docs/CRITICAL_REVIEW.md', 'quantum-course/IMPLEMENTATION_SUMMARY.md']) {
         assert.ok(/Historical document/i.test(read(f).slice(0, 800)), f + ' should carry a historical banner');
     }
@@ -51,7 +53,7 @@ test('CI: requirements-verify.txt pins frameworks and workflow runs verify-sampl
     if (fs.existsSync(venv)) {
         const r = spawnSync(venv, [path.join(ROOT, 'scripts', 'verify-samples.py')], { encoding: 'utf8' });
         assert.strictEqual(r.status, 0, 'verify-samples.py failed in pinned venv: ' + r.stdout + r.stderr);
-        assert.ok(/8 executable samples \+ 4 cloud syntax checks passed/.test(r.stdout), r.stdout);
+        assert.ok(/10 executable samples \+ 4 cloud syntax checks passed/.test(r.stdout), r.stdout);
     }
 });
 

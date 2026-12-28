@@ -93,7 +93,7 @@ The repo ships an auth-gated **Instructor Cohort Dashboard** at `quantum-course/
 
 - Uses the same sign-in controls (`quantumAuth.renderAuthBar`) as the course and the same `supabase-config.js` / CDN setup.
 - Shows a clear message when cloud sync is not configured, when signed out, or when the signed-in account lacks the `course_admin` claim.
-- For admins: cohort summary cards + pseudonymous leaderboard from `progress_admin_view` (max 500 rows), a per-lesson **pass-rate lookup** that calls the `cohort_pass_rate(target_lesson)` RPC, a **Capstone Tier 1 grading reference** (rubric weights + link to `capstone.html`), and an offline **certificate code check** (recomputes the deterministic `QC-…` checksum).
+- For admins: cohort summary cards + pseudonymous leaderboard from `progress_admin_view` (max 500 rows), a per-lesson **pass-rate lookup** that calls the `cohort_pass_rate(target_lesson)` RPC, a **Capstone Tiers 1–3 grading reference** (rubric weights + link to `capstone.html`), and an offline **certificate code check** (recomputes the deterministic `QC-…` checksum).
 - Security boundary: the page is UX-gated on `quantumAuth.isAdmin()`, but the real enforcement is server-side — `progress_admin_view` filters rows in its `WHERE` clause and `cohort_pass_rate` returns zero rows for non-admins (both read the JWT `app_metadata.role.course_admin` claim).
 - Assignments and capstone-submission tables are **not** in the current schema; the dashboard explains this and does not fake those panels (add a migration first).
 
@@ -134,7 +134,7 @@ Supabase's free tier covers:
 - 50,000 monthly active users on auth
 - 2 GB storage
 
-A course the size of this one (33 lessons, ~10 quiz attempts per learner × 1000 users = 10K attempts) stays well within free tier; the SQL is designed to keep every table indexable and small.
+A course the size of this one (34 lessons, ~10 quiz attempts per learner × 1000 users = 10K attempts) stays well within free tier; the SQL is designed to keep every table indexable and small.
 
 ## 9. Troubleshooting
 

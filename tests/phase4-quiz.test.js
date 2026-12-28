@@ -445,7 +445,7 @@ test('content: total quiz question count is tracked as lessons are added', () =>
         });
         return n;
     })()`);
-    assert.strictEqual(total, 333);
+    assert.strictEqual(total, 345);
 });
 
 

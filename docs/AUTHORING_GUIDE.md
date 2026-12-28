@@ -1,7 +1,7 @@
 # Authoring Guide — Adding & Editing Lessons
 
 **Date:** 2026-07-26
-**Scope:** The bars a new lesson must clear before it ships. Read this before editing `course-data.js`, `course-registry.js`, `core-curriculum.js`, `phase3-curriculum.js`, `quantum-modules.js`, `phase5-modules.js`, `genai-extensions.js`, or `practical-examples.js`.
+**Scope:** The bars a new lesson must clear before it ships. Read this before editing `course-data.js`, `course-registry.js`, `core-curriculum.js`, `phase3-curriculum.js`, `quantum-modules.js`, `phase5-modules.js`, `phase8-modules.js`, `genai-extensions.js`, or `practical-examples.js`.
 
 This guide exists because the original course shipped with thin stubs (1-2 question quizzes, joke distractors, fabricated acronyms, duplicate lesson numbers) that the `validateCurriculum()` guard now catches mechanically — but the guard only enforces the *floor*. The bars below are the *quality* standard that keeps the curriculum honest.
 
@@ -17,13 +17,14 @@ This guide exists because the original course shipped with thin stubs (1-2 quest
 | `phase3-curriculum.js` | L11, L12, L21-L26 | Tier 1 overflow + Tier 2 PhD core (Phase 3), registered via `CourseRegistry`. |
 | `quantum-modules.js` | L27-L29 | Phase 3 (2026-12) new modules: Fault Tolerance & Magic States, PQC & Migration Playbook, Reading Quantum Claims Critically. Also defines the M1 magic-state budget calculator (`window.computeMagicBudget`, `window.runMagicBudget`). |
 | `phase5-modules.js` | L30-L33 | Phase 5 modules: AI × Quantum, Software Stack Lab (with statevector memory calculator), Quantum Networking, Careers in Quantum (with role matcher). |
+| `phase8-modules.js` | L34 | Phase 8 module: M9 Quantum Sensing Primer (clocks, atom interferometry, magnetometry, quantum limits, networked sensing). |
 | `genai-extensions.js` | L13, L14, L18, L19 | GenAI + Impact modules (registered via `CourseRegistry`) |
 | `practical-examples.js` | L9, L10, L15, L16, L17, L20 | Hands-on framework lessons (registered via `CourseRegistry`) |
 
 **Load order** (must match `index.html`):
 ```
 course-data.js -> course-registry.js -> core-curriculum.js -> phase3-curriculum.js
-              -> quantum-modules.js -> phase5-modules.js -> genai-extensions.js
+              -> quantum-modules.js -> phase5-modules.js -> phase8-modules.js -> genai-extensions.js
               -> practical-examples.js -> main.js
 ```
 `main.js` calls `window.validateCurriculum(COURSE_DATA)` at the end of `init()` once everyone has registered, so any violation is logged to the console on every page load.
@@ -135,7 +136,7 @@ Every hands-on / framework lesson (the ones in `practical-examples.js`) MUST inc
 ### 5.1 Question count
 - **Minimum: 4 questions per quiz** (validator warns if fewer).
 - **Target: 6 for conceptual lessons, 5-6 for practical/framework lessons.**
-- **Pool for re-take variety: 10+ questions.** The Phase 4 renderer samples `subsetSize=6` per attempt from the pool, so 10+ questions means re-takes test different facets. With <10 the renderer uses everything (no subsetting). All 33 current lessons ship with 10+ questions (333 total), so every quiz gets re-take variety.
+- **Pool for re-take variety: 10+ questions.** The Phase 4 renderer samples `subsetSize=6` per attempt from the pool, so 10+ questions means re-takes test different facets. With <10 the renderer uses everything (no subsetting). All 34 current lessons ship with 10+ questions (345 total), so every quiz gets re-take variety.
 - **Phase 4 scoring:** ordering questions earn partial credit (fraction of positions correct), multi-select remains exact-set, MC/code-reading are all-or-nothing, and circuit-construction is graded by final-state fidelity (≥ 0.999). MC / code-reading / multi-select options are shuffled per attempt; ordering options keep authored display order.
 
 ### 5.2 Passing score by level
@@ -171,7 +172,7 @@ Mix types within a quiz where it adds value (e.g. an ordering question for "arra
 
 ## 5.6 Freshness metadata and the refresh ritual
 
-Time-sensitive lessons (framework/cloud/crypto/AI×quantum/roadmap content) must carry `lastReviewed: "YYYY-MM"` and `sources: [...]`; the lesson header shows a visible "Last reviewed" badge. Follow the quarterly refresh ritual in [`docs/FRESHNESS.md`](FRESHNESS.md) and keep `quantum-course/README.md`'s generated course overview in sync with `npm run gen:readme`.
+Time-sensitive lessons (framework/cloud/crypto/AI×quantum/roadmap content) must carry `lastReviewed: "YYYY-MM"` and `sources: [...]`; the lesson header shows a visible "Last reviewed" badge. Follow the quarterly refresh ritual in [`docs/FRESHNESS.md`](FRESHNESS.md), run `npm run check:freshness` (also in CI), and keep `quantum-course/README.md`'s generated course overview in sync with `npm run gen:readme`.
 
 ## 6. Adding a new lesson — checklist
 
@@ -195,7 +196,7 @@ Before commit, verify:
 - [ ] `window.validateCurriculum(COURSE_DATA)` in the browser console reports **0 errors**
 - [ ] Render the lesson in the browser, take the quiz, confirm 100% on correct answers and that weak concepts are surfaced on wrong answers
 - [ ] If you added a new file, add it to `index.html` (and `scripts/validate-curriculum.js` / `tests/helpers/load-course.js`) in the right place in the load order (see §1), and register the lesson via `CourseRegistry.registerLesson`, not by mutating `COURSE_DATA`
-- [ ] Run `npm test`, `npm run validate`, and `npm run gen:readme` (keeps the README course overview in sync)
+- [ ] Run `npm test`, `npm run validate`, `npm run check:freshness`, and `npm run gen:readme` (keeps the README course overview in sync)
 
 ---
 
