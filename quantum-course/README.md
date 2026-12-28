@@ -27,9 +27,11 @@ quantum-course/
 ├── study-tools.js          # Phase 4 pure helpers: spaced repetition, placement, tracks, certificates, partial credit, shuffling, circuit grading
 ├── capstone.html           # Capstone Project Track — Tier 1 assessment (not a numbered lesson)
 ├── certificate.html        # Certificates page: earned level/course certificates + verification links (printable)
+├── admin.html              # Instructor cohort dashboard (auth-gated; progress_admin_view / cohort_pass_rate / certificate check)
 ├── genai-extensions.js     # L13, L14, L18, L19 GenAI + Impact (via CourseRegistry)
 ├── practical-examples.js   # L9, L10, L15-L17, L20 hands-on + QuantumLab (via CourseRegistry)
 ├── progress-merge.js       # Pure merge logic for cloud+local progress (unit-tested)
+├── attempt-queue.js        # Pure offline quiz-attempt queue + per-lesson attempt numbering
 ├── quantum-sim.js          # Pure quantum simulation core (statevector/gates/Bloch/noise), no DOM
 ├── quantum-animations.js   # Interactive quantum visualizations
 ├── quiz-system.js          # Adaptive quiz + multi-select/ordering/re-quiz renderer

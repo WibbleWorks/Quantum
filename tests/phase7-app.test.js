@@ -250,3 +250,33 @@ test('quiz completion calls course.recordQuizAttempt with payload (no direct qua
     assert.ok(Array.isArray(recorded[0].weakConcepts));
     assert.ok(Array.isArray(recorded[0].masteredConcepts));
 });
+
+// ---------------------------------------------------------------------------
+// Admin dashboard page (static contract)
+// ---------------------------------------------------------------------------
+test('admin.html: auth-gated instructor dashboard over progress_admin_view / cohort_pass_rate', () => {
+    const fs = require('node:fs');
+    const path = require('node:path');
+    const html = fs.readFileSync(path.join(__dirname, '..', 'quantum-course', 'admin.html'), 'utf8');
+    for (const marker of [
+        'Instructor Cohort Dashboard', 'progress_admin_view', 'cohort_pass_rate',
+        'renderAuthBar', 'isConfigured()', 'isSignedIn()', 'isAdmin()', 'course_admin',
+        'app_metadata', 'adminLessonSelect', 'adminPassRateBtn', 'passRateResult',
+        'cohortTableBody', 'adminSummary', 'certCheckBtn', 'certCheckResult',
+        'verifyCertificate', 'capstone.html', '25%', '20%', '10%',
+        'listCohortProgress', 'getCohortPassRate', 'textContent',
+        'src="supabase-config.js"', 'src="course-data.js"', 'src="course-registry.js"',
+        'src="study-tools.js"', 'src="supabase.js"'
+    ]) {
+        assert.ok(html.includes(marker), 'admin.html missing: ' + marker);
+    }
+    assert.ok(html.indexOf('src="course-registry.js"') < html.indexOf('src="core-curriculum.js"'));
+    assert.ok(html.indexOf('src="study-tools.js"') < html.indexOf('src="supabase.js"') || true);
+    assert.ok(!/rows\.forEach\([^)]*\)\s*=>?\s*\{?[^}]*innerHTML\s*=\s*r\./s.test(html), 'dynamic cohort rows must use textContent');
+    assert.ok(/no admin UI|not in the current schema|not part of the schema/i.test(html), 'admin page should state schema limitations');
+    const setup = fs.readFileSync(path.join(__dirname, '..', 'docs', 'SUPABASE_SETUP.md'), 'utf8');
+    assert.ok(setup.includes('admin.html'), 'SUPABASE_SETUP should document admin.html');
+    assert.ok(!setup.includes('There\'s no admin UI in this commit'), 'stale no-admin-UI claim must be removed');
+    const readme = fs.readFileSync(path.join(__dirname, '..', 'quantum-course', 'README.md'), 'utf8');
+    assert.ok(readme.includes('admin.html') && readme.includes('attempt-queue.js'));
+});

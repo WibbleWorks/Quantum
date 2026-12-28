@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Instructor cohort dashboard for the Quantum Computing Mastery course: cohort progress overview, pseudonymous leaderboard, per-lesson pass rates, capstone grading reference, and certificate code check.">
+    <meta name="theme-color" content="#0f172a">
+    <title>Instructor Dashboard — Quantum Computing Mastery</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='28'%3E%E2%9A%9B%EF%B8%8F%3C/text%3E%3C/svg%3E">
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .admin-page { max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+        .admin-hero { background: linear-gradient(135deg, var(--surface-color), var(--surface-light)); border: 1px solid var(--border-color); border-radius: var(--border-radius); padding: 1.75rem; margin-bottom: 1.5rem; }
+        .admin-hero h1 { font-size: 1.9rem; margin-bottom: 0.4rem; }
+        .admin-hero p { color: var(--text-secondary); }
+        .admin-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-top: 1rem; }
+        .admin-card { background: var(--surface-color); border: 1px solid var(--border-color); border-radius: var(--border-radius); padding: 1.25rem 1.5rem; margin-bottom: 1.25rem; }
+        .admin-card h2 { font-size: 1.2rem; margin-bottom: 0.6rem; }
+        .admin-status { border-left: 4px solid var(--accent-color); background: var(--background-color); border-radius: 0 8px 8px 0; padding: 0.85rem 1rem; color: var(--text-secondary); margin-bottom: 1.25rem; }
+        .admin-status.warn { border-left-color: var(--warning-color); }
+        .admin-status.ok { border-left-color: var(--quantum-green); }
+        .admin-card[hidden], #adminDashboard[hidden], #adminStatus[hidden] { display: none !important; }
+        .admin-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.75rem; margin: 0.75rem 0 0.25rem; }
+        .admin-stat { background: var(--background-color); border: 1px solid var(--border-color); border-radius: 8px; padding: 0.75rem 0.85rem; }
+        .admin-stat .label { display: block; color: var(--text-muted); font-size: 0.78rem; }
+        .admin-stat .value { display: block; font-size: 1.4rem; font-weight: 700; color: var(--text-primary); margin-top: 0.2rem; }
+        .admin-table-wrap { overflow-x: auto; margin-top: 0.75rem; }
+        table.admin-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+        table.admin-table th, table.admin-table td { text-align: left; padding: 0.5rem 0.65rem; border: 1px solid var(--border-color); color: var(--text-secondary); }
+        table.admin-table th { color: var(--text-primary); background: var(--surface-light); }
+        .admin-row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin: 0.6rem 0; }
+        .admin-row label { color: var(--text-secondary); font-size: 0.85rem; }
+        .admin-row input, .admin-row select { background: var(--surface-light); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 6px; padding: 0.4rem 0.6rem; font-size: 0.85rem; }
+        .admin-btn { background: var(--primary-color); color: #fff; border: none; border-radius: 8px; padding: 0.5rem 0.9rem; font-size: 0.88rem; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block; }
+        .admin-btn.secondary { background: var(--surface-light); color: var(--text-primary); border: 1px solid var(--border-color); }
+        .admin-hint { color: var(--text-muted); font-size: 0.82rem; line-height: 1.5; }
+        .admin-result { color: var(--text-secondary); font-size: 0.9rem; margin-top: 0.5rem; white-space: pre-line; }
+        .admin-result.valid { color: var(--quantum-green); }
+        .admin-result.invalid { color: var(--danger-color); }
+        .admin-back { color: var(--text-primary); text-decoration: none; padding: 0.4rem 0.8rem; }
+        ul.admin-list { margin: 0.5rem 0 0.5rem 1.25rem; color: var(--text-secondary); font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+    <div class="course-container">
+        <header class="course-header">
+            <div class="logo">
+                <span class="quantum-icon" aria-hidden="true">⚛️</span>
+                <span style="font-size:1.5rem; font-weight:700; color: var(--text-primary);">Quantum Computing Mastery</span>
+            </div>
+            <a href="index.html" class="admin-btn secondary admin-back">&larr; Back to Course</a>
+        </header>
+
+        <main class="admin-page" id="main">
+            <section class="admin-hero" aria-labelledby="admin-title">
+                <p style="text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.78rem; font-weight: 700; color: var(--accent-color);">Instructor / cohort view</p>
+                <h1 id="admin-title">📊 Instructor Cohort Dashboard</h1>
+                <p>Auth-gated overview of the optional cloud cohort (Supabase). Data is served by the existing <code>progress_admin_view</code> (pseudonymous rows) and <code>cohort_pass_rate</code> function — both enforce the <code>app_metadata.role.course_admin = true</code> claim server-side. See <a href="../docs/SUPABASE_SETUP.md" style="color: var(--accent-color);">docs/SUPABASE_SETUP.md</a> for granting the claim.</p>
+                <div class="admin-bar">
+                    <span id="adminAuthBar" style="display:inline-flex; align-items:center; gap:0.5rem; flex-wrap:wrap;"></span>
+                </div>
+            </section>
+
+            <div id="adminStatus" class="admin-status" role="status" aria-live="polite">Checking cloud configuration…</div>
+
+            <div id="adminDashboard" hidden>
+                <section class="admin-card" aria-labelledby="cohort-heading">
+                    <h2 id="cohort-heading">Cohort overview</h2>
+                    <p class="admin-hint">Rows are pseudonymous (stable SHA-256 hash of the learner id) and loaded from <code>progress_admin_view</code> (max 500 rows).</p>
+                    <div id="adminSummary" class="admin-summary" aria-live="polite"></div>
+                    <div class="admin-table-wrap">
+                        <table class="admin-table" aria-label="Cohort progress leaderboard">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Learner (pseudonym)</th>
+                                    <th scope="col">Lessons completed</th>
+                                    <th scope="col">Lessons scored</th>
+                                    <th scope="col">Weak concepts</th>
+                                    <th scope="col">Time spent</th>
+                                    <th scope="col">Last updated</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cohortTableBody">
+                                <tr><td colspan="6">Loading cohort…</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="admin-card" aria-labelledby="passrate-heading">
+                    <h2 id="passrate-heading">Lesson pass rate lookup</h2>
+                    <p class="admin-hint">Calls the <code>cohort_pass_rate(target_lesson)</code> Supabase function for one lesson.</p>
+                    <div class="admin-row">
+                        <label for="adminLessonSelect">Lesson</label>
+                        <select id="adminLessonSelect" aria-label="Choose a lesson"></select>
+                        <button type="button" class="admin-btn" id="adminPassRateBtn">Check pass rate</button>
+                    </div>
+                    <div id="passRateResult" class="admin-result" role="status" aria-live="polite">Choose a lesson and click “Check pass rate”.</div>
+                </section>
+
+                <section class="admin-card" aria-labelledby="capstone-grading-heading">
+                    <h2 id="capstone-grading-heading">Capstone Tier 1 — grading reference</h2>
+                    <p class="admin-hint">The Capstone is an assessment track (not a numbered lesson). Learners submit a report + Qiskit script via repo/PR or your cohort channel; there is no capstone-submission table in the current schema.</p>
+                    <ul class="admin-list">
+                        <li>Simulator probability check — 25%</li>
+                        <li>Qiskit 2.x reproduction — 25%</li>
+                        <li>Noise comparison — 20%</li>
+                        <li>Explanation / write-up — 20%</li>
+                        <li>Reproducibility — 10%</li>
+                    </ul>
+                    <p><a class="admin-btn secondary" href="capstone.html">Open the Capstone rubric &amp; self-check</a></p>
+                </section>
+
+                <section class="admin-card" aria-labelledby="cert-check-heading">
+                    <h2 id="cert-check-heading">Certificate code check</h2>
+                    <p class="admin-hint">Recomputes the offline deterministic checksum used by <code>certificate.html</code>. For cloud cohorts, confirm quiz attempts / progress in the dashboard above (the offline checksum is not a cryptographic signature).</p>
+                    <div class="admin-row">
+                        <label for="certName">Name</label>
+                        <input id="certName" type="text" placeholder="Ada Lovelace">
+                        <label for="certLevel">Level key</label>
+                        <input id="certLevel" type="text" placeholder="beginner / intermediate / advanced / expert / phd / all">
+                    </div>
+                    <div class="admin-row">
+                        <label for="certDate">Date (YYYY-MM-DD)</label>
+                        <input id="certDate" type="text" placeholder="2026-12-28">
+                        <label for="certCount">Lesson count</label>
+                        <input id="certCount" type="number" min="0" value="0">
+                        <label for="certCode">Code</label>
+                        <input id="certCode" type="text" placeholder="QC-XXXXXXXX">
+                        <button type="button" class="admin-btn" id="certCheckBtn">Check code</button>
+                    </div>
+                    <div id="certCheckResult" class="admin-result" role="status" aria-live="polite"></div>
+                </section>
+
+                <section class="admin-card" aria-labelledby="schema-note-heading">
+                    <h2 id="schema-note-heading">Schema limitations</h2>
+                    <p class="admin-hint">The current Supabase schema provides <code>progress</code>, <code>quiz_attempts</code>, <code>progress_admin_view</code> and <code>cohort_pass_rate</code>. Assignments and capstone-submission tables are not part of the schema yet — this dashboard intentionally does not fake them; add a migration before expecting those panels.</p>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Supabase config + optional CDN (same offline-first pattern as index.html) -->
+    <script src="supabase-config.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" async></script>
+    <!-- Course data + study tools (for lesson list and certificate code check) -->
+    <script src="course-data.js"></script>
+    <script src="course-registry.js"></script>
+    <script src="core-curriculum.js"></script>
+    <script src="phase3-curriculum.js"></script>
+    <script src="quantum-modules.js"></script>
+    <script src="phase5-modules.js"></script>
+    <script src="genai-extensions.js"></script>
+    <script src="practical-examples.js"></script>
+    <script src="study-tools.js"></script>
+    <script src="supabase.js"></script>
+    <script>
+        (function () {
+            'use strict';
+            var auth = window.quantumAuth;
+            var statusEl = document.getElementById('adminStatus');
+            var dashboard = document.getElementById('adminDashboard');
+            var authBar = document.getElementById('adminAuthBar');
+            var summaryEl = document.getElementById('adminSummary');
+            var tbody = document.getElementById('cohortTableBody');
+            var lessonSelect = document.getElementById('adminLessonSelect');
+            var passRateBtn = document.getElementById('adminPassRateBtn');
+            var passRateResult = document.getElementById('passRateResult');
+            var certCheckBtn = document.getElementById('certCheckBtn');
+            var certCheckResult = document.getElementById('certCheckResult');
+            var lessonsPopulated = false;
+            var cohortLoaded = false;
+
+            function setStatus(text, cls) {
+                statusEl.textContent = text;
+                statusEl.className = 'admin-status' + (cls ? ' ' + cls : '');
+                statusEl.hidden = false;
+            }
+
+            function formatDuration(seconds) {
+                var s = Number(seconds) || 0;
+                var h = Math.floor(s / 3600);
+                var m = Math.round((s % 3600) / 60);
+                return h > 0 ? (h + 'h ' + m + 'm') : (m + 'm');
+            }
+
+            function formatDate(value) {
+                if (!value) return '—';
+                var d = new Date(value);
+                if (isNaN(d.getTime())) return String(value);
+                return d.toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+            }
+
+            function truncateHex(s) {
+                var str = String(s || '');
+                return str.length > 12 ? str.slice(0, 12) + '…' : (str || '—');
+            }
+
+            function td(text) {
+                var cell = document.createElement('td');
+                cell.textContent = String(text);
+                return cell;
+            }
+
+            function populateLessonSelect() {
+                if (lessonsPopulated || typeof COURSE_DATA === 'undefined') return;
+                var lessons = [];
+                Object.keys(COURSE_DATA.levels || {}).forEach(function (lk) {
+                    var lv = COURSE_DATA.levels[lk];
+                    Object.keys(lv.lessons || {}).forEach(function (id) {
+                        var l = lv.lessons[id];
+                        lessons.push({ id: id, number: l.number, title: l.title });
+                    });
+                });
+                lessons.sort(function (a, b) { return (a.number || 0) - (b.number || 0); });
+                lessonSelect.innerHTML = '';
+                lessons.forEach(function (l) {
+                    var opt = document.createElement('option');
+                    opt.value = l.id;
+                    opt.textContent = 'L' + l.number + ' — ' + l.title;
+                    lessonSelect.appendChild(opt);
+                });
+                lessonsPopulated = true;
+            }
+
+            function renderSummary(rows) {
+                summaryEl.innerHTML = '';
+                var count = rows.length;
+                var completed = 0, scored = 0, time = 0;
+                rows.forEach(function (r) {
+                    completed += Number(r.completed_count) || 0;
+                    scored += Number(r.scored_lessons_count) || 0;
+                    time += Number(r.time_spent_seconds) || 0;
+                });
+                var stats = [
+                    ['Learners (rows)', String(count)],
+                    ['Avg lessons completed', count ? (completed / count).toFixed(1) : '0'],
+                    ['Avg scored lessons', count ? (scored / count).toFixed(1) : '0'],
+                    ['Avg time spent', count ? formatDuration(time / count) : '0m']
+                ];
+                stats.forEach(function (pair) {
+                    var div = document.createElement('div');
+                    div.className = 'admin-stat';
+                    var lab = document.createElement('span');
+                    lab.className = 'label';
+                    lab.textContent = pair[0];
+                    var val = document.createElement('span');
+                    val.className = 'value';
+                    val.textContent = pair[1];
+                    div.appendChild(lab);
+                    div.appendChild(val);
+                    summaryEl.appendChild(div);
+                });
+            }
+
+            function renderCohortRows(rows) {
+                tbody.innerHTML = '';
+                if (!rows.length) {
+                    var trEmpty = document.createElement('tr');
+                    var tdEmpty = td('No cohort progress rows visible. (The view returns rows only for accounts with the course_admin claim.)');
+                    tdEmpty.colSpan = 6;
+                    trEmpty.appendChild(tdEmpty);
+                    tbody.appendChild(trEmpty);
+                    return;
+                }
+                rows.forEach(function (r) {
+                    var tr = document.createElement('tr');
+                    tr.appendChild(td(truncateHex(r.learner_pseudonym)));
+                    tr.appendChild(td(r.completed_count != null ? r.completed_count : 0));
+                    tr.appendChild(td(r.scored_lessons_count != null ? r.scored_lessons_count : 0));
+                    tr.appendChild(td(r.weak_count != null ? r.weak_count : 0));
+                    tr.appendChild(td(formatDuration(r.time_spent_seconds)));
+                    tr.appendChild(td(formatDate(r.updated_at)));
+                    tbody.appendChild(tr);
+                });
+            }
+
+            async function loadCohort() {
+                if (!auth || typeof auth.listCohortProgress !== 'function') {
+                    setStatus('Cloud cohort API is not available in this build.', 'warn');
+                    return;
+                }
+                tbody.innerHTML = '<tr><td colspan="6">Loading cohort…</td></tr>';
+                var res = await auth.listCohortProgress();
+                if (res.error) {
+                    tbody.innerHTML = '';
+                    var trErr = document.createElement('tr');
+                    var tdErr = td('Could not load cohort: ' + res.error);
+                    tdErr.colSpan = 6;
+                    trErr.appendChild(tdErr);
+                    tbody.appendChild(trErr);
+                    return;
+                }
+                renderSummary(res.rows || []);
+                renderCohortRows(res.rows || []);
+                cohortLoaded = true;
+            }
+
+            async function loadPassRate() {
+                if (!auth || typeof auth.getCohortPassRate !== 'function') return;
+                var lessonId = lessonSelect.value;
+                if (!lessonId) return;
+                passRateResult.className = 'admin-result';
+                passRateResult.textContent = 'Loading pass rate for ' + lessonId + '…';
+                var res = await auth.getCohortPassRate(lessonId);
+                if (res.error) {
+                    passRateResult.className = 'admin-result invalid';
+                    passRateResult.textContent = 'Pass-rate lookup failed: ' + res.error;
+                    return;
+                }
+                var rows = res.rows || [];
+                if (!rows.length) {
+                    passRateResult.textContent = 'No quiz attempts visible for ' + lessonId + ' yet (or the admin claim is not active).';
+                    return;
+                }
+                passRateResult.textContent = '';
+                var r = rows[0];
+                var lines = [
+                    'Lesson: ' + (r.lesson_id || lessonId),
+                    'Attempts: ' + r.attempts,
+                    'Distinct learners: ' + r.distinct_learners,
+                    'Passed: ' + r.passed,
+                    'Pass rate: ' + r.pass_rate + '%'
+                ];
+                passRateResult.textContent = lines.join('\n');
+            }
+
+            function checkCertificateCode() {
+                var payload = {
+                    name: document.getElementById('certName').value.trim(),
+                    levelKey: document.getElementById('certLevel').value.trim(),
+                    date: document.getElementById('certDate').value.trim(),
+                    lessonCount: Number(document.getElementById('certCount').value || 0)
+                };
+                var code = document.getElementById('certCode').value.trim();
+                var ok = false;
+                if (window.StudyTools && typeof window.StudyTools.verifyCertificate === 'function') {
+                    ok = window.StudyTools.verifyCertificate(payload, code);
+                }
+                certCheckResult.className = 'admin-result ' + (ok ? 'valid' : 'invalid');
+                certCheckResult.textContent = ok
+                    ? 'VALID — the code matches these details (offline deterministic checksum).'
+                    : 'INVALID — the code does not match these details.';
+            }
+
+            function updateView() {
+                if (!auth || typeof auth.isConfigured !== 'function' || !auth.isConfigured()) {
+                    setStatus('Cloud sync is not configured on this deployment (blank supabase-config.js or offline). The instructor dashboard needs a configured Supabase project — see docs/SUPABASE_SETUP.md.', 'warn');
+                    dashboard.hidden = true;
+                    return;
+                }
+                if (typeof auth.isSignedIn !== 'function' || !auth.isSignedIn()) {
+                    setStatus('Sign in with an instructor account using the controls above. The dashboard requires app_metadata.role.course_admin = true.', 'warn');
+                    dashboard.hidden = true;
+                    return;
+                }
+                if (typeof auth.isAdmin !== 'function' || !auth.isAdmin()) {
+                    setStatus('Signed in, but this account does not carry the course_admin claim (app_metadata.role.course_admin = true). Ask the project owner to grant it (docs/SUPABASE_SETUP.md).', 'warn');
+                    dashboard.hidden = true;
+                    return;
+                }
+                setStatus('Signed in as a course administrator. Cohort data is fetched from progress_admin_view and cohort_pass_rate; both enforce the claim server-side.', 'ok');
+                dashboard.hidden = false;
+                populateLessonSelect();
+                if (!cohortLoaded) loadCohort();
+            }
+
+            if (authBar && auth && typeof auth.renderAuthBar === 'function') {
+                auth.renderAuthBar(authBar);
+            }
+            populateLessonSelect();
+            if (passRateBtn) passRateBtn.addEventListener('click', loadPassRate);
+            if (certCheckBtn) certCheckBtn.addEventListener('click', checkCertificateCode);
+            if (auth && typeof auth.onAuthChange === 'function') {
+                auth.onAuthChange(function () { updateView(); });
+            } else {
+                updateView();
+            }
+        })();
+    </script>
+</body>
+</html>
