@@ -1,7 +1,7 @@
 // course-registry.js — single registration path (schema loader) for course data.
 // Loaded immediately after course-data.js in index.html / certificate.html and
 // before every extension data file (core-curriculum, phase3-curriculum,
-// quantum-modules, phase5-modules, genai-extensions, practical-examples).
+// quantum-modules, phase5-modules, phase8-modules, genai-extensions, practical-examples).
 //
 // Extension files no longer mutate COURSE_DATA.levels.<level>.lessons directly:
 // they call CourseRegistry.registerLesson(levelKey, lesson) and

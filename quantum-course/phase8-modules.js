@@ -47,7 +47,7 @@
 
             <div class="lesson-section">
                 <h3>⏰ Atomic clocks: turning a frequency into a ruler for time and gravity</h3>
-                <p>An atomic clock locks an oscillator to an atomic transition between two long-lived states. In an <strong>optical lattice clock</strong> (Sr or Yb), thousands of neutral atoms are held in a "pancake" of laser standing waves so they barely move, then interrogated by a narrow optical transition around 429-518 THz. Today's best lattice clocks reach a fractional uncertainty of about <strong>1e-18</strong> — a second lost or gained only after roughly the age of the universe, and fine enough to see a height change of about a centimetre through gravitational redshift.</p>
+                <p>An atomic clock locks an oscillator to an atomic transition between two long-lived states. In an <strong>optical lattice clock</strong> (Sr or Yb), thousands of neutral atoms are held in a "pancake" of laser standing waves so they barely move, then interrogated by a narrow optical transition around 429-518 THz. Today's best lattice clocks reach a fractional uncertainty of about <strong>1e-18</strong> — a second lost or gained only after about 30 billion years (roughly twice the age of the universe), and fine enough to see a height change of about a centimetre through gravitational redshift.</p>
                 <p><strong>Ramsey interferometry</strong> is the workhorse sequence: prepare a superposition, let the "clock" state accumulate phase for a free-evolution time T, then apply a second pulse to convert that phase into a measurable population difference. Detuning Δf from resonance shows up as a fringe whose slope gives a frequency measurement.</p>
             </div>
 
@@ -62,7 +62,7 @@
                 <h3>🧲 Magnetometry: defects, loops and atoms</h3>
                 <ul>
                     <li><strong>NV centres in diamond:</strong> a nitrogen-vacancy defect behaves as an isolated electron spin in a solid. Its spin state shifts with a local magnetic field (Zeeman effect) and can be initialised and read out optically through spin-dependent fluorescence — <em>optically detected magnetic resonance</em>. A single NV centre senses microtesla-scale fields on a nanometre scale; ensembles reach much better sensitivity. NV magnetometers are used for nanoscale materials and even biological samples, and they can operate at room temperature.</li>
-                    <li><strong>SQUIDs:</strong> superconducting quantum interference devices measure magnetic flux in a loop with Josephson junctions. They are the most sensitive magnetometers — femtotesla per root-hertz or better — and underpin brain-imaging MEG, but need superconducting cryogenics.</li>
+                    <li><strong>SQUIDs:</strong> superconducting quantum interference devices measure magnetic flux in a loop with Josephson junctions. They are among the most sensitive magnetometers — femtotesla per root-hertz or better — and are a workhorse for brain-imaging MEG, but need superconducting cryogenics.</li>
                     <li><strong>Optically pumped magnetometers (OPMs):</strong> measure the spin precession of warm atomic vapour with light. They are less sensitive than SQUIDs in the best case but need no cryogenics, which is why wearable OPM-MEG has become practical.</li>
                 </ul>
             </div>
@@ -86,7 +86,7 @@
                 <p>Most quantum sensors use <em>N</em> independent atoms or photons. Their measurement uncertainty is limited by the <strong>standard quantum limit (shot noise)</strong>, which scales as 1/√N: more particles means less noise, but only slowly. Quantum mechanics offers two ways forward:</p>
                 <ul>
                     <li><strong>Squeezing:</strong> reduce uncertainty in the measured quadrature at the cost of increasing it in the conjugate one. LIGO uses squeezed vacuum light to beat the shot-noise limit at high frequencies (and frequency-dependent squeezing across its band). This needs no entanglement between distant systems and is deployed today.</li>
-                    <li><strong>Entanglement / Heisenberg limit:</strong> entangled states such as GHZ or spin-squeezed ensembles can theoretically scale as 1/N, but they are fragile, hard to prepare at scale, and lose their advantage under particle loss and decoherence. Entanglement-enhanced sensing is a real research frontier, not a feature of every commercial sensor.</li>
+                    <li><strong>Entanglement / Heisenberg limit:</strong> entangled states such as GHZ or NOON states can theoretically reach 1/N (Heisenberg) scaling, while spin-squeezed ensembles can reduce noise below the standard quantum limit without generally reaching 1/N; both are fragile, hard to prepare at scale, and lose their advantage under particle loss and decoherence. Entanglement-enhanced sensing is a real research frontier, not a feature of every commercial sensor.</li>
                 </ul>
                 <p>Entanglement also enables <strong>distributed sensing</strong>: shared entangled probes can combine measurements across sites or achieve clock synchronization beyond independent-node limits. Networked clock networks and relativistic geodesy are the near-term applications flagged by QED-C; quantum radar/illumination proposals remain largely theoretical because loss and noise erase the entanglement advantage in realistic conditions.</p>
             </div>
@@ -217,7 +217,7 @@
                         { text: "Both require entanglement between atoms to reach femtotesla sensitivity", isCorrect: false },
                         { text: "OPMs measure electric fields while SQUIDs measure gravity", isCorrect: false }
                     ],
-                    explanation: "SQUIDs are the most sensitive magnetometers but need superconducting temperatures; OPMs trade some peak sensitivity for wearable, cryogen-free operation in MEG and other bio-magnetic uses.",
+                    explanation: "SQUIDs are among the most sensitive magnetometers but need superconducting temperatures; OPMs trade some peak sensitivity for wearable, cryogen-free operation in MEG and other bio-magnetic uses.",
                     difficulty: 2,
                     concept: "Magnetometry"
                 },
@@ -283,12 +283,12 @@
                     type: "ordering",
                     question: "Order the steps of a light-pulse atom-interferometer Mach-Zehnder gravimeter measurement:",
                     options: [
-                        { text: "Prepare cold atoms in vacuum (e.g. launch or hold in a trap)", order: 0 },
-                        { text: "Apply a π/2 laser pulse to split the wavepacket into two momentum arms", order: 1 },
-                        { text: "Let the arms evolve freely for time T under gravity", order: 2 },
                         { text: "Apply a π pulse to reverse the arms", order: 3 },
-                        { text: "Evolve for time T again", order: 4 },
-                        { text: "Apply a final π/2 pulse to recombine the arms and read out the population vs phase to infer g", order: 5 }
+                        { text: "Prepare cold atoms in vacuum (e.g. launch or hold in a trap)", order: 0 },
+                        { text: "Apply a final π/2 pulse to recombine the arms and read out the population vs phase to infer g", order: 5 },
+                        { text: "Let the arms evolve freely for time T under gravity", order: 2 },
+                        { text: "Apply a π/2 laser pulse to split the wavepacket into two momentum arms", order: 1 },
+                        { text: "Evolve for time T again", order: 4 }
                     ],
                     explanation: "Mach-Zehnder geometry: split with π/2, evolve T, mirror with π, evolve T, recombine with π/2, read population. The accumulated phase Δφ = k_eff g T² encodes the gravitational acceleration.",
                     difficulty: 3,

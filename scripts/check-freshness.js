@@ -71,21 +71,32 @@ function buildFreshnessReport(courseData, month, required) {
 
     const stale = dated.filter(d => {
         if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(d.lastReviewed)) return true;
-        return d.lastReviewed < cutoff;
+        return d.lastReviewed < cutoff || d.lastReviewed > month;
     }).map(d => ({ id: d.id, number: d.number, lastReviewed: d.lastReviewed }));
 
     const missing = [];
+    const seenMissing = new Set();
+    function addMissing(id, reason) {
+        const key = id + '|' + reason;
+        if (seenMissing.has(key)) return;
+        seenMissing.add(key);
+        missing.push({ id, reason });
+    }
+    // Every dated lesson must have at least one source (not just the required list).
+    dated.forEach(d => {
+        if (!d.sources) addMissing(d.id, 'missing sources');
+    });
     requiredIds.forEach(id => {
         const l = byId[id];
         if (!l) {
-            missing.push({ id, reason: 'lesson not found' });
+            addMissing(id, 'lesson not found');
             return;
         }
         if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(l.lastReviewed || '')) {
-            missing.push({ id: l.id || id, reason: 'missing or invalid lastReviewed' });
+            addMissing(l.id || id, 'missing or invalid lastReviewed');
         }
         if (!Array.isArray(l.sources) || l.sources.length === 0) {
-            missing.push({ id: l.id || id, reason: 'missing sources' });
+            addMissing(l.id || id, 'missing sources');
         }
     });
 
@@ -105,7 +116,15 @@ function main() {
     const args = process.argv.slice(2);
     const json = args.indexOf('--json') !== -1;
     const monthIdx = args.indexOf('--month');
-    const month = monthIdx !== -1 && args[monthIdx + 1] ? args[monthIdx + 1] : currentMonth();
+    let month = currentMonth();
+    if (monthIdx !== -1) {
+        if (!args[monthIdx + 1] || args[monthIdx + 1].startsWith('--')) {
+            console.error('Freshness check FAILED: --month requires a YYYY-MM value.');
+            process.exitCode = 1;
+            return;
+        }
+        month = args[monthIdx + 1];
+    }
     let data;
     try {
         const ctx = loadCourseInVm();

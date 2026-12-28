@@ -22,7 +22,7 @@ test('registry: course-registry.js loads right after course-data.js in all entry
 });
 
 test('registry: extension data files register through CourseRegistry (no direct lesson mutation)', () => {
-    for (const f of ['core-curriculum.js', 'phase3-curriculum.js', 'quantum-modules.js', 'genai-extensions.js', 'practical-examples.js']) {
+    for (const f of ['core-curriculum.js', 'phase3-curriculum.js', 'quantum-modules.js', 'phase5-modules.js', 'phase8-modules.js', 'genai-extensions.js', 'practical-examples.js']) {
         const src = read('quantum-course/' + f);
         assert.ok(!/COURSE_DATA\.levels\.\w+\.lessons\.\w+\s*=/.test(src),
             f + ' still directly assigns COURSE_DATA.levels.*.lessons.*');
@@ -241,7 +241,7 @@ test('validator script fails loudly on missing data files (no silent skip)', () 
     assert.ok(src.includes('Missing data file:'), 'validator should throw on missing data files');
     assert.ok(!/existsSync\(full\)\) continue/.test(src), 'validator must not silently skip missing files');
     for (const f of ['course-data.js', 'course-registry.js', 'core-curriculum.js', 'phase3-curriculum.js',
-        'quantum-modules.js', 'phase5-modules.js', 'genai-extensions.js', 'practical-examples.js']) {
+        'quantum-modules.js', 'phase5-modules.js', 'phase8-modules.js', 'genai-extensions.js', 'practical-examples.js']) {
         assert.ok(fs.existsSync(path.join(ROOT, 'quantum-course', f)), 'missing data file ' + f);
     }
 });

@@ -22,7 +22,7 @@ jobs:
         run: npm run validate
       - name: README overview in sync with COURSE_DATA
         run: npm run check:readme
-      - name: Quarterly freshness window (lastReviewed <= 6 months, sources present)
+      - name: Quarterly freshness window (dated lessons <= 6 months, all have sources)
         run: npm run check:freshness
       - uses: actions/setup-python@v5
         with:

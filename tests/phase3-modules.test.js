@@ -159,17 +159,23 @@ test('M7 Capstone Tiers 1–3: page, verified samples, tier rubrics, nav + READM
     for (const marker of ['capstone-noise', 'capstone-grover', 'capstone-vqc', 'StatevectorSampler', 'NoiseModel', 'pennylane']) {
         assert.ok(verify.includes(marker), 'verify-samples.py missing capstone marker: ' + marker);
     }
-    // Every executable capstone sample in verify-samples.py must match the code shown on the page in order.
-    const blocks = [...html.matchAll(/<pre><code>([\s\S]*?)<\/code><\/pre>/g)].map(m => m[1]);
-    assert.strictEqual(blocks.length, 3, 'capstone page should contain exactly 3 runnable code blocks');
-    const norm = (s) => s.split('\n').map(l => l.trim()).filter(Boolean).join('\n');
+    // Every executable capstone sample in verify-samples.py must match the tagged code block on the page.
+    const blocks = {};
+    for (const m of html.matchAll(/<pre><code data-sample="([^"]+)">([\s\S]*?)<\/code><\/pre>/g)) {
+        blocks[m[1]] = m[2];
+    }
     const names = ['capstone-noise', 'capstone-grover', 'capstone-vqc'];
-    names.forEach((name, i) => {
+    assert.deepStrictEqual(Object.keys(blocks).sort(), names.slice().sort(), 'capstone page sample tags');
+    const norm = (s) => s.split('\n').map(l => l.trim()).filter(Boolean).join('\n');
+    names.forEach((name) => {
         const m = verify.match(new RegExp('"' + name + '":\\s*\'\'\'([\\s\\S]*?)\'\'\''));
         const pySample = m ? m[1] : '';
         assert.ok(norm(pySample).length > 100, name + ' sample not found in verify-samples.py');
-        assert.strictEqual(norm(blocks[i]), norm(pySample), name + ' starter snippet must match the verified sample');
+        assert.strictEqual(norm(blocks[name]), norm(pySample), name + ' starter snippet must match the verified sample');
     });
+    // Tier 2 worked example must quote the exact 3-qubit optimum, not a rounded-up figure.
+    assert.ok(html.includes('0.945'), 'Tier 2 must state P(k=2) ≈ 0.945 for n=3');
+    assert.ok(!/0\.98\b/.test(html), 'Tier 2 must not claim P ≈ 0.98 for n=3');
     assert.ok(!html.includes('verified in CI'), 'do not claim "verified in CI" in page copy');
     // Each tier rubric weights must sum to 100.
     const t1 = html.indexOf('id="tier-1"');

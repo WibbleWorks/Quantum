@@ -11,9 +11,11 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 test('docs hygiene: top-level legacy summaries carry historical banners + current 34/345 counts', () => {
     for (const f of ['QUANTUM_COURSE_SUMMARY.md', 'FINAL_DELIVERY.md', 'FINAL_IMPLEMENTATION_GUIDE.md']) {
         const s = read(f);
-        assert.ok(/historical/i.test(s.slice(0, 1200)), f + ' should be labelled historical in its header');
-        assert.ok(s.includes('34 lessons'), f + ' should state current lesson count');
-        assert.ok(s.includes('345'), f + ' should state current quiz-question count');
+        const banner = s.slice(0, 1600);
+        assert.ok(/historical/i.test(banner), f + ' should be labelled historical in its header');
+        assert.ok(/34 lessons|\*\*Lessons\*\*:\s*\*\*34\*\*/.test(banner), f + ' banner should state current lesson count');
+        assert.ok(/345/.test(banner), f + ' banner should state current quiz-question count');
+        assert.ok(!/\*\*33\*\*|333|33 lessons/.test(banner), f + ' banner still has stale 33/333 counts');
         assert.ok(s.includes('quantum-course/README.md'), f + ' should point to the current README');
         assert.ok(s.includes('docs/FRESHNESS.md'), f + ' should point to freshness rules');
     }

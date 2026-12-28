@@ -95,7 +95,7 @@
             <section class="capstone-section" aria-labelledby="part-b-heading">
                 <h2 id="part-b-heading">💻 Part B &mdash; Reproduce in Qiskit 2.x, then add noise (25% + 20%)</h2>
                 <p>First run the ideal Bell circuit with Qiskit&rsquo;s <code>StatevectorSampler</code>, then run the same circuit on <code>AerSimulator</code> with a <code>NoiseModel</code> that applies <code>depolarizing_error</code> to the <code>h</code> and <code>cx</code> gates. The starter snippet below is verified by <code>scripts/verify-samples.py</code> (run it with the pinned venv: <code>/tmp/qcourse-venv/bin/python scripts/verify-samples.py</code>); adapt it freely, but keep the same structure so your results are comparable.</p>
-<pre><code>from qiskit import QuantumCircuit
+<pre><code data-sample="capstone-noise">from qiskit import QuantumCircuit
 from qiskit.primitives import StatevectorSampler
 from qiskit_aer import AerSimulator
 from qiskit_aer.noise import NoiseModel, depolarizing_error
@@ -208,10 +208,10 @@ print("noisy:", noisy)</code></pre>
                         </tbody>
                     </table>
                 </div>
-                <p>For <em>n</em> = 3 (<em>N</em> = 8), &theta; = arcsin(1/&radic;8) &asymp; 20.7&deg; and the optimum is <em>k</em> = 2 (P &asymp; 0.98); this is the Tier 2 extension.</p>
+                <p>For <em>n</em> = 3 (<em>N</em> = 8), &theta; = arcsin(1/&radic;8) &asymp; 20.7&deg;; the optimum is <em>k</em> = 2 with P = sin<sup>2</sup>(5&theta;) &asymp; 0.945 (94.5%), versus P &asymp; 0.781 at <em>k</em> = 1. This is the Tier 2 extension.</p>
                 <h3>Part B &mdash; Runnable Qiskit 2.x starter</h3>
                 <p>The oracle below is a <code>CZ</code> gate (it gives <code>|11&rang;</code> a &minus;1 phase); the diffusion operator is <code>H</code>, <code>X</code>, <code>CZ</code>, <code>X</code>, <code>H</code>, which reflects about the uniform superposition. The snippet is verified by <code>scripts/verify-samples.py</code> (run it with the pinned venv: <code>/tmp/qcourse-venv/bin/python scripts/verify-samples.py</code>); adapt it freely, but keep the same structure so results are comparable.</p>
-<pre><code>from qiskit import QuantumCircuit
+<pre><code data-sample="capstone-grover">from qiskit import QuantumCircuit
 from qiskit.primitives import StatevectorSampler
 
 def grover_circuit(iterations):
@@ -282,7 +282,7 @@ for k in range(4):
                 <p>Use the 4-point <strong>XOR</strong> dataset: inputs (0,0), (0,1), (1,0), (1,1) with labels 0, 1, 1, 0. Encode each input as rotations, apply a parameterised entangling ansatz, and read out a single-qubit expectation <code>&lang;Z<sub>0</sub>&rang;</code>. Convert to a probability <code>p = (1 &minus; &lang;Z<sub>0</sub>&rang;)/2</code>, train with mean-squared error against the labels, and report accuracy and final loss.</p>
                 <h3>Part B &mdash; Runnable PennyLane starter: train, then reproduce a barren plateau</h3>
                 <p>The snippet trains the XOR VQC, then compares two cost functions on random shallow circuits of increasing width <em>n</em>: a <strong>global projector</strong> cost <code>|0...0&rang;&lang;0...0|</code> versus a <strong>local</strong> cost (average of single-qubit <code>|0&rang;&lang;0|</code> projectors). The global cost&rsquo;s gradient shrinks as the circuit widens; the local cost&rsquo;s gradient stays sizeable &mdash; the practical fix. Verified by <code>scripts/verify-samples.py</code>.</p>
-<pre><code>import numpy as np
+<pre><code data-sample="capstone-vqc">import numpy as np
 import pennylane as qml
 from pennylane import numpy as pnp
 
@@ -356,6 +356,7 @@ for n in (4, 6, 8):
                     <li><strong>Fix with a local cost:</strong> add a per-qubit/local loss term or local readouts, retrain, and compare convergence. Then vary width and depth in a small sweep to show the plateau worsening with <em>n</em>.</li>
                     <li>Discuss limits: barren plateaus are architecture- and cost-dependent; local costs help but do not guarantee trainability, and measurement noise / finite shots matter on hardware.</li>
                 </ul>
+                <p><strong>Scope note:</strong> the probe is intentionally small (two layers, three seeds, widths 4&ndash;8). At narrow widths the global and local gradients are comparable, and local-gradient means need not be monotonic; the gap between global (shrinking) and local (staying sizeable) emerges as the circuit widens. Increase the number of seeds and layers to see the trend more sharply, and report the spread rather than a single seed.</p>
                 <h3>Part C &mdash; Analysis questions</h3>
                 <ol>
                     <li>Why does a global cost function lead to an exponentially flat optimisation landscape in a wide random parameterised circuit, while a sum of local observables does not?</li>

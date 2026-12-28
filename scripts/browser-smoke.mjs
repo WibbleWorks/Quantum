@@ -553,13 +553,20 @@ async function main() {
                 const text = content ? content.textContent : '';
                 window.course.startQuiz('quantum_sensing');
                 const q = window.quizSystem.currentQuiz;
+                const quizContainer = document.getElementById('quizContainer');
+                const qText = quizContainer ? quizContainer.querySelector('.quiz-question') : null;
+                const optionEls = quizContainer ? quizContainer.querySelectorAll('.quiz-options .quiz-option') : [];
+                const pool = COURSE_DATA.levels.expert.lessons.quantum_sensing.quiz.questions.length;
                 return {
                     title: titleEl ? titleEl.textContent.trim() : null,
                     sections,
                     text,
                     activeLesson: window.course.currentLessonId,
                     quizLessonId: q ? q._lessonId : null,
-                    qCount: q ? q.questions.length : 0
+                    qCount: q ? q.questions.length : 0,
+                    pool,
+                    qText: qText ? qText.textContent.trim() : null,
+                    optionCount: optionEls.length
                 };
             });
             assert.ok(/Quantum Sensing/i.test(out.title || ''), 'title=' + out.title);
@@ -569,7 +576,10 @@ async function main() {
                 assert.ok(out.text.toLowerCase().includes(term.toLowerCase()), 'M9 content missing: ' + term);
             }
             assert.equal(out.quizLessonId, 'quantum_sensing');
-            assert.ok(out.qCount >= 6, 'quiz questions=' + out.qCount);
+            assert.equal(out.pool, 12, 'M9 pool should contain 12 questions');
+            assert.equal(out.qCount, 6, 'startQuiz should sample the default 6-question subset');
+            assert.ok(out.qText && out.qText.length > 5, 'quiz question should render in the DOM: ' + out.qText);
+            assert.ok(out.optionCount >= 2, 'quiz options should render in the DOM: ' + out.optionCount);
             await freshIndex();
         });
 
@@ -584,17 +594,18 @@ async function main() {
                 });
                 const links = Array.from(document.querySelectorAll('nav.capstone-nav a[href^="#tier-"]'))
                     .map(a => a.getAttribute('href'));
-                const blocks = Array.from(document.querySelectorAll('pre code')).map(c => c.textContent);
+                const samples = Array.from(document.querySelectorAll('pre code[data-sample]')).map(c => c.getAttribute('data-sample'));
                 const missingTargets = links.filter(href => !document.querySelector(href));
                 const h1s = document.querySelectorAll('h1').length;
-                return { headings, links, blocks: blocks.length, missingTargets, h1s };
+                return { headings, links, samples, missingTargets, h1s };
             });
             assert.ok(/Tier 1/i.test(out.headings[0] || '') && /Bell/i.test(out.headings[0] || ''), 'tier-1 heading');
             assert.ok(/Tier 2/i.test(out.headings[1] || '') && /Grover/i.test(out.headings[1] || ''), 'tier-2 heading');
             assert.ok(/Tier 3/i.test(out.headings[2] || '') && /Variational|VQC/i.test(out.headings[2] || ''), 'tier-3 heading');
             assert.deepEqual(out.links, ['#tier-1', '#tier-2', '#tier-3']);
             assert.deepEqual(out.missingTargets, []);
-            assert.equal(out.blocks, 3, 'expected 3 runnable starter code blocks');
+            assert.deepEqual(out.samples, ['capstone-noise', 'capstone-grover', 'capstone-vqc'],
+                'expected the 3 tagged starter code blocks');
             assert.equal(out.h1s, 1);
         });
 

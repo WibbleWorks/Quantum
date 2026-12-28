@@ -4,8 +4,8 @@
 > and reflects the *aspirational* scope of the project, not the shipped reality.
 > It is retained as historical context.
 > **Current state (Dec 2026 remediation, Phases 0–8):**
-> - **Lessons**: **33** (numbers 1..34 contiguous; this doc claimed "15+")
-> - **Quiz questions**: **333** (every lesson has ≥10; this doc claimed "100+")
+> - **Lessons**: **34** (numbers 1..34 contiguous; this doc claimed "15+")
+> - **Quiz questions**: **345** (every lesson has ≥10; this doc claimed "100+")
 > - **Question types**: `multiple-choice`, `multi-select`, `ordering`, `code-reading`, `circuit-construction`
 > - **Interactivity**: real statevector Bloch/double-slit/circuit simulations, keyboard-accessible quizzes, spaced repetition, placement diagnostic, certificates, mobile tabs
 > - **3D Bloch sphere / drag-and-drop gates / "60 FPS"**: NOT implemented (the Bloch sphere is a 2D interactive playground; circuit gates use wire-click targeting).
