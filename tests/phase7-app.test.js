@@ -1,0 +1,252 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const { loadScripts, evalJSON } = require('./helpers/load-course');
+
+function plain(x) { return JSON.parse(JSON.stringify(x)); }
+
+// ---------------------------------------------------------------------------
+// Offline attempt queue (pure)
+// ---------------------------------------------------------------------------
+test('AttemptQueue.nextAttemptNumber: sequential per lesson, immutable, defaults missing to 0', () => {
+    const ctx = loadScripts(['attempt-queue.js']);
+    const AQ = ctx.window.AttemptQueue;
+    assert.strictEqual(typeof AQ.nextAttemptNumber, 'function');
+    const start = { l1: 2 };
+    const r1 = plain(AQ.nextAttemptNumber(start, 'l1'));
+    assert.strictEqual(r1.attemptNumber, 3);
+    assert.strictEqual(r1.counts.l1, 3);
+    assert.deepStrictEqual(plain(start), { l1: 2 }, 'input counts must not mutate');
+    const r2 = plain(AQ.nextAttemptNumber(r1.counts, 'l2'));
+    assert.strictEqual(r2.attemptNumber, 1);
+    assert.strictEqual(r2.counts.l2, 1);
+    const bad = plain(AQ.nextAttemptNumber({ l1: NaN }, 'l1'));
+    assert.strictEqual(bad.attemptNumber, 1);
+});
+
+test('AttemptQueue.enqueue: appends immutable copy with queuedAt and caps at 200', () => {
+    const ctx = loadScripts(['attempt-queue.js']);
+    const AQ = ctx.window.AttemptQueue;
+    assert.strictEqual(AQ.MAX_QUEUE, 200);
+    const base = [{ lessonId: 'a', attemptNumber: 1 }];
+    const attempt = { lessonId: 'b', attemptNumber: 1, scorePct: 80 };
+    const out = plain(AQ.enqueue(base, attempt));
+    assert.strictEqual(out.length, 2);
+    assert.strictEqual(out[1].lessonId, 'b');
+    assert.ok(out[1].queuedAt, 'queuedAt timestamp expected');
+    assert.strictEqual(base.length, 1, 'input queue must not mutate');
+    assert.strictEqual(attempt.queuedAt, undefined, 'input attempt must not mutate');
+
+    let q = [];
+    for (let i = 0; i < 205; i++) q = AQ.enqueue(q, { lessonId: 'x', attemptNumber: i + 1 });
+    assert.strictEqual(q.length, 200, 'queue must cap at MAX_QUEUE');
+    assert.strictEqual(q[0].attemptNumber, 6, 'oldest entries dropped');
+    assert.strictEqual(q[199].attemptNumber, 205);
+});
+
+test('AttemptQueue.drain: sends in order, clears on success, stops and retains on failure/rejection', async () => {
+    const ctx = loadScripts(['attempt-queue.js']);
+    const AQ = ctx.window.AttemptQueue;
+    const queue = [{ lessonId: 'a', attemptNumber: 1 }, { lessonId: 'a', attemptNumber: 2 }, { lessonId: 'b', attemptNumber: 1 }];
+    const sent = [];
+    const ok = await AQ.drain(queue, async (item) => { sent.push(item.attemptNumber + ':' + item.lessonId); return true; });
+    assert.deepStrictEqual(sent, ['1:a', '2:a', '1:b']);
+    assert.strictEqual(ok.queue.length, 0);
+    assert.strictEqual(ok.sent, 3);
+    assert.strictEqual(ok.failed, false);
+
+    const sent2 = [];
+    const partial = await AQ.drain(queue, async (item) => {
+        sent2.push(item.lessonId + item.attemptNumber);
+        return item.attemptNumber === 1;
+    });
+    assert.deepStrictEqual(sent2, ['a1', 'a2'], 'should stop after first false');
+    assert.strictEqual(partial.sent, 1);
+    assert.strictEqual(partial.failed, true);
+    assert.strictEqual(partial.queue.length, 2, 'failed and unsent items retained');
+    assert.deepStrictEqual(plain(partial.queue.map(x => x.lessonId + x.attemptNumber)), ['a2', 'b1']);
+
+    const rejected = await AQ.drain(queue, async () => { throw new Error('network'); });
+    assert.strictEqual(rejected.sent, 0);
+    assert.strictEqual(rejected.failed, true);
+    assert.strictEqual(rejected.queue.length, 3);
+
+    const empty = await AQ.drain([], async () => true);
+    assert.deepStrictEqual(plain(empty), { queue: [], sent: 0, failed: false });
+});
+
+// ---------------------------------------------------------------------------
+// Progress merge: attemptCounts
+// ---------------------------------------------------------------------------
+test('mergeProgress: attemptCounts takes per-lesson max and defaults to empty; reset clears it', () => {
+    const ctx = loadScripts(['progress-merge.js', 'attempt-queue.js']);
+    const local = {
+        completedLessons: ['a'], scores: {}, weakAreas: [], timeSpent: 0, confidenceLevels: {},
+        attemptCounts: { l1: 2, l2: 1 }
+    };
+    const cloud = {
+        completedLessons: [], scores: {}, weakAreas: [], timeSpent: 0, confidenceLevels: {},
+        attemptCounts: { l1: 5, l3: 4 }
+    };
+    const merged = plain(ctx.window.mergeProgress(local, cloud));
+    assert.deepStrictEqual(merged.attemptCounts, { l1: 5, l2: 1, l3: 4 });
+    const noCounts = plain(ctx.window.mergeProgress({ completedLessons: [] }, { completedLessons: [] }));
+    assert.deepStrictEqual(noCounts.attemptCounts, {});
+});
+
+// ---------------------------------------------------------------------------
+// Supabase helpers: recordQuizAttempt boolean, attemptCounts, admin API
+// ---------------------------------------------------------------------------
+function supabaseCtx(initialRow) {
+    let row = initialRow || null;
+    const calls = [];
+    const fakeClient = {
+        auth: {
+            getSession: async () => ({ data: { session: { user: { id: 'u1', email: 'admin@example.com', app_metadata: { role: { course_admin: true } } } } } }),
+            onAuthStateChange() {},
+            signOut: async () => {}
+        },
+        from(table) {
+            const chain = {
+                _table: table,
+                select() { return this; },
+                eq() { return this; },
+                order(...args) { calls.push(['order', table, ...args]); return this; },
+                limit(n) {
+                    calls.push(['limit', table, n]);
+                    return {
+                        maybeSingle: async () => ({ data: row, error: null }),
+                        then(resolve) {
+                            var data = Array.isArray(row) ? row : (row ? [row] : []);
+                            return Promise.resolve({ data: data, error: null }).then(resolve);
+                        }
+                    };
+                },
+                upsert: async (r) => { row = r; return { error: null }; },
+                insert: async (r) => {
+                    calls.push(['insert', table, r]);
+                    return row.__insertError ? { error: new Error('insert failed') } : { error: null };
+                }
+            };
+            return chain;
+        },
+        async rpc(name, params) {
+            calls.push(['rpc', name, params]);
+            return { data: [{ lesson_id: params.target_lesson, attempts: 3, distinct_learners: 2, passed: 1, pass_rate: 33.3 }], error: null };
+        }
+    };
+    const ctx = loadScripts(['supabase.js'], {
+        QUANTUM_SUPABASE_CONFIG: { url: 'https://example.supabase.co', anonKey: 'test-key', providers: {} },
+        supabase: { createClient: () => fakeClient }
+    });
+    return { ctx, calls, auth: ctx.window.quantumAuth };
+}
+
+test('supabase: recordQuizAttempt returns true/false and sends real attempt_number; cloud load returns attemptCounts', async () => {
+    const row = {
+        completed_lessons: ['a'], scores: { a: 90 }, weak_areas: [], time_spent_seconds: 10, confidence_levels: {},
+        blob: { attemptCounts: { a: 4, b: 2 } }
+    };
+    const { auth, calls } = supabaseCtx(row);
+    await new Promise(r => setTimeout(r, 0));
+    assert.strictEqual(auth.isSignedIn(), true);
+
+    const ok = await auth.recordQuizAttempt({ lessonId: 'a', attemptNumber: 4, scorePct: 88, passed: true, weakConcepts: [], masteredConcepts: [], questionCount: 10, durationSeconds: 42 });
+    assert.strictEqual(ok, true);
+    const insert = calls.find(c => c[0] === 'insert' && c[1] === 'quiz_attempts');
+    assert.ok(insert, 'insert into quiz_attempts expected');
+    assert.strictEqual(insert[2].attempt_number, 4);
+
+    row.__insertError = true;
+    const fail = await auth.recordQuizAttempt({ lessonId: 'a', attemptNumber: 5, scorePct: 50, passed: false, weakConcepts: [], masteredConcepts: [], questionCount: 10, durationSeconds: 10 });
+    assert.strictEqual(fail, false);
+
+    const loaded = await auth.loadProgressFromCloud();
+    assert.deepStrictEqual(plain(loaded.attemptCounts), { a: 4, b: 2 });
+    row.blob = {};
+    const old = await auth.loadProgressFromCloud();
+    assert.deepStrictEqual(plain(old.attemptCounts), {});
+});
+
+test('supabase admin: isAdmin, listCohortProgress, getCohortPassRate', async () => {
+    const rows = [{ learner_pseudonym: 'abc123', completed_count: 5, scored_lessons_count: 5, weak_count: 2, time_spent_seconds: 600 }];
+    const { auth, calls } = supabaseCtx(rows);
+    await new Promise(r => setTimeout(r, 0));
+    assert.strictEqual(auth.isAdmin(), true, 'admin claim should be detected');
+    const list = await auth.listCohortProgress();
+    assert.strictEqual(list.error, null);
+    assert.deepStrictEqual(plain(list.rows), rows);
+    assert.ok(calls.some(c => c[0] === 'order' && c[1] === 'progress_admin_view'));
+    assert.ok(calls.some(c => c[0] === 'limit' && c[1] === 'progress_admin_view' && c[2] === 500));
+
+    const pr = await auth.getCohortPassRate('shors_algorithm');
+    assert.strictEqual(pr.error, null);
+    assert.strictEqual(pr.rows.length, 1);
+    assert.strictEqual(pr.rows[0].pass_rate, 33.3);
+    assert.deepStrictEqual(plain(calls[calls.length - 1]), ['rpc', 'cohort_pass_rate', { target_lesson: 'shors_algorithm' }]);
+});
+
+test('supabase admin: isAdmin false for non-admin/signed-out; helper methods refuse when signed out', async () => {
+    const { auth } = supabaseCtx(null);
+    // Replace session with non-admin by using a separate context.
+    const fakeClient = {
+        auth: {
+            getSession: async () => ({ data: { session: { user: { id: 'u2', email: 'user@example.com', app_metadata: {} } } } }),
+            onAuthStateChange() {}, signOut: async () => {}
+        },
+        from() { return { select() { return this; }, eq() { return this; }, order() { return this; }, limit() { return this; }, maybeSingle: async () => ({ data: null, error: null }) }; }
+    };
+    const ctx = loadScripts(['supabase.js'], {
+        QUANTUM_SUPABASE_CONFIG: { url: 'https://example.supabase.co', anonKey: 'test-key', providers: {} },
+        supabase: { createClient: () => fakeClient }
+    });
+    const nonAdmin = ctx.window.quantumAuth;
+    await new Promise(r => setTimeout(r, 0));
+    assert.strictEqual(nonAdmin.isSignedIn(), true);
+    assert.strictEqual(nonAdmin.isAdmin(), false);
+
+    // Unconfigured context: signed out
+    const off = loadScripts(['supabase.js']);
+    assert.strictEqual(off.window.quantumAuth.isConfigured(), false);
+    assert.strictEqual(off.window.quantumAuth.isAdmin(), false);
+    assert.strictEqual(off.window.quantumAuth.isSignedIn(), false);
+    const list = await off.window.quantumAuth.listCohortProgress();
+    assert.deepStrictEqual(plain(list.rows), []);
+    assert.ok(list.error);
+    const pr = await off.window.quantumAuth.getCohortPassRate('a');
+    assert.deepStrictEqual(plain(pr.rows), []);
+    assert.ok(pr.error);
+});
+
+// ---------------------------------------------------------------------------
+// Quiz-system -> course.recordQuizAttempt hook
+// ---------------------------------------------------------------------------
+test('quiz completion calls course.recordQuizAttempt with payload (no direct quantumAuth requirement)', () => {
+    const ctx = loadScripts(['quantum-sim.js', 'study-tools.js', 'quiz-system.js']);
+    const qs = ctx.window.quizSystem;
+    qs.quizContainer = { innerHTML: '' };
+    const recorded = [];
+    ctx.window.course = {
+        recorded: null,
+        recordQuizAttempt(payload) { recorded.push(JSON.parse(JSON.stringify(payload))); },
+        recordReviewOutcome() {},
+        updateStats() {},
+        markLessonComplete() {},
+        completeCourse() {}
+    };
+    const q = {
+        id: 'x1', type: 'multiple-choice', question: 'Q',
+        options: [{ text: 'right', isCorrect: true }, { text: 'wrong', isCorrect: false }],
+        explanation: 'e', concept: 'ConceptA'
+    };
+    qs.startQuiz({ id: 'q', title: 'T', passingScore: 70, questions: [q], _lessonId: 'lesson_x', _levelKey: 'beginner' }, { shuffle: false });
+    qs.selectAnswer(0, 0);
+    qs.endQuiz();
+    assert.strictEqual(recorded.length, 1);
+    assert.strictEqual(recorded[0].lessonId, 'lesson_x');
+    assert.strictEqual(recorded[0].passed, true);
+    assert.strictEqual(recorded[0].questionCount, 1);
+    assert.ok(typeof recorded[0].durationSeconds === 'number');
+    assert.ok(Array.isArray(recorded[0].weakConcepts));
+    assert.ok(Array.isArray(recorded[0].masteredConcepts));
+});

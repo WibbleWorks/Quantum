@@ -1053,29 +1053,22 @@ class QuizSystem {
             window.course.updateStats(score, weakConcepts);
         }
 
-        // Phase A audit-trail write: every quiz attempt (pass OR fail OR
-        // re-quiz) goes to the cloud `quiz_attempts` table for cohort
-        // analytics. Fire-and-forget: a network failure doesn't block
-        // the user; offline / unconfigured installs skip via isConfigured().
-        if (typeof window.quantumAuth !== 'undefined' &&
-            window.quantumAuth.isConfigured() &&
-            window.quantumAuth.isSignedIn() &&
-            lessonId) {
-            var attemptNum = 1;
-            // Compute attempt number cheaply by reading the lesson's score
-            // history the course object keeps (if any) -- left as 1 if no
-            // history. Better: query quiz_attempts.select(count) for an
-            // exact number; we choose 1 to keep this fire-and-forget.
-            window.quantumAuth.recordQuizAttempt({
-                lessonId: lessonId,
-                attemptNumber: attemptNum,
-                scorePct: score,
-                passed: !!passed,
-                weakConcepts: weakConcepts || [],
-                masteredConcepts: (this.masteredConcepts || []).map(function (m) { return m.concept; }),
-                questionCount: this.currentQuiz.questions.length,
-                durationSeconds: this.startTime ? Math.round((Date.now() - this.startTime) / 1000) : 0
-            }).catch(function (e) { /* swallow audit failures */ });
+        // Phase 7: every quiz attempt (pass, fail or re-quiz) goes through
+        // the course's offline-first attempt queue. The course assigns a
+        // real per-lesson attempt_number, stores the attempt locally, and
+        // flushes queued attempts to Supabase when signed in + online.
+        if (lessonId && window.course && typeof window.course.recordQuizAttempt === 'function') {
+            try {
+                window.course.recordQuizAttempt({
+                    lessonId: lessonId,
+                    scorePct: score,
+                    passed: !!passed,
+                    weakConcepts: weakConcepts || [],
+                    masteredConcepts: (this.masteredConcepts || []).map(function (m) { return m.concept; }),
+                    questionCount: this.currentQuiz.questions.length,
+                    durationSeconds: this.startTime ? Math.round((Date.now() - this.startTime) / 1000) : 0
+                });
+            } catch (e) { /* attempt queue must never block results */ }
         }
 
         // Phase 4: spaced-repetition hook — the course schedules weak

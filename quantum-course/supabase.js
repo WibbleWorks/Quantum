@@ -137,6 +137,14 @@
             };
         },
 
+        // Admin claim check (JWT app_metadata.role.course_admin === true).
+        // This is a UX gate only: progress_admin_view and cohort_pass_rate
+        // enforce the same claim server-side (see supabase/schema.sql).
+        isAdmin: function () {
+            var u = currentSession && currentSession.user;
+            return !!(u && u.app_metadata && u.app_metadata.role && u.app_metadata.role.course_admin === true);
+        },
+
         // -------- sign-in (all redirect / async) --------
         async signInGoogle() {
             if (!client) return;
@@ -230,7 +238,8 @@
                     // Phase 4: newer fields live in the verbatim blob envelope.
                     reviewSchedule: (blob.reviewSchedule && typeof blob.reviewSchedule === 'object') ? blob.reviewSchedule : {},
                     placementSkipped: Array.isArray(blob.placementSkipped) ? blob.placementSkipped : [],
-                    passedLessons: Array.isArray(blob.passedLessons) ? blob.passedLessons : []
+                    passedLessons: Array.isArray(blob.passedLessons) ? blob.passedLessons : [],
+                    attemptCounts: (blob.attemptCounts && typeof blob.attemptCounts === 'object') ? blob.attemptCounts : {}
                 };
             } catch (e) {
                 console.warn('loadProgressFromCloud failed', e);
@@ -273,14 +282,16 @@
         // Audit-trail write. See supabase/schema.sql `quiz_attempts` table.
         // attempt = { lessonId, attemptNumber, scorePct, passed, weakConcepts,
         //             masteredConcepts, questionCount, durationSeconds }
+        // Returns true when the row was written, false otherwise (so the
+        // offline attempt queue knows whether to keep the item).
         async recordQuizAttempt(attempt) {
-            if (!client || !this.isSignedIn()) return;
+            if (!client || !this.isSignedIn()) return false;
             var uid = this.getCurrentUserId();
             try {
                 var res = await client.from('quiz_attempts').insert({
                     user_id: uid,
                     lesson_id: attempt.lessonId,
-                    attempt_number: attempt.attemptNumber,
+                    attempt_number: attempt.attemptNumber || 1,
                     score_pct: attempt.scorePct,
                     passed: !!attempt.passed,
                     weak_concepts: attempt.weakConcepts || [],
@@ -288,9 +299,41 @@
                     question_count: attempt.questionCount,
                     duration_seconds: attempt.durationSeconds || 0
                 });
-                if (res.error) console.warn('recordQuizAttempt error', res.error);
+                if (res && res.error) {
+                    console.warn('recordQuizAttempt error', res.error);
+                    return false;
+                }
+                return true;
             } catch (e) {
                 console.warn('recordQuizAttempt failed', e);
+                return false;
+            }
+        },
+
+        // -------- instructor / cohort dashboard (admin claim required server-side) --------
+        async listCohortProgress() {
+            if (!client || !this.isSignedIn()) return { rows: [], error: 'not signed in' };
+            try {
+                var res = await client
+                    .from('progress_admin_view')
+                    .select('*')
+                    .order('completed_count', { ascending: false })
+                    .limit(500);
+                if (res.error) return { rows: [], error: res.error.message || String(res.error) };
+                return { rows: res.data || [], error: null };
+            } catch (e) {
+                return { rows: [], error: e && e.message ? e.message : String(e) };
+            }
+        },
+
+        async getCohortPassRate(lessonId) {
+            if (!client || !this.isSignedIn()) return { rows: [], error: 'not signed in' };
+            try {
+                var res = await client.rpc('cohort_pass_rate', { target_lesson: lessonId });
+                if (res.error) return { rows: [], error: res.error.message || String(res.error) };
+                return { rows: res.data || [], error: null };
+            } catch (e) {
+                return { rows: [], error: e && e.message ? e.message : String(e) };
             }
         },
 

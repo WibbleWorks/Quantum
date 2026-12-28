@@ -15,6 +15,9 @@ class QuantumCourse {
         this.reviewSchedule = {};
         this.placementSkipped = [];
         this.passedLessons = [];
+        this.attemptCounts = {};
+        this._pendingAttemptsKey = 'quantumCoursePendingAttempts';
+        this._flushingAttempts = null;
         this.startTime = Date.now();
 
         // Phase 4 experience-layer state
@@ -95,6 +98,8 @@ class QuantumCourse {
         
         // Load saved progress
         this.loadProgress();
+        // Flush any quiz attempts queued while offline (no-op if signed out).
+        this.flushQuizAttempts();
 
         // Phase 4: audience track + math-depth toggle, spaced-repetition
         // sidebar, placement button, certificate hint, mobile tabs.
@@ -118,8 +123,12 @@ class QuantumCourse {
                 // reflect the cross-device state immediately.
                 window.quantumAuth.onAuthChange((signedIn) => {
                     if (signedIn) {
-                        // Pull cloud + merge (no await to block UI).
-                        this.loadProgress().then(() => this.buildNavigation());
+                        // Pull cloud + merge (no await to block UI), then flush
+                        // any quiz attempts queued while offline.
+                        this.loadProgress().then(() => {
+                            this.buildNavigation();
+                            this.flushQuizAttempts();
+                        });
                     } else {
                         // Signed out: clear out the (now-unowned) cloud progress
                         // so the visible state reflects the localStorage cache
@@ -217,6 +226,7 @@ class QuantumCourse {
                 this.reviewSchedule = (progress.reviewSchedule && typeof progress.reviewSchedule === 'object') ? progress.reviewSchedule : {};
                 this.placementSkipped = Array.isArray(progress.placementSkipped) ? progress.placementSkipped.slice() : [];
                 this.passedLessons = Array.isArray(progress.passedLessons) ? progress.passedLessons.slice() : [];
+                this.attemptCounts = (progress.attemptCounts && typeof progress.attemptCounts === 'object') ? progress.attemptCounts : {};
                 console.log('Progress loaded (local):', progress);
             }
         } catch (e) {
@@ -256,7 +266,8 @@ class QuantumCourse {
                     confidenceLevels: this.confidenceLevels,
                     reviewSchedule: this.reviewSchedule,
                     placementSkipped: this.placementSkipped,
-                    passedLessons: this.passedLessons
+                    passedLessons: this.passedLessons,
+                    attemptCounts: this.attemptCounts
                 };
                 var merged = (typeof window.mergeProgress === 'function')
                     ? window.mergeProgress(localBlob, cloud)
@@ -269,6 +280,7 @@ class QuantumCourse {
                 this.reviewSchedule = merged.reviewSchedule || {};
                 this.placementSkipped = Array.isArray(merged.placementSkipped) ? merged.placementSkipped.slice() : [];
                 this.passedLessons = Array.isArray(merged.passedLessons) ? merged.passedLessons.slice() : [];
+                this.attemptCounts = (merged.attemptCounts && typeof merged.attemptCounts === 'object') ? merged.attemptCounts : {};
 
                 // Write-through so localStorage catches up.
                 this._writeLocalStorage();
@@ -294,7 +306,8 @@ class QuantumCourse {
             confidenceLevels: this.confidenceLevels,
             reviewSchedule: this.reviewSchedule,
             placementSkipped: this.placementSkipped,
-            passedLessons: this.passedLessons
+            passedLessons: this.passedLessons,
+            attemptCounts: this.attemptCounts
         };
         // 1. Local write-through FIRST (never block UI on the network):
         try {
@@ -328,7 +341,8 @@ class QuantumCourse {
                 confidenceLevels: this.confidenceLevels,
                 reviewSchedule: this.reviewSchedule,
                 placementSkipped: this.placementSkipped,
-                passedLessons: this.passedLessons
+                passedLessons: this.passedLessons,
+                attemptCounts: this.attemptCounts
             }));
         } catch (e) {
             console.error('Failed to save progress locally:', e);
@@ -411,6 +425,9 @@ class QuantumCourse {
                 this.setMobileTab(mobileTabs[nextIdx].getAttribute('data-mobile-tab'));
             });
         });
+
+        // Phase 7: flush queued quiz attempts when the browser comes back online.
+        window.addEventListener('online', () => { this.flushQuizAttempts(); });
     }
 
     // ---- Phase 4: modal focus management ----
@@ -623,6 +640,72 @@ class QuantumCourse {
             );
             this.certificateCountEl.textContent = earned.length ? '(' + earned.length + ')' : '';
         } catch (e) { this.certificateCountEl.textContent = ''; }
+    }
+
+    // ---- Phase 7: offline-first quiz attempt queue ----
+    _readPendingAttempts() {
+        try {
+            var raw = localStorage.getItem(this._pendingAttemptsKey);
+            var arr = raw ? JSON.parse(raw) : [];
+            return Array.isArray(arr) ? arr : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    _writePendingAttempts(queue) {
+        try {
+            localStorage.setItem(this._pendingAttemptsKey, JSON.stringify(queue || []));
+        } catch (e) { /* local queue write best-effort */ }
+    }
+
+    recordQuizAttempt(attempt) {
+        if (!attempt || !attempt.lessonId) return null;
+        var AQ = (typeof window !== 'undefined') ? window.AttemptQueue : null;
+        if (!AQ || typeof AQ.nextAttemptNumber !== 'function') return null;
+        var step = AQ.nextAttemptNumber(this.attemptCounts, attempt.lessonId);
+        this.attemptCounts = step.counts;
+        var payload = {
+            lessonId: attempt.lessonId,
+            attemptNumber: step.attemptNumber,
+            scorePct: attempt.scorePct,
+            passed: !!attempt.passed,
+            weakConcepts: attempt.weakConcepts || [],
+            masteredConcepts: attempt.masteredConcepts || [],
+            questionCount: attempt.questionCount,
+            durationSeconds: attempt.durationSeconds || 0
+        };
+        var queued = AQ.enqueue(this._readPendingAttempts(), payload);
+        this._writePendingAttempts(queued);
+        this.saveProgress();
+        this.flushQuizAttempts();
+        return payload;
+    }
+
+    flushQuizAttempts() {
+        var AQ = (typeof window !== 'undefined') ? window.AttemptQueue : null;
+        var auth = (typeof window !== 'undefined') ? window.quantumAuth : null;
+        if (!AQ || typeof AQ.drain !== 'function') return Promise.resolve({ sent: 0, skipped: true });
+        if (!auth || typeof auth.isConfigured !== 'function' || !auth.isConfigured() ||
+            typeof auth.isSignedIn !== 'function' || !auth.isSignedIn() ||
+            typeof auth.recordQuizAttempt !== 'function') {
+            return Promise.resolve({ sent: 0, skipped: true });
+        }
+        if (this._flushingAttempts) return this._flushingAttempts;
+        var queued = this._readPendingAttempts();
+        if (!queued.length) return Promise.resolve({ sent: 0, queue: [] });
+        var self = this;
+        this._flushingAttempts = AQ.drain(queued, function (item) {
+            return auth.recordQuizAttempt(item);
+        }).then(function (res) {
+            self._writePendingAttempts(res.queue);
+            self._flushingAttempts = null;
+            return res;
+        }, function () {
+            self._flushingAttempts = null;
+            return { sent: 0, queue: self._readPendingAttempts(), failed: true };
+        });
+        return this._flushingAttempts;
     }
 
     // ---- Phase 4: spaced repetition ----
@@ -1392,6 +1475,7 @@ class QuantumCourse {
                     self.reviewSchedule = {};
                     self.placementSkipped = [];
                     self.passedLessons = [];
+                    self.attemptCounts = {};
                 }
             });
         }
@@ -1413,6 +1497,7 @@ class QuantumCourse {
         this.reviewSchedule = {};
         this.placementSkipped = [];
         this.passedLessons = [];
+        this.attemptCounts = {};
         try { localStorage.setItem('quantumCourseCertificateDates', '{}'); } catch (e) { /* ignore */ }
         this.saveProgress();
         location.reload();
@@ -1454,7 +1539,8 @@ class QuantumCourse {
                 confidenceLevels: this.confidenceLevels,
                 reviewSchedule: this.reviewSchedule,
                 placementSkipped: this.placementSkipped,
-                passedLessons: this.passedLessons
+                passedLessons: this.passedLessons,
+                attemptCounts: this.attemptCounts
             }
         }, null, 2);
         var blob = new Blob([payload], { type: 'application/json' });
@@ -1488,7 +1574,8 @@ class QuantumCourse {
             confidenceLevels: (p.confidenceLevels && typeof p.confidenceLevels === 'object') ? p.confidenceLevels : {},
             reviewSchedule: (p.reviewSchedule && typeof p.reviewSchedule === 'object') ? p.reviewSchedule : {},
             placementSkipped: Array.isArray(p.placementSkipped) ? p.placementSkipped : [],
-            passedLessons: Array.isArray(p.passedLessons) ? p.passedLessons : []
+            passedLessons: Array.isArray(p.passedLessons) ? p.passedLessons : [],
+            attemptCounts: (p.attemptCounts && typeof p.attemptCounts === 'object') ? p.attemptCounts : {}
         };
         var localBlob = {
             completedLessons: Array.from(this.completedLessons),
@@ -1498,7 +1585,8 @@ class QuantumCourse {
             confidenceLevels: this.confidenceLevels,
             reviewSchedule: this.reviewSchedule,
             placementSkipped: this.placementSkipped,
-            passedLessons: this.passedLessons
+            passedLessons: this.passedLessons,
+            attemptCounts: this.attemptCounts
         };
         var merged = (typeof window.mergeProgress === 'function')
             ? window.mergeProgress(localBlob, incoming)
@@ -1511,6 +1599,7 @@ class QuantumCourse {
         this.reviewSchedule = merged.reviewSchedule || {};
         this.placementSkipped = Array.isArray(merged.placementSkipped) ? merged.placementSkipped.slice() : [];
         this.passedLessons = Array.isArray(merged.passedLessons) ? merged.passedLessons.slice() : [];
+        this.attemptCounts = (merged.attemptCounts && typeof merged.attemptCounts === 'object') ? merged.attemptCounts : {};
         this.saveProgress();
         this.buildNavigation();
         this.updateProgress();
