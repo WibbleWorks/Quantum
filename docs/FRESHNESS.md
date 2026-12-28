@@ -11,7 +11,8 @@ Quantum computing content decays quickly: the December 2026 review documented ch
 ## Quarterly refresh ritual (every 3 months, or when a major shift is announced)
 
 1. **Snapshot the date** — target `lastReviewed` values within the last 6 months of the current review month.
-2. **Run the guard rails**: `npm test`, `npm run validate`, `npm run check:readme`, `npm run test:smoke`.
+2. **Run the guard rails**: `npm test`, `npm run validate`, `npm run check:readme`, `npm run check:freshness`, `npm run test:smoke`.
+   `npm run check:freshness` audits every lesson carrying `lastReviewed` against a 6-month cutoff (override the month with `--month YYYY-MM` or inspect JSON with `--json`) and fails if a required time-sensitive lesson is missing a date or `sources`.
 3. **Audit time-sensitive lessons** — framework/cloud labs (L9, L10, L15, L16, L17, L20), phase-3 modules M1–M3, and phase-5 modules M4–M6 + M8 where relevant:
    - check current releases/APIs against the pinned versions in `sources` and `scripts/verify-samples.py`;
    - check standards/deadlines (FIPS 203/204/205, HQC, NIST IR 8547, EO 14412 / OMB M-26-15, CNSA 2.0, UK NCSC / Singapore dates, PQC roadmap targets);
@@ -24,6 +25,13 @@ Quantum computing content decays quickly: the December 2026 review documented ch
 
 ## Current snapshot
 
-- All **33 lessons** were reviewed for the December 2026 remediation (framework rebuild in Phase 2; modules in Phases 3 and 5). Time-sensitive lessons carry `lastReviewed: "2026-12"` (or an earlier 2026 date where already reviewed); foundational lessons rely on the curriculum review rather than a per-lesson date.
+- **34 lessons** (including M9 Quantum Sensing, L34) — **26 time-sensitive lessons carry `lastReviewed: "2026-12"`** and `sources`; foundational lessons rely on the curriculum review rather than a per-lesson date.
+- **Audit 2026-12-28** (`npm run check:freshness -- --month 2026-12`): 26 dated lessons, 6-month cutoff `2026-06`, **0 stale**, **0 missing metadata/sources**. Start of the Phase 8 refresh cycle; no body revisions were required because Phases 2–5 and Phase 8 (M9) were authored against the Dec-2026 fact base.
 - Pinned verification environment (see `docs/plans/2026-12-27-phase-2-framework-rebuild.md`): Qiskit 2.6.3, qiskit-aer 0.18.4, Cirq 1.8.0, PennyLane 0.45.1, Braket SDK 1.129.0 (Python venv at `/tmp/qcourse-venv` in the maintainer environment).
-- Next scheduled refresh: **March 2027** (or immediately after a material change such as a cryptanalysis result, standards update, or major framework release).
+- **Next scheduled refresh: March 2027** (or immediately after a material change such as a cryptanalysis result, standards update, or major framework release). CI runs `npm run check:freshness` on every push/PR; once the 6-month window rolls past `2026-12`, the check fails until the ritual below is completed and dates are bumped.
+
+## Quarterly refresh log
+
+| Audit month | Cutoff | Dated lessons | Stale | Missing | Notes |
+|---|---|---|---|---|---|
+| 2026-12 (2026-12-28) | 2026-06 | 26 | 0 | 0 | Phase 8 baseline: added M9 Quantum Sensing (L34) and `scripts/check-freshness.js`; all dated lessons at `2026-12`; no stale facts. Next refresh 2027-03. |

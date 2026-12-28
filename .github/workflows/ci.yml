@@ -22,6 +22,8 @@ jobs:
         run: npm run validate
       - name: README overview in sync with COURSE_DATA
         run: npm run check:readme
+      - name: Quarterly freshness window (lastReviewed <= 6 months, sources present)
+        run: npm run check:freshness
       - uses: actions/setup-python@v5
         with:
           python-version: '3.15'

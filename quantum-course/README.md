@@ -26,7 +26,7 @@ quantum-course/
 ├── phase5-modules.js       # L30-L33 (AI × Quantum, Software Stack Lab, Quantum Networking, Careers) + memory-wall/career widgets (via CourseRegistry)
 ├── phase8-modules.js       # L34 M9 Quantum Sensing Primer (via CourseRegistry)
 ├── study-tools.js          # Phase 4 pure helpers: spaced repetition, placement, tracks, certificates, partial credit, shuffling, circuit grading
-├── capstone.html           # Capstone Project Track — Tier 1 assessment (not a numbered lesson)
+├── capstone.html           # Capstone Project Track — Tiers 1–3 (Bell pair, Grover, VQC/barren plateau; not a numbered lesson)
 ├── certificate.html        # Certificates page: earned level/course certificates + verification links (printable)
 ├── admin.html              # Instructor cohort dashboard (auth-gated; progress_admin_view / cohort_pass_rate / certificate check)
 ├── genai-extensions.js     # L13, L14, L18, L19 GenAI + Impact (via CourseRegistry)
@@ -50,9 +50,10 @@ quantum-course/
 
 Repo root (outside quantum-course/):
 ├── scripts/validate-curriculum.js  # CI validator (same load order as index.html)
-├── scripts/verify-samples.py       # Framework + capstone Python sample verification (pinned venv)
+├── scripts/verify-samples.py       # Framework + capstone Python sample verification (10 executable samples, pinned venv)
 ├── scripts/generate-readme.js      # Regenerates the course overview block above (`npm run gen:readme`)
 ├── scripts/browser-smoke.mjs       # Playwright browser smoke suite (`npm run test:smoke`)
+├── scripts/check-freshness.js     # Quarterly freshness audit (`npm run check:freshness`, CI-gated)
 ├── requirements-verify.txt         # Pinned Python frameworks used by CI for verify-samples.py
 ├── .github/workflows/ci.yml        # CI: tests + validator + README check + pinned Python samples + Playwright smoke
 ├── docs/LIGHTHOUSE_2026-12.md      # Latest Lighthouse audit (accessibility 100 mobile + desktop)
@@ -189,7 +190,11 @@ Assessment & credentials: **Capstone Tiers 1–3** ([capstone.html](capstone.htm
 
 ### 🏁 Capstone Project Track (Assessment)
 A project-based assessment track alongside the lessons, not a numbered lesson:
-- **[Capstone Tiers 1–3](capstone.html)**: build a Bell pair in the in-browser circuit simulator, reproduce it in Qiskit 2.x, add depolarizing noise with `AerSimulator` + `NoiseModel`, compare histograms, and write a short report. Includes a rubric, deliverables/submission guidance, a verified starter snippet, and a self-check list. Linked from the sidebar under "Capstone Track".
+- **[Capstone Tiers 1–3](capstone.html)**: three project tiers with rubrics, deliverables and self-checks, each with a verified runnable starter snippet.
+  - **Tier 1 (Beginner, 2–4 h):** build a Bell pair in the in-browser circuit simulator, reproduce it in Qiskit 2.x, add depolarizing noise with `AerSimulator` + `NoiseModel`, compare histograms, and write a short report.
+  - **Tier 2 (Intermediate, 3–5 h):** implement Grover on 2–3 qubits, measure the success probability across iterations, plot the amplitude-amplification curve, and explain shot-noise deviations.
+  - **Tier 3 (Advanced, 4–6 h):** train a PennyLane VQC on a tiny XOR dataset, deliberately reproduce a barren plateau with a global cost, and fix it with a local cost function.
+Linked from the sidebar under "Capstone Track".
 
 ## 🎮 Interactive Features
 

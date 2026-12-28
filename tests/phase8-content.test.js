@@ -120,3 +120,47 @@ test('Capstone Tiers 2-3: admin grading reference + verify-samples covers both n
         assert.ok(/all 10 executable samples \+ 4 cloud syntax checks passed/.test(r.stdout), r.stdout);
     }
 });
+
+test('freshness report: 2026-12 audit passes, future months flag stale, missing metadata is reported, CI runs check:freshness', () => {
+    const { buildFreshnessReport, cutoffFor, REQUIRED_TIME_SENSITIVE } = require('../scripts/check-freshness.js');
+    assert.strictEqual(cutoffFor('2026-12'), '2026-06');
+    assert.strictEqual(cutoffFor('2027-03'), '2026-09');
+    assert.strictEqual(cutoffFor('2027-01'), '2026-07');
+    assert.strictEqual(REQUIRED_TIME_SENSITIVE.length, 26);
+    assert.ok(REQUIRED_TIME_SENSITIVE.includes('quantum_sensing'));
+
+    const r = buildFreshnessReport({ levels: { expert: { lessons: {
+        quantum_sensing: { id: 'quantum_sensing', number: 34, title: 'Sensing', lastReviewed: '2026-12', sources: ['a'] },
+        old_lesson: { id: 'old_lesson', number: 1, title: 'Old', lastReviewed: '2025-01', sources: ['a'] },
+        practical_qiskit: { id: 'practical_qiskit', number: 2, title: 'NoS', lastReviewed: '2026-12', sources: [] }
+    } } } }, '2026-12');
+    assert.strictEqual(r.datedCount, 3);
+    assert.deepStrictEqual(r.stale.map(s => s.id), ['old_lesson']);
+    assert.ok(r.missing.some(m => m.id === 'practical_qiskit' && /sources/.test(m.reason)), 'missing sources reported');
+    assert.ok(r.missing.some(m => m.id === 'practical_cirq' && /not found/.test(m.reason)), 'missing required lesson reported');
+    assert.strictEqual(r.ok, false);
+
+    const { spawnSync } = require('node:child_process');
+    const pass = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'check-freshness.js'), '--month', '2026-12'], { encoding: 'utf8' });
+    assert.strictEqual(pass.status, 0, pass.stdout + pass.stderr);
+    assert.ok(/dated lessons: 26/.test(pass.stdout), pass.stdout);
+    assert.ok(/stale.*: 0/.test(pass.stdout), pass.stdout);
+    assert.ok(/missing metadata or sources: 0/.test(pass.stdout), pass.stdout);
+    const json = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'check-freshness.js'), '--month', '2026-12', '--json'], { encoding: 'utf8' });
+    assert.strictEqual(json.status, 0, json.stderr);
+    const parsed = JSON.parse(json.stdout);
+    assert.strictEqual(parsed.datedCount, 26);
+    assert.strictEqual(parsed.stale.length, 0);
+    assert.strictEqual(parsed.missing.length, 0);
+    const fail = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'check-freshness.js'), '--month', '2028-01'], { encoding: 'utf8' });
+    assert.notStrictEqual(fail.status, 0, 'future month should fail when dated lessons are stale');
+    assert.ok(/STALE: quantum_sensing/.test(fail.stdout), fail.stdout + fail.stderr);
+    const pkg = JSON.parse(read('package.json'));
+    assert.ok(pkg.scripts['check:freshness']);
+    const ci = read('.github/workflows/ci.yml');
+    assert.ok(ci.includes('npm run check:freshness'));
+    const doc = read('docs/FRESHNESS.md');
+    for (const marker of ['npm run check:freshness', 'Quarterly refresh log', '2026-12-28', 'March 2027', '34 lessons', '26 time-sensitive']) {
+        assert.ok(doc.includes(marker), 'FRESHNESS.md missing: ' + marker);
+    }
+});

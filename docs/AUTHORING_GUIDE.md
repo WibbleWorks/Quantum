@@ -172,7 +172,7 @@ Mix types within a quiz where it adds value (e.g. an ordering question for "arra
 
 ## 5.6 Freshness metadata and the refresh ritual
 
-Time-sensitive lessons (framework/cloud/crypto/AI×quantum/roadmap content) must carry `lastReviewed: "YYYY-MM"` and `sources: [...]`; the lesson header shows a visible "Last reviewed" badge. Follow the quarterly refresh ritual in [`docs/FRESHNESS.md`](FRESHNESS.md) and keep `quantum-course/README.md`'s generated course overview in sync with `npm run gen:readme`.
+Time-sensitive lessons (framework/cloud/crypto/AI×quantum/roadmap content) must carry `lastReviewed: "YYYY-MM"` and `sources: [...]`; the lesson header shows a visible "Last reviewed" badge. Follow the quarterly refresh ritual in [`docs/FRESHNESS.md`](FRESHNESS.md), run `npm run check:freshness` (also in CI), and keep `quantum-course/README.md`'s generated course overview in sync with `npm run gen:readme`.
 
 ## 6. Adding a new lesson — checklist
 
@@ -196,7 +196,7 @@ Before commit, verify:
 - [ ] `window.validateCurriculum(COURSE_DATA)` in the browser console reports **0 errors**
 - [ ] Render the lesson in the browser, take the quiz, confirm 100% on correct answers and that weak concepts are surfaced on wrong answers
 - [ ] If you added a new file, add it to `index.html` (and `scripts/validate-curriculum.js` / `tests/helpers/load-course.js`) in the right place in the load order (see §1), and register the lesson via `CourseRegistry.registerLesson`, not by mutating `COURSE_DATA`
-- [ ] Run `npm test`, `npm run validate`, and `npm run gen:readme` (keeps the README course overview in sync)
+- [ ] Run `npm test`, `npm run validate`, `npm run check:freshness`, and `npm run gen:readme` (keeps the README course overview in sync)
 
 ---
 
