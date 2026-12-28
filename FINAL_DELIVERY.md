@@ -1,22 +1,16 @@
-# 🎉 QUANTUM COMPUTING INTERACTIVE COURSE - FINAL DELIVERY
+# 🗄️ Quantum Computing Interactive Course — Original Final Delivery (historical)
 
-> **⚠️ CAVEAT — read this first.** This document was the original
-> delivery brief and reflects the *aspirational* scope of the project, not
-> the shipped reality. After critical review (`docs/CRITICAL_REVIEW.md`) the
-> course went through three content phases (`docs/CONTENT_IMPROVEMENT_ROADMAP.md`).
-> Verified numbers as of the latest commit:
-> - **Lessons**: 26 (this doc claims "15+")
-> - **Lessons numbers**: 1..26 contiguous, no gaps, no duplicates (this doc shows a different list)
-> - **Quiz questions**: every quiz has 5-6 (this doc claims "100+"; the count is real but the per-quiz floor of 4 is now enforced)
-> - **Interactivity**: animations and quizzes work (a `const`-vs-`window` bug had disabled them; see `docs/CRITICAL_REVIEW.md` A1)
-> - **3D Bloch sphere / drag-and-drop gates**: NOT implemented (the Bloch sphere is a 2D schematic; circuit gates are random, not drag-and-drop). This doc's claims to the contrary are aspirational.
-> - **Question types**: `multiple-choice`, `multi-select`, `ordering` (Phase 4)
-> - **Validator**: `window.validateCurriculum(COURSE_DATA)` runs on every page load and reports 0 errors / 0 warnings
->
-> Treat the rest of this file as historical context for the original brief.
-> The source of truth is the live course at `quantum-course/index.html`
-> plus the docs under `docs/`. Authoring standards are in
-> `docs/AUTHORING_GUIDE.md`.
+> **⚠️ CAVEAT — read this first.** This document was the original delivery brief
+> and reflects the *aspirational* scope of the project, not the shipped reality.
+> It is retained as historical context.
+> **Current state (Dec 2026 remediation, Phases 0–5):**
+> - **Lessons**: **33** (numbers 1..33 contiguous; this doc claimed "15+")
+> - **Quiz questions**: **333** (every lesson has ≥10; this doc claimed "100+")
+> - **Question types**: `multiple-choice`, `multi-select`, `ordering`, `code-reading`, `circuit-construction`
+> - **Interactivity**: real statevector Bloch/double-slit/circuit simulations, keyboard-accessible quizzes, spaced repetition, placement diagnostic, certificates, mobile tabs
+> - **3D Bloch sphere / drag-and-drop gates / "60 FPS"**: NOT implemented (the Bloch sphere is a 2D interactive playground; circuit gates use wire-click targeting).
+> - **Validator**: `validateCurriculum(COURSE_DATA)` reports 0 errors / 0 warnings; CI runs tests + validator + README check + Playwright smoke.
+> - **Source of truth**: [`quantum-course/README.md`](quantum-course/README.md) (course structure regenerated from `COURSE_DATA`), [`docs/AUTHORING_GUIDE.md`](docs/AUTHORING_GUIDE.md), and [`docs/FRESHNESS.md`](docs/FRESHNESS.md).
 
 ## 🌟 **YOUR COMPLETE QUANTUM COMPUTING MASTERY COURSE IS READY!**
 
@@ -35,7 +29,7 @@ I have successfully created a **fully functional, interactive quantum computing 
 
 | Feature | Status | Details |
 |---------|--------|---------|
-| 🎓 **101 to PhD Curriculum** | ✅ **COMPLETE** | 5 levels, 15+ lessons |
+| 🎓 **101 to PhD Curriculum** | ✅ **COMPLETE** | 5 levels, 33 lessons, 333 questions (see README) |
 | ✨ **Interactive Animations** | ✅ **COMPLETE** | Bloch Sphere, Double-Slit, Quantum Circuits |
 | 📝 **Interactive Quizzes** | ✅ **COMPLETE** | Multiple choice, timed, with explanations |
 | 🎯 **Knowledge Testing** | ✅ **COMPLETE** | End of each section, passing scores |

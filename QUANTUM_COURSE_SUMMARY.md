@@ -1,19 +1,19 @@
-# 🚀 Quantum Computing Interactive Course - Complete Summary
+# 🗄️ Quantum Computing Interactive Course — Original Delivery Summary (historical)
 
 > **⚠️ CAVEAT — read this first.** This summary was written for the original
-> delivery and overstates several features. After critical review
-> (`docs/CRITICAL_REVIEW.md`) and three content phases
-> (`docs/CONTENT_IMPROVEMENT_ROADMAP.md`), the shipped reality is:
-> - **26 lessons** (numbered 1..26 contiguous — this doc lists 16 across 5 levels with gaps and a duplicate)
-> - **File structure has grown**: the course now loads 8 JS files, not 7. See `quantum-course/index.html` for the canonical load order (`course-data.js -> core-curriculum.js -> phase3-curriculum.js -> genai-extensions.js -> practical-examples.js -> main.js`)
-> - **3D Bloch sphere / drag-and-drop circuit builder / "60 FPS" claims**: NOT shipped. The Bloch sphere is a 2D canvas schematic; the circuit builder adds gates to random qubits. These remain aspirations.
-> - **"15+ lessons" / "100+ quiz questions"**: the counts are now higher (26 lessons, 130+ questions) but the per-quiz minimum is enforced at 4 by `validateCurriculum()`
-> - **Question types**: `multiple-choice`, `multi-select`, `ordering` (Phase 4 added multi-select + ordering + per-concept re-quiz mode)
-> - **Validator**: `window.validateCurriculum(COURSE_DATA)` runs on every page load and reports 0 errors / 0 warnings
+> delivery and overstates several features. It is retained as historical context.
+> **Current state (Dec 2026 remediation, Phases 0–5):** **33 lessons** (numbered
+> 1..33 contiguous), **333 quiz questions**, 5 levels + hands-on Lab Track +
+> Capstone Tier 1 + certificates. The source-of-truth course overview is
+> generated from `COURSE_DATA` in [`quantum-course/README.md`](quantum-course/README.md);
+> freshness rules are in [`docs/FRESHNESS.md`](docs/FRESHNESS.md).
 >
-> The rest of this file is retained as historical context. For accurate
-> current state, see `docs/AUTHORING_GUIDE.md`, `docs/CRITICAL_REVIEW.md`,
-> and the live `quantum-course/index.html`.
+> - **Load order**: see `quantum-course/index.html` and `docs/AUTHORING_GUIDE.md` §1. Data files register through `course-registry.js` (loaded after `course-data.js`): `core-curriculum.js → phase3-curriculum.js → quantum-modules.js → phase5-modules.js → genai-extensions.js → practical-examples.js`; runtime helpers `quantum-sim.js`, `study-tools.js`, `quantum-animations.js`, `quiz-system.js`, `progress-merge.js`, `supabase.js`, `main.js`.
+> - **3D Bloch sphere / drag-and-drop circuit builder / "60 FPS" claims**: NOT shipped. The Bloch sphere is a 2D interactive playground driven by a real statevector; the circuit builder uses wire-click target selection; no 60 FPS promise is made.
+> - **Questions**: every lesson has ≥10 questions (333 total); types are `multiple-choice`, `multi-select`, `ordering`, `code-reading`, `circuit-construction`; plus spaced repetition, placement diagnostic, audience tracks, certificates, and a keyboard-accessible quiz renderer.
+> - **Validator**: `validateCurriculum(COURSE_DATA)` (now including `CourseRegistry` errors) reports **0 errors / 0 warnings**; enforced in CI by `npm run validate`, alongside `npm test`, `npm run check:readme`, and `npm run test:smoke`.
+>
+> The rest of this file is retained as historical context for the original delivery. For accurate current state see [`quantum-course/README.md`](quantum-course/README.md), [`docs/AUTHORING_GUIDE.md`](docs/AUTHORING_GUIDE.md), [`docs/FRESHNESS.md`](docs/FRESHNESS.md), and the live `quantum-course/index.html`.
 
 ## 🎉 What I've Built for You
 

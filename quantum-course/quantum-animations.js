@@ -227,13 +227,19 @@ class QuantumAnimations {
             container.style.alignItems = 'center';
             container.style.gap = '10px';
             
-            const labelEl = document.createElement('span');
+            const labelEl = document.createElement('label');
             labelEl.textContent = label;
-            labelEl.style.color = '#94a3b8';
+            // Phase 6 Lighthouse fix: text-secondary contrast on surface-light
+            // (AA 6.97:1) + a real label/input association for the range control.
+            labelEl.style.color = '#cbd5e1';
             labelEl.style.fontSize = '0.875rem';
             
             const slider = document.createElement('input');
             slider.type = 'range';
+            const sliderId = 'anim-slider-' + (this._sliderSeq = (this._sliderSeq || 0) + 1);
+            slider.id = sliderId;
+            slider.setAttribute('aria-label', label);
+            labelEl.htmlFor = sliderId;
             slider.min = min;
             slider.max = max;
             // Range inputs default to step=1, which snaps a 0..0.2 slider to 0

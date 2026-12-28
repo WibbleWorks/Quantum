@@ -1,21 +1,15 @@
-# 🎉 **COMPLETE QUANTUM COMPUTING COURSE WITH GENAI & IMPACT MODULES - READY TO USE!**
+# 🗄️ Complete Quantum Computing Course with GenAI & Impact Modules — Implementation Guide (historical)
 
 > **⚠️ CAVEAT — read this first.** This implementation guide was written
 > against the original GenAI extension drop-in (`genai-extensions.js`) and
-> reflects the intermediate state, not the shipped curriculum. After
-> critical review (`docs/CRITICAL_REVIEW.md`) and three content phases
-> (`docs/CONTENT_IMPROVEMENT_ROADMAP.md`), the shipped reality is:
-> - **26 lessons** across 5 levels (numbered 1..26 contiguous)
-> - **Load order**: `course-data.js -> core-curriculum.js -> phase3-curriculum.js -> genai-extensions.js -> practical-examples.js -> main.js` (this doc may show an older order)
-> - **Validator**: `window.validateCurriculum(COURSE_DATA)` runs on page load, 0 errors / 0 warnings
-> - **Docs**: the source of truth is `docs/` (this file is historical context). Authoring standards: `docs/AUTHORING_GUIDE.md`
-> - The claims about "drag-and-drop gates", "3D Bloch sphere", and "60 FPS" in this and other legacy docs are aspirational, not shipped.
->
-> Treat the rest of this file as historical context for the original
-> GenAI + Impact extension integration. The live state lives in
-> `quantum-course/index.html` and `docs/`.
-
----
+> reflects an intermediate state, not the shipped curriculum. It is retained as
+> historical context.
+> **Current state (Dec 2026 remediation, Phases 0–5):**
+> - **33 lessons** across 5 levels (numbered 1..33 contiguous), **333 quiz questions**
+> - **Load order**: see `quantum-course/index.html` and `docs/AUTHORING_GUIDE.md` §1 (data files register through `course-registry.js`)
+> - **Validator**: `validateCurriculum(COURSE_DATA)` reports 0 errors / 0 warnings; CI enforces unit tests, validator, README sync, and Playwright smoke
+> - **Source of truth**: [`quantum-course/README.md`](quantum-course/README.md), [`docs/AUTHORING_GUIDE.md`](docs/AUTHORING_GUIDE.md), [`docs/FRESHNESS.md`](docs/FRESHNESS.md), and the live `quantum-course/index.html`
+> - The claims about "drag-and-drop gates", "3D Bloch sphere", and "60 FPS" in legacy docs are aspirational, not shipped.
 
 ## 🏆 **YOUR REQUEST IS FULLY IMPLEMENTED!**
 
