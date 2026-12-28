@@ -1,4 +1,6 @@
 # Content Improvement & Extension Roadmap
+> **📦 Historical document (pre-Dec-2026 remediation).** Retained for context; current state is **33 lessons / 333 questions** — see [`quantum-course/README.md`](../quantum-course/README.md), [`docs/REVIEW_2026-12.md`](REVIEW_2026-12.md), and [`docs/FRESHNESS.md`](FRESHNESS.md).
+
 
 **Date:** 2026-07-25
 **Prerequisite:** `docs/CRITICAL_REVIEW.md` (showstoppers fixed) - the report below assumes the P0/P1 fixes from that review are merged.

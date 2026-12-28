@@ -1,5 +1,7 @@
 # 🎉 GenAI & Quantum Impact Modules - IMPLEMENTATION COMPLETE!
 
+> **📦 Historical document (pre-Dec-2026 remediation).** This summary describes an early GenAI drop-in (old lesson numbers, 2-question quizzes). Current state: **33 lessons / 333 questions** — see [`README.md`](README.md), [`docs/AUTHORING_GUIDE.md`](../docs/AUTHORING_GUIDE.md), and [`docs/REVIEW_2026-12.md`](../docs/REVIEW_2026-12.md).
+
 ## ✅ **SUCCESS!** The GenAI and Quantum Impact modules have been **fully implemented** into your quantum computing course!
 
 ---

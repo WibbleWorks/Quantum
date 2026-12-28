@@ -47,9 +47,12 @@ quantum-course/
 
 Repo root (outside quantum-course/):
 ├── scripts/validate-curriculum.js  # CI validator (same load order as index.html)
+├── scripts/verify-samples.py       # Framework + capstone Python sample verification (pinned venv)
 ├── scripts/generate-readme.js      # Regenerates the course overview block above (`npm run gen:readme`)
-├── scripts/browser-smoke.mjs          # Playwright browser smoke suite (`npm run test:smoke`)
-├── .github/workflows/ci.yml        # CI: tests + validator + README check + Playwright smoke
+├── scripts/browser-smoke.mjs       # Playwright browser smoke suite (`npm run test:smoke`)
+├── requirements-verify.txt         # Pinned Python frameworks used by CI for verify-samples.py
+├── .github/workflows/ci.yml        # CI: tests + validator + README check + pinned Python samples + Playwright smoke
+├── docs/LIGHTHOUSE_2026-12.md      # Latest Lighthouse audit (accessibility 100 mobile + desktop)
 └── docs/FRESHNESS.md               # Quarterly content-refresh ritual + lastReviewed rule
 ```
 

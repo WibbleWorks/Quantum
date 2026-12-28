@@ -10,7 +10,10 @@
 //   5. certificate page renders an earned certificate and verify link
 //   6. Phase 5 widgets work (M5 statevector memory, M8 role matcher)
 //   7. freshness badge renders only for lessons with lastReviewed
-//   8. no uncaught page errors during the run
+//   8. placement diagnostic (10 Qs, apply recommendation, skipped levels excluded from certs)
+//   9. spaced repetition (due review schedules + concept re-quiz)
+//  10. Phase 5 lessons L30-L33 render content and start quizzes
+//  11. no uncaught page errors during the run
 // Note: this filename intentionally avoids Node's `*-test.mjs` discovery
 // pattern so `npm test` (node --test) never launches a browser.
 // Usage: npm run test:smoke   (requires `npx playwright install chromium`)
@@ -89,6 +92,34 @@ async function main() {
                 results.push({ name, ok: false });
                 failed = true;
             }
+        }
+
+        async function freshIndex() {
+            await page.evaluate(() => { try { localStorage.clear(); } catch (e) { /* ignore */ } }).catch(() => {});
+            await page.goto(baseUrl + '/index.html', { waitUntil: 'load' });
+            await page.waitForFunction(() => typeof window.course !== 'undefined' && typeof window.quizSystem !== 'undefined');
+            await page.evaluate(() => {
+                window.course.completedLessons = new Set();
+                window.course.scores = {};
+                window.course.weakAreas = [];
+                window.course.confidenceLevels = {};
+                window.course.reviewSchedule = {};
+                window.course.placementSkipped = [];
+                window.course.passedLessons = [];
+                window.course.buildNavigation();
+                window.course.updateProgress();
+                window.course.renderDueReviews();
+                window.course.updateCertificateHint();
+                const qs = window.quizSystem;
+                if (qs) {
+                    qs.currentQuiz = null;
+                    qs.userAnswers = [];
+                    qs.score = 0;
+                    qs.levelStats = {};
+                    qs.requizMode = false;
+                    qs.selectedConcepts = null;
+                }
+            });
         }
 
         await page.goto(baseUrl + '/index.html', { waitUntil: 'load' });
@@ -232,6 +263,144 @@ async function main() {
             });
             assert.ok(out.withText && /Last reviewed: \d{4}-\d{2}/.test(out.withText), 'badge missing: ' + out.withText);
             assert.equal(out.without, false, 'lesson without lastReviewed must not render a badge');
+        });
+
+        await check('placement diagnostic: 10 questions, applies recommendation, skipped levels excluded from certs', async () => {
+            await freshIndex();
+            const pre = await page.evaluate(() => {
+                window.course.startPlacementDiagnostic();
+                const qs = window.quizSystem;
+                const started = { isPlacement: !!qs.currentQuiz._placement, count: qs.currentQuiz.questions.length };
+                qs.levelStats = {
+                    beginner: { correct: 2, total: 2 },
+                    intermediate: { correct: 0, total: 2 }
+                };
+                qs.showPlacementResults(0, false);
+                const applyBtn = qs.quizContainer.querySelector('[data-action="apply-placement"]');
+                const applyLevel = applyBtn ? applyBtn.getAttribute('data-level') : null;
+                if (applyBtn) applyBtn.click();
+                return { started, applyLevel };
+            });
+            assert.deepEqual(pre.started, { isPlacement: true, count: 10 });
+            assert.equal(pre.applyLevel, 'intermediate');
+            await page.waitForFunction(() => window.course.currentLessonId === 'single_qubit_gates');
+            const out = await page.evaluate(() => {
+                const earned = window.StudyTools.computeEarnedCertificates(
+                    { completedLessons: Array.from(window.course.completedLessons), placementSkipped: window.course.placementSkipped },
+                    COURSE_DATA
+                ).map(c => c.levelKey);
+                const hintBefore = document.getElementById('certificateCount').textContent;
+                // Mark a genuinely passed level (intermediate) complete; it should earn a cert
+                // while the placement-skipped beginner level still does not.
+                ['single_qubit_gates', 'multi_qubit_gates', 'quantum_circuits'].forEach(id => {
+                    window.course.markLessonComplete(id, 90, []);
+                });
+                const earned2 = window.StudyTools.computeEarnedCertificates(
+                    { completedLessons: Array.from(window.course.completedLessons), placementSkipped: window.course.placementSkipped },
+                    COURSE_DATA
+                ).map(c => c.levelKey);
+                const hintAfter = document.getElementById('certificateCount').textContent;
+                return {
+                    currentLesson: window.course.currentLessonId,
+                    skipped: window.course.placementSkipped.slice().sort(),
+                    passedBefore: Array.from(window.course.passedLessons).length,
+                    earned, hintBefore, earned2, hintAfter
+                };
+            });
+            assert.equal(out.currentLesson, 'single_qubit_gates');
+            assert.deepEqual(out.skipped, ['quantum_mechanics_intro', 'superposition_qubits', 'wave_particle_duality']);
+            assert.deepEqual(out.earned, [], 'placement-skipped level must not earn a certificate');
+            assert.equal(out.hintBefore, '', 'sidebar hint must match zero earned certificates');
+            assert.deepEqual(out.earned2, ['intermediate'], 'genuinely passed level earns its certificate; skipped beginner does not');
+            assert.equal(out.hintAfter, '(1)', 'sidebar hint must match the earned certificate count');
+        });
+
+        await check('spaced repetition: weak concept schedules a due review and starts a concept re-quiz', async () => {
+            await freshIndex();
+            const pre = await page.evaluate(() => {
+                window.course.recordReviewOutcome({
+                    lessonId: 'quantum_mechanics_intro',
+                    weakConcepts: ['Quantum Measurement'],
+                    masteredConcepts: [],
+                    concepts: ['Quantum Measurement']
+                });
+                const saved = JSON.parse(localStorage.getItem('quantumCourseProgress') || '{}');
+                const savedEntry = saved.reviewSchedule ? saved.reviewSchedule['Quantum Measurement'] : null;
+                const dueInDays = savedEntry ? Math.round((savedEntry.due - Date.now()) / 86400000) : null;
+                // Force the live schedule entry due (the saved copy above is only inspected).
+                const live = window.course.reviewSchedule['Quantum Measurement'];
+                if (live) live.due = Date.now() - 1000;
+                window.course.renderDueReviews();
+                const btn = document.querySelector('#reviewDueList .review-due-item');
+                const label = btn ? btn.textContent : null;
+                if (btn) btn.click();
+                return { dueInDays, label };
+            });
+            assert.equal(pre.dueInDays, 1);
+            assert.ok(pre.label && /Quantum Measurement/.test(pre.label), 'due review button missing: ' + pre.label);
+            await page.waitForFunction(() => {
+                const qs = window.quizSystem;
+                return qs.requizMode === true && Array.isArray(qs.selectedConcepts) &&
+                    qs.selectedConcepts.includes('Quantum Measurement') && !!qs.currentQuiz;
+            });
+            const out = await page.evaluate(() => {
+                const qs = window.quizSystem;
+                return {
+                    requiz: qs.requizMode,
+                    concepts: qs.selectedConcepts,
+                    lesson: window.course.currentLessonId,
+                    qCount: qs.currentQuiz ? qs.currentQuiz.questions.length : 0
+                };
+            });
+            assert.equal(out.requiz, true);
+            assert.deepEqual(out.concepts, ['Quantum Measurement']);
+            assert.equal(out.lesson, 'quantum_mechanics_intro');
+            assert.ok(out.qCount >= 1);
+        });
+
+        await check('Phase 5 lessons (L30-L33) render their own content and start quizzes', async () => {
+            await freshIndex();
+            const expected = {
+                ai_quantum_both_directions: 'AI × Quantum: Both Directions',
+                quantum_software_stack: 'The Quantum Software Stack Lab',
+                quantum_networking: 'Quantum Networking & Distributed Quantum Computing',
+                quantum_careers: 'Careers in Quantum'
+            };
+            const rows = await page.evaluate(async (expected) => {
+                const out = [];
+                for (const id of Object.keys(expected)) {
+                    window.quizSystem.currentQuiz = null;
+                    await window.course.showLesson(id);
+                    const titleEl = document.querySelector('#lessonContainer .lesson-header .lesson-title');
+                    const sections = document.querySelectorAll('#lessonContainer .lesson-content .lesson-section').length;
+                    const startBtn = Array.from(document.querySelectorAll('#lessonContainer button'))
+                        .find(b => /Start Knowledge Check/.test(b.textContent));
+                    const activeLesson = window.course.currentLessonId;
+                    window.course.startQuiz(id);
+                    const q = window.quizSystem.currentQuiz;
+                    out.push({
+                        id,
+                        title: titleEl ? titleEl.textContent.trim() : null,
+                        activeLesson,
+                        quizLessonId: q ? q._lessonId : null,
+                        sections,
+                        hasStart: !!startBtn,
+                        qCount: q ? q.questions.length : 0,
+                        rendered: document.querySelectorAll('#quizContainer .quiz-option').length > 0
+                    });
+                }
+                return out;
+            }, expected);
+            for (const row of rows) {
+                assert.equal(row.activeLesson, row.id, row.id + ' showLesson did not activate');
+                assert.equal(row.title, expected[row.id], row.id + ' rendered title mismatch');
+                assert.ok(row.sections >= 6, row.id + ' expected >=6 sections, got ' + row.sections);
+                assert.equal(row.hasStart, true, row.id + ' Start Knowledge Check button missing');
+                assert.equal(row.quizLessonId, row.id, row.id + ' quiz not stamped to lesson');
+                assert.ok(row.qCount >= 6, row.id + ' quiz should sample >=6 questions, got ' + row.qCount);
+                assert.equal(row.rendered, true, row.id + ' quiz options not rendered');
+            }
+            await freshIndex();
         });
 
         await check('no uncaught page errors during smoke run', async () => {
