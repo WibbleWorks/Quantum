@@ -134,7 +134,7 @@ Supabase's free tier covers:
 - 50,000 monthly active users on auth
 - 2 GB storage
 
-A course the size of this one (33 lessons, ~10 quiz attempts per learner × 1000 users = 10K attempts) stays well within free tier; the SQL is designed to keep every table indexable and small.
+A course the size of this one (34 lessons, ~10 quiz attempts per learner × 1000 users = 10K attempts) stays well within free tier; the SQL is designed to keep every table indexable and small.
 
 ## 9. Troubleshooting
 

@@ -4,8 +4,8 @@
 > against the original GenAI extension drop-in (`genai-extensions.js`) and
 > reflects an intermediate state, not the shipped curriculum. It is retained as
 > historical context.
-> **Current state (Dec 2026 remediation, Phases 0–5):**
-> - **33 lessons** across 5 levels (numbered 1..33 contiguous), **333 quiz questions**
+> **Current state (Dec 2026 remediation, Phases 0–8):**
+> - **34 lessons** across 5 levels (numbered 1..34 contiguous), **345 quiz questions**
 > - **Load order**: see `quantum-course/index.html` and `docs/AUTHORING_GUIDE.md` §1 (data files register through `course-registry.js`)
 > - **Validator**: `validateCurriculum(COURSE_DATA)` reports 0 errors / 0 warnings; CI enforces unit tests, validator, README sync, pinned Python sample verification (`verify-samples.py`), and Playwright smoke
 > - **Source of truth**: [`quantum-course/README.md`](quantum-course/README.md), [`docs/AUTHORING_GUIDE.md`](docs/AUTHORING_GUIDE.md), [`docs/FRESHNESS.md`](docs/FRESHNESS.md), and the live `quantum-course/index.html`

@@ -8,17 +8,17 @@ const { spawnSync } = require('node:child_process');
 const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 
-test('docs hygiene: top-level legacy summaries carry historical banners + current 33/333 counts', () => {
+test('docs hygiene: top-level legacy summaries carry historical banners + current 34/345 counts', () => {
     for (const f of ['QUANTUM_COURSE_SUMMARY.md', 'FINAL_DELIVERY.md', 'FINAL_IMPLEMENTATION_GUIDE.md']) {
         const s = read(f);
         assert.ok(/historical/i.test(s.slice(0, 1200)), f + ' should be labelled historical in its header');
-        assert.ok(s.includes('33 lessons'), f + ' should state current lesson count');
-        assert.ok(s.includes('333'), f + ' should state current quiz-question count');
+        assert.ok(s.includes('34 lessons'), f + ' should state current lesson count');
+        assert.ok(s.includes('345'), f + ' should state current quiz-question count');
         assert.ok(s.includes('quantum-course/README.md'), f + ' should point to the current README');
         assert.ok(s.includes('docs/FRESHNESS.md'), f + ' should point to freshness rules');
     }
     assert.ok(read('docs/CURRICULUM_QUALITY_REMEDIATION_PLAN.md').slice(0, 600).includes('Historical snapshot'));
-    assert.ok(read('docs/SUPABASE_SETUP.md').includes('33 lessons'));
+    assert.ok(read('docs/SUPABASE_SETUP.md').includes('34 lessons'));
     for (const f of ['docs/CONTENT_IMPROVEMENT_ROADMAP.md', 'docs/CRITICAL_REVIEW.md', 'quantum-course/IMPLEMENTATION_SUMMARY.md']) {
         assert.ok(/Historical document/i.test(read(f).slice(0, 800)), f + ' should carry a historical banner');
     }

@@ -43,8 +43,8 @@ test('registry: full course loads with 0 errors; duplicate/unknown/mismatched re
         });
         return { lessons: n, questions: q };
     })()`);
-    assert.strictEqual(snapshot.lessons, 33);
-    assert.strictEqual(snapshot.questions, 333);
+    assert.strictEqual(snapshot.lessons, 34);
+    assert.strictEqual(snapshot.questions, 345);
 
     // Synthetic registry behaviour with a minimal base COURSE_DATA.
     const mini = loadScripts(['course-registry.js']);
@@ -74,7 +74,7 @@ test('CI validator script: exits 0 and reports 0 errors/0 warnings on the real c
     const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'validate-curriculum.js')], { encoding: 'utf8' });
     assert.strictEqual(r.status, 0, 'validator script failed: ' + r.stdout + r.stderr);
     assert.ok(/0 errors, 0 warnings/.test(r.stdout), r.stdout);
-    assert.ok(/33 lessons, 333 questions/.test(r.stdout), r.stdout);
+    assert.ok(/34 lessons, 345 questions/.test(r.stdout), r.stdout);
 });
 
 test('README generator: check passes on repo; detects drift on a modified copy; generated block matches data', () => {
@@ -84,17 +84,17 @@ test('README generator: check passes on repo; detects drift on a modified copy; 
     assert.strictEqual(check.status, 0, check.stdout + check.stderr);
     const readme = read('quantum-course/README.md');
     assert.ok(readme.includes('<!-- COURSE_OVERVIEW:START -->') && readme.includes('<!-- COURSE_OVERVIEW:END -->'));
-    assert.ok(readme.includes('**33 lessons, 333 quiz questions**'), 'generated counts present');
+    assert.ok(readme.includes('**34 lessons, 345 quiz questions**'), 'generated counts present');
     assert.ok(readme.includes('capstone.html') && readme.includes('certificate.html'));
     // drift detection on a temp copy
     const tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'qreadme-')), 'README.md');
-    fs.writeFileSync(tmp, readme.replace('**33 lessons, 333 quiz questions**', '**1 lessons, 1 quiz questions**'));
+    fs.writeFileSync(tmp, readme.replace('**34 lessons, 345 quiz questions**', '**1 lessons, 1 quiz questions**'));
     const bad = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'generate-readme.js'), '--check', '--file', tmp], { encoding: 'utf8' });
     assert.notStrictEqual(bad.status, 0, 'drifted README should fail --check');
     // generator write mode repairs the copy
     const fix = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'generate-readme.js'), '--file', tmp], { encoding: 'utf8' });
     assert.strictEqual(fix.status, 0, fix.stdout + fix.stderr);
-    assert.ok(fs.readFileSync(tmp, 'utf8').includes('**33 lessons, 333 quiz questions**'));
+    assert.ok(fs.readFileSync(tmp, 'utf8').includes('**34 lessons, 345 quiz questions**'));
 });
 
 test('freshness: lesson header renders Last reviewed badge; CSS + FRESHNESS.md ritual present', () => {

@@ -1,0 +1,101 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const { loadCourse, evalJSON } = require('./helpers/load-course');
+
+const ROOT = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+
+function lessonData(ctx, id) {
+    return evalJSON(ctx, `(function () {
+        var found = null;
+        ['beginner','intermediate','advanced','expert','phd'].forEach(function (k) {
+            var lv = COURSE_DATA.levels[k];
+            if (lv && lv.lessons && lv.lessons['${id}']) found = { level: k, l: lv.lessons['${id}'] };
+        });
+        return found ? {
+            level: found.level, id: found.l.id, number: found.l.number, title: found.l.title,
+            prerequisites: found.l.prerequisites, passingScore: found.l.quiz.passingScore,
+            questions: found.l.quiz.questions, concepts: found.l.concepts, content: found.l.content,
+            lastReviewed: found.l.lastReviewed, sources: found.l.sources
+        } : null;
+    })()`);
+}
+
+test('M9 Quantum Sensing Primer (L34): structure, content, crisp accuracy', () => {
+    const ctx = loadCourse();
+    const l = lessonData(ctx, 'quantum_sensing');
+    assert.ok(l, 'quantum_sensing missing');
+    assert.strictEqual(l.id, 'quantum_sensing');
+    assert.strictEqual(l.number, 34);
+    assert.strictEqual(l.level, 'expert');
+    assert.deepStrictEqual(l.prerequisites, ['quantum_mechanics_intro']);
+    assert.strictEqual(l.passingScore, 85);
+    assert.ok(Array.isArray(l.questions) && l.questions.length === 12, 'need 12 questions, got ' + (l.questions && l.questions.length));
+    assert.ok(l.questions.some(q => q.type === 'multi-select'), 'need a multi-select question');
+    assert.ok(l.questions.some(q => q.type === 'ordering'), 'need an ordering question');
+    assert.ok(Array.isArray(l.sources) && l.sources.length >= 3, 'need >=3 sources');
+    assert.ok(/^\d{4}-(0[1-9]|1[0-2])$/.test(l.lastReviewed), 'YYYY-MM');
+    assert.ok(l.lastReviewed >= '2026-12', 'current refresh ' + l.lastReviewed);
+    const ids = new Set();
+    for (const q of l.questions) {
+        assert.ok(q.concept && l.concepts.includes(q.concept), 'concept not in list: ' + q.concept);
+        assert.ok(q.explanation && q.explanation.length > 15, q.id + ' lacks explanation');
+        assert.ok(!ids.has(q.id), 'duplicate q id ' + q.id);
+        ids.add(q.id);
+        const t = q.type || 'multiple-choice';
+        if (t === 'multiple-choice' || t === 'code-reading') {
+            assert.strictEqual(q.options.filter(o => o.isCorrect).length, 1, q.id + ' needs one correct');
+        }
+        if (t === 'multi-select') {
+            const c = q.options.filter(o => o.isCorrect).length;
+            assert.ok(c >= 1 && c < q.options.length, q.id + ' degenerate multi-select');
+        }
+        if (t === 'ordering') {
+            assert.deepStrictEqual(q.options.map(o => o.order).sort((a, b) => a - b), q.options.map((_, i) => i));
+        }
+    }
+    for (const marker of ["What you'll build", "Let's compute", 'Common misconception', 'Why this matters']) {
+        assert.ok(l.content.includes(marker), 'missing content marker: ' + marker);
+    }
+    for (const term of ['atomic clock', 'optical lattice', 'Ramsey', 'Mach-Zehnder', 'gravimeter',
+        'magnetometer', 'NV centre', 'SQUID', 'squeezing', 'standard quantum limit', 'Heisenberg limit',
+        'QED-C', 'networked sensing', 'clock network', '1e-18', '1.1 × 10', '1.58 × 10', 'no-cloning']) {
+        assert.ok(l.content.toLowerCase().includes(term.toLowerCase()), 'M9 missing term: ' + term);
+    }
+    for (const concept of ['Atomic Clocks', 'Ramsey Interferometry', 'Atom Interferometry', 'Magnetometry',
+        'Quantum Limits & Squeezing', 'Distributed Quantum Sensing', 'Quantum Sensing Landscape']) {
+        assert.ok(l.concepts.includes(concept), 'missing concept: ' + concept);
+    }
+    assert.ok(/does not mean|No\./.test(l.content), 'common misconception refuted');
+    const q3 = l.questions.find(q => q.id === 'q3');
+    assert.ok(q3.options.some(o => o.isCorrect && /10\^-16/.test(o.text)), 'q3 redshift calculation option');
+});
+
+test('M9 wiring: phase8-modules.js loads after phase5-modules.js and before genai-extensions.js everywhere', () => {
+    for (const p of ['quantum-course/index.html', 'quantum-course/certificate.html', 'quantum-course/admin.html']) {
+        const html = read(p);
+        const p5 = html.indexOf('src="phase5-modules.js"');
+        const p8 = html.indexOf('src="phase8-modules.js"');
+        const genai = html.indexOf('src="genai-extensions.js"');
+        assert.ok(p5 >= 0 && p8 > p5 && genai > p8, p + ' script order wrong');
+    }
+    for (const p of ['tests/helpers/load-course.js', 'scripts/validate-curriculum.js']) {
+        const s = read(p);
+        assert.ok(s.includes("'phase5-modules.js',") && s.indexOf("'phase5-modules.js'") < s.indexOf("'phase8-modules.js'"));
+        assert.ok(s.indexOf("'phase8-modules.js'") < s.indexOf("'genai-extensions.js'"));
+    }
+    const ctx = loadCourse();
+    assert.deepStrictEqual(evalJSON(ctx, 'CourseRegistry.getErrors()'), []);
+    const counts = evalJSON(ctx, `(function(){
+        var n = 0, q = 0;
+        Object.values(COURSE_DATA.levels).forEach(function (lv) {
+            Object.values(lv.lessons || {}).forEach(function (l) { n++; q += l.quiz.questions.length; });
+        });
+        return { lessons: n, questions: q };
+    })()`);
+    assert.strictEqual(counts.lessons, 34);
+    assert.strictEqual(counts.questions, 345);
+});

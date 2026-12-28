@@ -2,8 +2,8 @@
 
 > **⚠️ CAVEAT — read this first.** This summary was written for the original
 > delivery and overstates several features. It is retained as historical context.
-> **Current state (Dec 2026 remediation, Phases 0–5):** **33 lessons** (numbered
-> 1..33 contiguous), **333 quiz questions**, 5 levels + hands-on Lab Track +
+> **Current state (Dec 2026 remediation, Phases 0–8):** **34 lessons** (numbered
+> 1..34 contiguous), **345 quiz questions**, 5 levels + hands-on Lab Track +
 > Capstone Tier 1 + certificates. The source-of-truth course overview is
 > generated from `COURSE_DATA` in [`quantum-course/README.md`](quantum-course/README.md);
 > freshness rules are in [`docs/FRESHNESS.md`](docs/FRESHNESS.md).

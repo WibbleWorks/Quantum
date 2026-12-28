@@ -84,7 +84,7 @@ function buildCourseOverview(data) {
         '',
         `**${totalLessons} lessons, ${totalQuestions} quiz questions** (${typeSummary}), 5 levels + the hands-on Lab Track. Run \`npm run validate\` / \`npm test\` at the repo root to verify the curriculum invariants.`,
         '',
-        'Assessment & credentials: **Capstone Tier 1** ([capstone.html](capstone.html)) · **Certificates** ([certificate.html](certificate.html)). Lessons carrying a `lastReviewed` date show a visible **Last reviewed: YYYY-MM** badge in the lesson header — see [docs/FRESHNESS.md](../docs/FRESHNESS.md) for the quarterly refresh ritual.',
+        'Assessment & credentials: **Capstone Tiers 1–3** ([capstone.html](capstone.html)) · **Certificates** ([certificate.html](certificate.html)). Lessons carrying a `lastReviewed` date show a visible **Last reviewed: YYYY-MM** badge in the lesson header — see [docs/FRESHNESS.md](../docs/FRESHNESS.md) for the quarterly refresh ritual.',
         '',
         END
     ].join('\n');
