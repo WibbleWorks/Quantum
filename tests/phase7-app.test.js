@@ -299,3 +299,26 @@ test('Executive math-depth toggle hides both matrix math and lesson code example
     assert.ok(/math/i.test(desc) && /code/i.test(desc), 'executive track description should mention math and code');
     assert.strictEqual(ctx.window.StudyTools.resolveTrackSettings('executive').showMath, false);
 });
+
+test('main.js / index.html wire attempt queue, online flush and attemptCounts persistence', () => {
+    const fs = require('node:fs');
+    const path = require('node:path');
+    const main = fs.readFileSync(path.join(__dirname, '..', 'quantum-course', 'main.js'), 'utf8');
+    for (const marker of [
+        'attemptCounts', 'recordQuizAttempt(attempt)', 'flushQuizAttempts()',
+        "window.addEventListener('online'", "quantumCoursePendingAttempts",
+        'AQ.nextAttemptNumber', 'AQ.drain', 'AQ.enqueue'
+    ]) {
+        assert.ok(main.includes(marker), 'main.js missing: ' + marker);
+    }
+    assert.ok(main.includes('this.flushQuizAttempts();'), 'init/auth should flush queued attempts');
+    const html = fs.readFileSync(path.join(__dirname, '..', 'quantum-course', 'index.html'), 'utf8');
+    assert.ok(html.indexOf('src="attempt-queue.js"') < html.indexOf('src="main.js"'), 'attempt-queue.js must load before main.js');
+    assert.ok(html.indexOf('src="progress-merge.js"') < html.indexOf('src="attempt-queue.js"'), 'attempt-queue.js loads after progress-merge.js');
+    const readme = fs.readFileSync(path.join(__dirname, '..', 'quantum-course', 'README.md'), 'utf8');
+    assert.ok(readme.includes('Offline quiz-attempt queue') && readme.includes('Instructor dashboard'));
+    const smoke = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'browser-smoke.mjs'), 'utf8');
+    for (const marker of ['offline quiz attempt queue numbers attempts', 'admin.html renders safely', 'Executive toggle hides lesson math']) {
+        assert.ok(smoke.includes(marker), 'smoke suite missing Phase 7 check: ' + marker);
+    }
+});
