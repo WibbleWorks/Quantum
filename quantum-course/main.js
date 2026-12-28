@@ -132,7 +132,12 @@ class QuantumCourse {
                             this.flushQuizAttempts();
                         });
                     } else {
-                        // Signed out: clear out the (now-unowned) cloud progress
+                        // Signed out: drop cached cloud-bound state so the next
+                        // account cannot renumber or attribute against this one.
+                        this._cloudAttemptCounts = null;
+                        this._attemptFlusher = null;
+                        this._attemptFlusherOwner = null;
+                        // Clear out the (now-unowned) cloud progress
                         // so the visible state reflects the localStorage cache
                         // only and never shows stale signed-in-elsewhere data
                         // to a stranger on a shared machine.
@@ -776,8 +781,15 @@ class QuantumCourse {
             var epochAtCreate = this._queueEpoch;
             this._attemptFlusherOwner = owner;
             this._attemptFlusher = AQ.createAttemptFlusher({
-                readQueue: function () { return self._readPendingAttempts(owner); },
-                writeQueue: function (q) { self._writePendingAttempts(q, owner); },
+                // If the epoch changed mid-drain (reset), do not read or write
+                // the queue: the stale drain must not delete attempts recorded
+                // after the reset.
+                readQueue: function () {
+                    return self._queueEpoch === epochAtCreate ? self._readPendingAttempts(owner) : [];
+                },
+                writeQueue: function (q) {
+                    if (self._queueEpoch === epochAtCreate) self._writePendingAttempts(q, owner);
+                },
                 send: function (item) {
                     // Bind each flush to the account + epoch it started with:
                     // stop (keeping unsent items in the owner's queue) if the

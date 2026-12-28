@@ -316,6 +316,9 @@ test('main.js / index.html wire attempt queue, online flush and attemptCounts pe
     assert.ok(main.includes('this.loadProgress().then(() => { this.flushQuizAttempts(); })'), 'initial flush must wait for cloud merge/renumber');
     assert.ok(main.includes('_queueEpoch'), 'reset must invalidate in-flight flushes');
     assert.ok(main.includes('self._queueEpoch !== epochAtCreate'), 'in-flight sends must stop after reset/account change');
+    assert.ok(/readQueue: function \(\) \{\s*return self\._queueEpoch === epochAtCreate/.test(main), 'stale drain must not read queue after reset');
+    assert.ok(main.includes('if (self._queueEpoch === epochAtCreate) self._writePendingAttempts(q, owner);'), 'stale drain must not write queue after reset');
+    assert.ok(main.includes('this._cloudAttemptCounts = null;'), 'sign-out must clear cached cloud counts');
     const html = fs.readFileSync(path.join(__dirname, '..', 'quantum-course', 'index.html'), 'utf8');
     assert.ok(html.indexOf('src="attempt-queue.js"') < html.indexOf('src="main.js"'), 'attempt-queue.js must load before main.js');
     assert.ok(html.indexOf('src="progress-merge.js"') < html.indexOf('src="attempt-queue.js"'), 'attempt-queue.js loads after progress-merge.js');
