@@ -36,7 +36,7 @@
 
 ## Task 6.3: CI runs `scripts/verify-samples.py` with pinned Python frameworks
 
-**Files:** `requirements-verify.txt` (new, pinned direct versions from `/tmp/qcourse-venv`: qiskit==2.6.3, qiskit-aer==0.18.4, cirq-core==1.8.0, pennylane==0.45.1, pennylane-lightning==0.45.0, amazon-braket-sdk==1.129.0, numpy==2.5.5, scipy==1.18.1 — exact pins matching the verified env), `.github/workflows/ci.yml` (add `actions/setup-python@v5` with `python-version: '3.13'` + `pip install -r requirements-verify.txt` + `python scripts/verify-samples.py`), `tests/phase6-ops.test.js` (static checks: CI runs verify-samples, requirements pins the five frameworks, script exists), maybe README/plan note.
+**Files:** `requirements-verify.txt` (new, pinned direct versions from `/tmp/qcourse-venv`: qiskit==2.6.3, qiskit-aer==0.18.4, cirq-core==1.8.0, pennylane==0.45.1, amazon-braket-sdk==1.129.0, numpy==2.5.5, scipy==1.18.1 — exact pins matching the verified env), `.github/workflows/ci.yml` (add `actions/setup-python@v5` with `python-version: '3.15'` + `pip install -r requirements-verify.txt` + `python scripts/verify-samples.py`), `tests/phase6-ops.test.js` (static checks: CI runs verify-samples, requirements pins the five frameworks, script exists), maybe README/plan note.
 
 **Verify locally:** `/tmp/qcourse-venv/bin/python scripts/verify-samples.py` passes; test whether a fresh venv can install pinned requirements if network allows (best effort; record result). CI step ordering: after Node/Playwright? independent; run before or after smoke; logical order after unit/validate/readme before smoke.
 
@@ -67,7 +67,7 @@
 - **New lessons render**: L30–L33 `showLesson` renders title + ≥6 `.lesson-section` blocks + Start Knowledge Check button; starting quiz on L31 yields ≥6 questions; M5/M8 widgets already covered.
 - Keep existing 8 checks; ensure ordering/cleanup doesn't leak state (reload/clear localStorage between groups).
 
-**Verify:** `npm run test:smoke` (14/14 expected), `npm test`.
+**Verify:** `npm run test:smoke` (11/11 expected; certificate parity folded into the placement check), `npm test`.
 
 **Commit** `test(smoke): cover placement, spaced repetition, certificate parity, and Phase 5 lessons`.
 
@@ -86,3 +86,5 @@ Update `quantum-course/README.md` CI note if needed (verify-samples now in CI), 
 - All gates green; review + council approved; PR #6 opened with WibbleWorks credential.
 
 *Plan authored 2026-12-28 for Phase 6.*
+
+> **Implementation note (2026-12-28):** CI uses Python 3.15 (matching the verified venv); smoke suite ended at 11 checks; `pennylane-lightning` pin was dropped because `verify-samples.py` uses `pennylane` `default.qubit`.

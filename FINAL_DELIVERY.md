@@ -9,7 +9,7 @@
 > - **Question types**: `multiple-choice`, `multi-select`, `ordering`, `code-reading`, `circuit-construction`
 > - **Interactivity**: real statevector Bloch/double-slit/circuit simulations, keyboard-accessible quizzes, spaced repetition, placement diagnostic, certificates, mobile tabs
 > - **3D Bloch sphere / drag-and-drop gates / "60 FPS"**: NOT implemented (the Bloch sphere is a 2D interactive playground; circuit gates use wire-click targeting).
-> - **Validator**: `validateCurriculum(COURSE_DATA)` reports 0 errors / 0 warnings; CI runs tests + validator + README check + Playwright smoke.
+> - **Validator**: `validateCurriculum(COURSE_DATA)` reports 0 errors / 0 warnings; CI runs tests + validator + README check + pinned Python sample verification (`verify-samples.py`) + Playwright smoke.
 > - **Source of truth**: [`quantum-course/README.md`](quantum-course/README.md) (course structure regenerated from `COURSE_DATA`), [`docs/AUTHORING_GUIDE.md`](docs/AUTHORING_GUIDE.md), and [`docs/FRESHNESS.md`](docs/FRESHNESS.md).
 
 ## 🌟 **YOUR COMPLETE QUANTUM COMPUTING MASTERY COURSE IS READY!**

@@ -18,7 +18,7 @@ Quantum computing content decays quickly: the December 2026 review documented ch
    - check advantage claims against the claims ledger (L29) and resource-estimate updates;
    - update deprecated names, dates, vendor targets and code snippets.
 4. **Update metadata**: set `lastReviewed: "YYYY-MM"` and add/adjust `sources` on every lesson whose body was revised (do not bump the date without reading the body).
-5. **Re-verify runnable samples**: `/tmp/qcourse-venv/bin/python scripts/verify-samples.py` when Python/Qiskit/Cirq/PennyLane/Braket/capstone samples change.
+5. **Re-verify runnable samples**: `/tmp/qcourse-venv/bin/python scripts/verify-samples.py` when Python/Qiskit/Cirq/PennyLane/Braket/capstone samples change. CI runs the same script against the pinned versions in `requirements-verify.txt` (Qiskit 2.6.3, Aer 0.18.4, Cirq 1.8.0, PennyLane 0.45.1, Braket SDK 1.129.0).
 6. **Regenerate docs**: `npm run gen:readme`, then commit content + metadata together.
 7. **Record the review**: add a dated entry or plan doc under `docs/plans/`; note any vendor claims still marked as forward-looking.
 

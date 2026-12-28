@@ -38,11 +38,11 @@ Hosting recommendations (future work, not blocking): minify/bundle scripts behin
 ```bash
 cd quantum-course && python3 -m http.server 8790 --bind 127.0.0.1 &
 export CHROME_PATH="/path/to/Google Chrome for Testing"
-npx --yes lighthouse "http://127.0.0.1:8790/index.html" \
+npx --yes lighthouse@13.9.1 "http://127.0.0.1:8790/index.html" \
   --output=json --output-path=lh-mobile.json \
   --chrome-flags="--headless=new --no-sandbox" \
   --only-categories=performance,accessibility,best-practices,seo
-npx --yes lighthouse "http://127.0.0.1:8790/index.html" --preset=desktop \
+npx --yes lighthouse@13.9.1 "http://127.0.0.1:8790/index.html" --preset=desktop \
   --output=json --output-path=lh-desktop.json \
   --chrome-flags="--headless=new --no-sandbox" \
   --only-categories=performance,accessibility,best-practices,seo

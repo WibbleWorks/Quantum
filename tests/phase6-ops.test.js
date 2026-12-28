@@ -19,8 +19,11 @@ test('docs hygiene: top-level legacy summaries carry historical banners + curren
     }
     assert.ok(read('docs/CURRICULUM_QUALITY_REMEDIATION_PLAN.md').slice(0, 600).includes('Historical snapshot'));
     assert.ok(read('docs/SUPABASE_SETUP.md').includes('33 lessons'));
-    for (const f of ['docs/CONTENT_IMPROVEMENT_ROADMAP.md', 'docs/CRITICAL_REVIEW.md']) {
-        assert.ok(/Historical document/i.test(read(f).slice(0, 600)), f + ' should carry a historical banner');
+    for (const f of ['docs/CONTENT_IMPROVEMENT_ROADMAP.md', 'docs/CRITICAL_REVIEW.md', 'quantum-course/IMPLEMENTATION_SUMMARY.md']) {
+        assert.ok(/Historical document/i.test(read(f).slice(0, 800)), f + ' should carry a historical banner');
+    }
+    for (const f of ['FINAL_DELIVERY.md', 'FINAL_IMPLEMENTATION_GUIDE.md', 'QUANTUM_COURSE_SUMMARY.md']) {
+        assert.ok(/pinned Python sample verification/i.test(read(f)), f + ' CI summary should mention pinned Python verification');
     }
 });
 
@@ -33,6 +36,8 @@ test('CI: requirements-verify.txt pins frameworks and workflow runs verify-sampl
         assert.ok(req.includes(line), 'requirements-verify.txt missing ' + line);
     }
     assert.ok(req.includes('numpy==2.5.5') && req.includes('scipy==1.18.1'));
+    assert.ok(!/^pennylane-lightning==/m.test(req), 'unused Lightning pin should be dropped');
+    assert.ok(read('docs/FRESHNESS.md').includes('requirements-verify.txt'));
     const wf = read('.github/workflows/ci.yml');
     for (const marker of [
         'actions/setup-python@v5', 'python-version', 'pip install -r requirements-verify.txt',
@@ -55,6 +60,7 @@ test('Lighthouse audit recorded + slider label/contrast regression fixed', () =>
     for (const marker of ['Accessibility', 'Best Practices', 'SEO', 'Performance', '100', 'color-contrast', 'label', '13.9.1']) {
         assert.ok(doc.includes(marker), 'Lighthouse doc missing: ' + marker);
     }
+    assert.ok(doc.includes('lighthouse@13.9.1'), 'reproduce commands should pin Lighthouse 13.9.1');
     const anim = read('quantum-course/quantum-animations.js');
     assert.ok(anim.includes("const labelEl = document.createElement('label')"), 'slider label should be a <label> element');
     assert.ok(anim.includes("labelEl.style.color = '#cbd5e1'"), 'slider label should use AA-contrast #cbd5e1');
@@ -67,8 +73,8 @@ test('Lighthouse audit recorded + slider label/contrast regression fixed', () =>
 test('smoke suite covers placement, spaced repetition, certificate parity, and Phase 5 lesson rendering', () => {
     const smoke = read('scripts/browser-smoke.mjs');
     for (const marker of [
-        'placement diagnostic: 10 questions', 'spaced repetition: weak concept schedules',
-        'Phase 5 lessons (L30-L33) render', 'placement-skipped level must not earn a certificate',
+        'placement diagnostic: 10 questions, applies recommendation', 'spaced repetition: weak concept schedules a due review',
+        'Phase 5 lessons (L30-L33) render their own content', 'placement-skipped level must not earn a certificate',
         'freshness badge renders only for lessons with lastReviewed'
     ]) {
         assert.ok(smoke.includes(marker), 'smoke script missing check: ' + marker);
