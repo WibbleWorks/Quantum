@@ -191,7 +191,7 @@ SAMPLES = {
             qc.h([0, 1])
             for _ in range(iterations):
                 qc.cz(0, 1)              # oracle: phase-flip |11>
-                qc.h([0, 1])             # diffusion: reflection about |00>
+                qc.h([0, 1])             # diffusion: reflection about the uniform superposition
                 qc.x([0, 1])
                 qc.cz(0, 1)
                 qc.x([0, 1])

@@ -64,13 +64,9 @@
             </section>
 
 
-            <section class="capstone-section" id="tier-1" aria-labelledby="tier-1-heading">
-                <h2 id="tier-1-heading">Tier 1 &mdash; Bell pair from simulator to noisy Qiskit (Beginner &middot; 2&ndash;4 hours)</h2>
-                <p><strong>Goal:</strong> build a Bell pair in the in-browser simulator and in Qiskit 2.x, add depolarizing noise, compare the distributions, and explain the difference. No new theory is required: everything you need is in L1&ndash;L9 (superposition, gates, circuits, entanglement, and the Qiskit lab).</p>
-            </section>
 
-            <section class="capstone-section" aria-labelledby="goal-heading">
-                <h2 id="goal-heading">🎯 Goal &amp; prerequisites</h2>
+            <section class="capstone-section" id="tier-1" aria-labelledby="goal-heading">
+                <h2 id="goal-heading">🎯 Tier 1 (Beginner, 2&ndash;4 hours) &mdash; Goal &amp; prerequisites: Bell pair</h2>
                 <p><strong>Goal:</strong> create the Bell state (|00&rangle; + |11&rangle;)/&radic;2 in two independent ways &mdash; the in-browser circuit simulator and Qiskit 2.x &mdash; then add depolarizing noise, compare the simulator&rsquo;s probability bars with Qiskit&rsquo;s sampled histogram, and explain how noise changes the outcome distribution.</p>
                 <p><strong>Prerequisites:</strong> L6 Quantum Circuits, L7 Entanglement &amp; Bell States, L9 Hands-on Qiskit, and a working Python environment with <code>qiskit 2.x</code> and <code>qiskit-aer</code> (the Dec-2026 course pins Qiskit 2.6.x and Aer 0.18.x).</p>
                 <div class="capstone-callout">
@@ -220,7 +216,7 @@ def grover_circuit(iterations):
     qc.h([0, 1])
     for _ in range(iterations):
         qc.cz(0, 1)              # oracle: phase-flip |11>
-        qc.h([0, 1])             # diffusion: reflection about |00>
+        qc.h([0, 1])             # diffusion: reflection about the uniform superposition
         qc.x([0, 1])
         qc.cz(0, 1)
         qc.x([0, 1])

@@ -38,11 +38,10 @@ test('M9 Quantum Sensing Primer (L34): structure, content, crisp accuracy', () =
     assert.ok(l.questions.some(q => q.type === 'ordering'), 'need an ordering question');
     assert.ok(Array.isArray(l.sources) && l.sources.length >= 3, 'need >=3 sources');
     assert.ok(/^\d{4}-(0[1-9]|1[0-2])$/.test(l.lastReviewed), 'YYYY-MM');
-    const nowDate = new Date();
-    const currentMonth = nowDate.toISOString().slice(0, 7);
-    const cutoffDate = new Date(nowDate.getTime());
-    cutoffDate.setMonth(cutoffDate.getMonth() - 6);
-    const cutoffMonth = cutoffDate.toISOString().slice(0, 7);
+    const currentMonth = new Date().toISOString().slice(0, 7);
+    const [cy, cm] = currentMonth.split('-').map(Number);
+    const cutoffIdx = cy * 12 + (cm - 1) - 6;
+    const cutoffMonth = Math.floor(cutoffIdx / 12) + '-' + String((cutoffIdx % 12) + 1).padStart(2, '0');
     assert.ok(l.lastReviewed >= cutoffMonth && l.lastReviewed <= currentMonth,
         'lastReviewed must be within the 6-month window ending ' + currentMonth + ': ' + l.lastReviewed);
     const ids = new Set();
@@ -83,6 +82,9 @@ test('M9 Quantum Sensing Primer (L34): structure, content, crisp accuracy', () =
     assert.ok(/NOON states/.test(l.content) && /spin-squeezed/.test(l.content), 'GHZ/NOON vs spin-squeezed distinction present');
     assert.ok(!/SQUIDs (are|is) the most sensitive/.test(l.content), 'avoid overbroad SQUID claim');
     assert.ok(/among the most sensitive magnetometers/.test(l.content), 'SQUID claim qualified');
+    assert.ok(/lab-grade SERF OPMs can rival or exceed typical SQUID sensitivities/.test(l.content), 'OPM comparison qualified');
+    assert.ok(/no-cloning forbids copying an arbitrary unknown state/.test(l.content), 'no-cloning wording precise');
+    assert.ok(/even after entanglement with the return is lost/.test(l.content), 'quantum illumination nuance present');
     const q3 = l.questions.find(q => q.id === 'q3');
     assert.ok(q3.options.some(o => o.isCorrect && /10\^-16/.test(o.text)), 'q3 redshift calculation option');
 });

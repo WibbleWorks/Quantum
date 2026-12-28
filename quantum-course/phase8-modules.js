@@ -55,7 +55,7 @@
                 <h3>📐 Atom interferometers and gravimeters</h3>
                 <p>A light-pulse atom interferometer uses laser pulses as mirrors and beam splitters on a cold atom wavepacket. In a <strong>Mach-Zehnder</strong> geometry, a π/2 pulse splits the wavepacket into two paths with different momenta, a π pulse reverses them after time T, and a final π/2 pulse recombines them. The phase difference between arms is</p>
                 <div class="math-display"><p>Δφ = k<sub>eff</sub> · g · T², where k<sub>eff</sub> ≈ 4π/λ for counter-propagating laser pulses.</p></div>
-                <p>Because the atom accelerations are the same in both arms except for gravity, this measures <strong>g</strong> directly. It is a gravimeter: portable cold-atom instruments reach roughly the 1e-8 g level (about 1e-7 m/s²), good enough to detect tunnels, aquifers and volcanic mass changes; laboratory versions do better. The same idea with different laser geometries gives gravity gradiometers and gyroscopes.</p>
+                <p>Both arms are freely falling in the same gravitational field; the accumulated phase difference comes from the laser pulses each path records, so the signal measures <strong>g</strong> directly. It is a gravimeter: portable cold-atom instruments reach roughly the 1e-8 g level (about 1e-7 m/s²), good enough to detect tunnels, aquifers and volcanic mass changes; laboratory versions do better. The same idea with different laser geometries gives gravity gradiometers and gyroscopes.</p>
             </div>
 
             <div class="lesson-section">
@@ -63,7 +63,7 @@
                 <ul>
                     <li><strong>NV centres in diamond:</strong> a nitrogen-vacancy defect behaves as an isolated electron spin in a solid. Its spin state shifts with a local magnetic field (Zeeman effect) and can be initialised and read out optically through spin-dependent fluorescence — <em>optically detected magnetic resonance</em>. A single NV centre senses microtesla-scale fields on a nanometre scale; ensembles reach much better sensitivity. NV magnetometers are used for nanoscale materials and even biological samples, and they can operate at room temperature.</li>
                     <li><strong>SQUIDs:</strong> superconducting quantum interference devices measure magnetic flux in a loop with Josephson junctions. They are among the most sensitive magnetometers — femtotesla per root-hertz or better — and are a workhorse for brain-imaging MEG, but need superconducting cryogenics.</li>
-                    <li><strong>Optically pumped magnetometers (OPMs):</strong> measure the spin precession of warm atomic vapour with light. They are less sensitive than SQUIDs in the best case but need no cryogenics, which is why wearable OPM-MEG has become practical.</li>
+                    <li><strong>Optically pumped magnetometers (OPMs):</strong> measure the spin precession of warm atomic vapour with light. Their sensitivity depends on configuration and operating regime — lab-grade SERF OPMs can rival or exceed typical SQUID sensitivities, while wearable devices trade peak sensitivity for cryogen-free operation, which is why wearable OPM-MEG has become practical.</li>
                 </ul>
             </div>
 
@@ -88,12 +88,12 @@
                     <li><strong>Squeezing:</strong> reduce uncertainty in the measured quadrature at the cost of increasing it in the conjugate one. LIGO uses squeezed vacuum light to beat the shot-noise limit at high frequencies (and frequency-dependent squeezing across its band). This needs no entanglement between distant systems and is deployed today.</li>
                     <li><strong>Entanglement / Heisenberg limit:</strong> entangled states such as GHZ or NOON states can theoretically reach 1/N (Heisenberg) scaling, while spin-squeezed ensembles can reduce noise below the standard quantum limit without generally reaching 1/N; both are fragile, hard to prepare at scale, and lose their advantage under particle loss and decoherence. Entanglement-enhanced sensing is a real research frontier, not a feature of every commercial sensor.</li>
                 </ul>
-                <p>Entanglement also enables <strong>distributed sensing</strong>: shared entangled probes can combine measurements across sites or achieve clock synchronization beyond independent-node limits. Networked clock networks and relativistic geodesy are the near-term applications flagged by QED-C; quantum radar/illumination proposals remain largely theoretical because loss and noise erase the entanglement advantage in realistic conditions.</p>
+                <p>Entanglement also enables <strong>distributed sensing</strong>: shared entangled probes can combine measurements across sites or achieve clock synchronization beyond independent-node limits. Networked clock networks and relativistic geodesy are the near-term applications flagged by QED-C. Quantum illumination can in principle retain a target-detection advantage even after entanglement with the return is lost, but proposed implementations still face severe loss, noise and background challenges, and no practical advantage over classical radar has been demonstrated.</p>
             </div>
 
             <div class="lesson-section">
                 <h3>🕸️ Networked sensing and clock networks</h3>
-                <p>Connect several clocks or sensors over optical fibre and you get more than the sum of the parts: comparing optical clocks across sites measures height differences (relativistic geodesy), synchronises time for finance/telecom/navigation, and distributes a shared phase reference for interferometry. Quantum networking adds entanglement distribution (M6), which could improve clock comparison and enable distributed sensing protocols — but no-cloning and loss mean entanglement still cannot be amplified or copied, and it does <em>not</em> remove the need for stable local oscillators, fibre links, loss budgets and classical timing. This is why QED-C ranks <strong>networked sensing</strong> near the top of near-term network applications: the classical fibre and clock infrastructure is already valuable, and quantum enhancements are incremental.</p>
+                <p>Connect several clocks or sensors over optical fibre and you get more than the sum of the parts: comparing optical clocks across sites measures height differences (relativistic geodesy), synchronises time for finance/telecom/navigation, and distributes a shared phase reference for interferometry. Quantum networking adds entanglement distribution (M6), which could improve clock comparison and enable distributed sensing protocols — but no-cloning forbids copying an arbitrary unknown state, so entanglement cannot simply be amplified down a lossy link; repeaters must extend range with swapping and purification. Entanglement does <em>not</em> remove the need for stable local oscillators, fibre links, loss budgets and classical timing. This is why QED-C ranks <strong>networked sensing</strong> near the top of near-term network applications: the classical fibre and clock infrastructure is already valuable, and quantum enhancements are incremental.</p>
             </div>
 
             <div class="lesson-section">
@@ -217,7 +217,7 @@
                         { text: "Both require entanglement between atoms to reach femtotesla sensitivity", isCorrect: false },
                         { text: "OPMs measure electric fields while SQUIDs measure gravity", isCorrect: false }
                     ],
-                    explanation: "SQUIDs are among the most sensitive magnetometers but need superconducting temperatures; OPMs trade some peak sensitivity for wearable, cryogen-free operation in MEG and other bio-magnetic uses.",
+                    explanation: "SQUIDs are among the most sensitive magnetometers but need superconducting temperatures; OPMs use warm atomic vapour and trade cryogenics for configuration-dependent sensitivity (lab SERF OPMs can rival SQUIDs, while wearable devices trade peak sensitivity for cryogen-free operation in MEG and other bio-magnetic uses).",
                     difficulty: 2,
                     concept: "Magnetometry"
                 },
