@@ -1011,7 +1011,7 @@ class QuantumCourse {
             }
         });
 
-        // Assessment track: Capstone Tier 1 (standalone page, not a numbered lesson)
+        // Assessment track: Capstone Tiers 1-3 (standalone page, not a numbered lesson)
         html += `
             <li class="nav-section-header">
                 <span style="color: #f0abfc; font-weight: 700;">🏁 Capstone Track</span>
@@ -1019,7 +1019,7 @@ class QuantumCourse {
             <li class="nav-item capstone-link">
                 <a href="capstone.html" style="color: inherit; text-decoration: none; display: flex; align-items: center; gap: 0.5rem; width: 100%;">
                     <span class="nav-indicator" aria-hidden="true"></span>
-                    <span class="lesson-title">Capstone Tier 1: Bell pair to noisy Qiskit</span>
+                    <span class="lesson-title">Capstone Tiers 1–3: Bell pair, Grover, VQC</span>
                 </a>
             </li>
         `;

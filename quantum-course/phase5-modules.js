@@ -928,7 +928,7 @@
                 <h3>🎓 Learner pathways and portfolio evidence</h3>
                 <p>QED-C's Q-LEAP learner-profile work (2025) highlights <strong>mentorship</strong>, <strong>career clarity</strong> and <strong>multiple entry points</strong> as the biggest needs — learners come from physics, CS, security, policy and technician backgrounds. Use the course's three tracks (Physics math-forward, Computer Science code-forward, Executive concepts + implications) to choose depth. What proves you can do the job is <em>evidence</em>:</p>
                 <ul>
-                    <li>A public repo with the <strong>Capstone Tier 1</strong> project (simulator → noisy Qiskit → writeup), plus the M5 stack lab code.</li>
+                    <li>A public repo with a <strong>Capstone</strong> project (Tier 1 simulator → noisy Qiskit → writeup, then Tier 2 Grover or Tier 3 VQC), plus the M5 stack lab code.</li>
                     <li>A written <strong>PQC migration plan</strong> for a fictional organisation using Mosca's theorem.</li>
                     <li>A <strong>claims audit</strong> of a quantum press release (L29 ledger + autopsy).</li>
                     <li>Clean code with tests, pinned versions and reproducible notebooks — not just quiz scores.</li>

@@ -164,3 +164,15 @@ test('freshness report: 2026-12 audit passes, future months flag stale, missing 
         assert.ok(doc.includes(marker), 'FRESHNESS.md missing: ' + marker);
     }
 });
+
+
+test('Phase 8 smoke coverage: M9 + capstone tiers checks present', () => {
+    const smoke = read('scripts/browser-smoke.mjs');
+    for (const marker of [
+        "M9 Quantum Sensing (L34) renders content and starts its quiz",
+        "capstone.html renders Tiers 1-3 with their starter code blocks",
+        "smoke-test", "17"
+    ]) {
+        assert.ok(smoke.includes(marker), 'smoke missing marker: ' + marker);
+    }
+});

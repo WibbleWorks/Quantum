@@ -4,11 +4,11 @@
 > delivery and overstates several features. It is retained as historical context.
 > **Current state (Dec 2026 remediation, Phases 0–8):** **34 lessons** (numbered
 > 1..34 contiguous), **345 quiz questions**, 5 levels + hands-on Lab Track +
-> Capstone Tier 1 + certificates. The source-of-truth course overview is
+> Capstone Tiers 1–3 + certificates. The source-of-truth course overview is
 > generated from `COURSE_DATA` in [`quantum-course/README.md`](quantum-course/README.md);
 > freshness rules are in [`docs/FRESHNESS.md`](docs/FRESHNESS.md).
 >
-> - **Load order**: see `quantum-course/index.html` and `docs/AUTHORING_GUIDE.md` §1. Data files register through `course-registry.js` (loaded after `course-data.js`): `core-curriculum.js → phase3-curriculum.js → quantum-modules.js → phase5-modules.js → genai-extensions.js → practical-examples.js`; runtime helpers `quantum-sim.js`, `study-tools.js`, `quantum-animations.js`, `quiz-system.js`, `progress-merge.js`, `supabase.js`, `main.js`.
+> - **Load order**: see `quantum-course/index.html` and `docs/AUTHORING_GUIDE.md` §1. Data files register through `course-registry.js` (loaded after `course-data.js`): `core-curriculum.js → phase3-curriculum.js → quantum-modules.js → phase5-modules.js → phase8-modules.js → genai-extensions.js → practical-examples.js`; runtime helpers `quantum-sim.js`, `study-tools.js`, `quantum-animations.js`, `quiz-system.js`, `progress-merge.js`, `supabase.js`, `main.js`.
 > - **3D Bloch sphere / drag-and-drop circuit builder / "60 FPS" claims**: NOT shipped. The Bloch sphere is a 2D interactive playground driven by a real statevector; the circuit builder uses wire-click target selection; no 60 FPS promise is made.
 > - **Questions**: every lesson has ≥10 questions (333 total); types are `multiple-choice`, `multi-select`, `ordering`, `code-reading`, `circuit-construction`; plus spaced repetition, placement diagnostic, audience tracks, certificates, and a keyboard-accessible quiz renderer.
 > - **Validator**: `validateCurriculum(COURSE_DATA)` (now including `CourseRegistry` errors) reports **0 errors / 0 warnings**; enforced in CI by `npm run validate`, alongside `npm test`, `npm run check:readme`, pinned Python sample verification (`scripts/verify-samples.py`), and `npm run test:smoke`.
