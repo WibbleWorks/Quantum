@@ -148,6 +148,9 @@
             storage.setItem('quantumCourseProgress', JSON.stringify(cleared));
             // Certificate issue dates reference old completions; reset them too.
             storage.setItem('quantumCourseCertificateDates', '{}');
+            // Drop the anonymous pending-attempt queue too (main.js also clears
+            // per-user queue keys via course.clearPendingAttempts()).
+            storage.setItem('quantumCoursePendingAttempts', '[]');
         } catch (e) { /* local write best-effort */ }
         if (typeof opts.onCleared === 'function') opts.onCleared(cleared);
 

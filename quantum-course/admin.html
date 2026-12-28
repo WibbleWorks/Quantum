@@ -169,7 +169,9 @@
             var certCheckBtn = document.getElementById('certCheckBtn');
             var certCheckResult = document.getElementById('certCheckResult');
             var lessonsPopulated = false;
-            var cohortLoaded = false;
+            var cohortLoadedUserId = null;
+            var cohortReqSeq = 0;
+            var passRateSeq = 0;
 
             function setStatus(text, cls) {
                 statusEl.textContent = text;
@@ -179,8 +181,9 @@
 
             function formatDuration(seconds) {
                 var s = Number(seconds) || 0;
+                if (s < 60) return Math.max(0, Math.round(s)) + 's';
                 var h = Math.floor(s / 3600);
-                var m = Math.round((s % 3600) / 60);
+                var m = Math.floor((s % 3600) / 60);
                 return h > 0 ? (h + 'h ' + m + 'm') : (m + 'm');
             }
 
@@ -280,8 +283,10 @@
                     setStatus('Cloud cohort API is not available in this build.', 'warn');
                     return;
                 }
+                var req = ++cohortReqSeq;
                 tbody.innerHTML = '<tr><td colspan="6">Loading cohort…</td></tr>';
                 var res = await auth.listCohortProgress();
+                if (req !== cohortReqSeq) return; // stale response (account changed / newer load)
                 if (res.error) {
                     tbody.innerHTML = '';
                     var trErr = document.createElement('tr');
@@ -293,16 +298,17 @@
                 }
                 renderSummary(res.rows || []);
                 renderCohortRows(res.rows || []);
-                cohortLoaded = true;
             }
 
             async function loadPassRate() {
                 if (!auth || typeof auth.getCohortPassRate !== 'function') return;
                 var lessonId = lessonSelect.value;
                 if (!lessonId) return;
+                var seq = ++passRateSeq;
                 passRateResult.className = 'admin-result';
                 passRateResult.textContent = 'Loading pass rate for ' + lessonId + '…';
                 var res = await auth.getCohortPassRate(lessonId);
+                if (seq !== passRateSeq) return; // stale response
                 if (res.error) {
                     passRateResult.className = 'admin-result invalid';
                     passRateResult.textContent = 'Pass-rate lookup failed: ' + res.error;
@@ -347,22 +353,29 @@
                 if (!auth || typeof auth.isConfigured !== 'function' || !auth.isConfigured()) {
                     setStatus('Cloud sync is not configured on this deployment (blank supabase-config.js or offline). The instructor dashboard needs a configured Supabase project — see docs/SUPABASE_SETUP.md.', 'warn');
                     dashboard.hidden = true;
+                    cohortLoadedUserId = null;
                     return;
                 }
                 if (typeof auth.isSignedIn !== 'function' || !auth.isSignedIn()) {
                     setStatus('Sign in with an instructor account using the controls above. The dashboard requires app_metadata.role.course_admin = true.', 'warn');
                     dashboard.hidden = true;
+                    cohortLoadedUserId = null;
                     return;
                 }
                 if (typeof auth.isAdmin !== 'function' || !auth.isAdmin()) {
                     setStatus('Signed in, but this account does not carry the course_admin claim (app_metadata.role.course_admin = true). Ask the project owner to grant it (docs/SUPABASE_SETUP.md).', 'warn');
                     dashboard.hidden = true;
+                    cohortLoadedUserId = null;
                     return;
                 }
                 setStatus('Signed in as a course administrator. Cohort data is fetched from progress_admin_view and cohort_pass_rate; both enforce the claim server-side.', 'ok');
                 dashboard.hidden = false;
                 populateLessonSelect();
-                if (!cohortLoaded) loadCohort();
+                var adminUserId = (typeof auth.getCurrentUserId === 'function' && auth.getCurrentUserId()) || 'admin';
+                if (cohortLoadedUserId !== adminUserId) {
+                    cohortLoadedUserId = adminUserId;
+                    loadCohort();
+                }
             }
 
             if (authBar && auth && typeof auth.renderAuthBar === 'function') {

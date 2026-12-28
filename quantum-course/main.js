@@ -17,7 +17,8 @@ class QuantumCourse {
         this.passedLessons = [];
         this.attemptCounts = {};
         this._pendingAttemptsKey = 'quantumCoursePendingAttempts';
-        this._flushingAttempts = null;
+        this._attemptFlusher = null;
+        this._attemptFlusherOwner = null;
         this.startTime = Date.now();
 
         // Phase 4 experience-layer state
@@ -281,6 +282,8 @@ class QuantumCourse {
                 this.placementSkipped = Array.isArray(merged.placementSkipped) ? merged.placementSkipped.slice() : [];
                 this.passedLessons = Array.isArray(merged.passedLessons) ? merged.passedLessons.slice() : [];
                 this.attemptCounts = (merged.attemptCounts && typeof merged.attemptCounts === 'object') ? merged.attemptCounts : {};
+                // Renumber queued attempts that would collide with cloud rows.
+                this._renumberQueuedAttempts(cloud.attemptCounts || {});
 
                 // Write-through so localStorage catches up.
                 this._writeLocalStorage();
@@ -643,9 +646,17 @@ class QuantumCourse {
     }
 
     // ---- Phase 7: offline-first quiz attempt queue ----
-    _readPendingAttempts() {
+    _pendingKeyFor(ownerId) {
+        var base = this._pendingAttemptsKey || 'quantumCoursePendingAttempts';
+        if (typeof window !== 'undefined' && window.AttemptQueue && typeof window.AttemptQueue.ownerStorageKey === 'function') {
+            return window.AttemptQueue.ownerStorageKey(base, ownerId);
+        }
+        return ownerId ? (base + '::user::' + ownerId) : base;
+    }
+
+    _readPendingAttempts(ownerId) {
         try {
-            var raw = localStorage.getItem(this._pendingAttemptsKey);
+            var raw = localStorage.getItem(this._pendingKeyFor(ownerId));
             var arr = raw ? JSON.parse(raw) : [];
             return Array.isArray(arr) ? arr : [];
         } catch (e) {
@@ -653,16 +664,56 @@ class QuantumCourse {
         }
     }
 
-    _writePendingAttempts(queue) {
+    _writePendingAttempts(queue, ownerId) {
         try {
-            localStorage.setItem(this._pendingAttemptsKey, JSON.stringify(queue || []));
+            localStorage.setItem(this._pendingKeyFor(ownerId), JSON.stringify(queue || []));
         } catch (e) { /* local queue write best-effort */ }
+    }
+
+    _currentOwnerId() {
+        var auth = (typeof window !== 'undefined') ? window.quantumAuth : null;
+        if (auth && typeof auth.isConfigured === 'function' && auth.isConfigured() &&
+            typeof auth.isSignedIn === 'function' && auth.isSignedIn() &&
+            typeof auth.getCurrentUserId === 'function') {
+            return auth.getCurrentUserId() || null;
+        }
+        return null;
+    }
+
+    clearPendingAttempts() {
+        var base = this._pendingAttemptsKey || 'quantumCoursePendingAttempts';
+        try {
+            if (typeof localStorage.length === 'number' && typeof localStorage.key === 'function') {
+                var keys = [];
+                for (var i = 0; i < localStorage.length; i++) {
+                    var k = localStorage.key(i);
+                    if (k && k.indexOf(base) === 0) keys.push(k);
+                }
+                keys.forEach(function (k) { localStorage.removeItem(k); });
+            } else {
+                localStorage.removeItem(base);
+            }
+        } catch (e) {
+            try { localStorage.setItem(base, '[]'); } catch (e2) { /* ignore */ }
+        }
+    }
+
+    _renumberQueuedAttempts(cloudAttemptCounts) {
+        var AQ = (typeof window !== 'undefined') ? window.AttemptQueue : null;
+        if (!AQ || typeof AQ.renumberQueue !== 'function') return;
+        var owner = this._currentOwnerId();
+        var queued = this._readPendingAttempts(owner);
+        if (!queued.length) return;
+        var result = AQ.renumberQueue(queued, cloudAttemptCounts || {}, this.attemptCounts || {});
+        this._writePendingAttempts(result.queue, owner);
+        this.attemptCounts = result.attemptCounts || this.attemptCounts;
     }
 
     recordQuizAttempt(attempt) {
         if (!attempt || !attempt.lessonId) return null;
         var AQ = (typeof window !== 'undefined') ? window.AttemptQueue : null;
         if (!AQ || typeof AQ.nextAttemptNumber !== 'function') return null;
+        var owner = this._currentOwnerId();
         var step = AQ.nextAttemptNumber(this.attemptCounts, attempt.lessonId);
         this.attemptCounts = step.counts;
         var payload = {
@@ -672,11 +723,11 @@ class QuantumCourse {
             passed: !!attempt.passed,
             weakConcepts: attempt.weakConcepts || [],
             masteredConcepts: attempt.masteredConcepts || [],
-            questionCount: attempt.questionCount,
+            questionCount: (typeof attempt.questionCount === 'number' && isFinite(attempt.questionCount)) ? attempt.questionCount : 0,
             durationSeconds: attempt.durationSeconds || 0
         };
-        var queued = AQ.enqueue(this._readPendingAttempts(), payload);
-        this._writePendingAttempts(queued);
+        var queued = AQ.enqueue(this._readPendingAttempts(owner), payload);
+        this._writePendingAttempts(queued, owner);
         this.saveProgress();
         this.flushQuizAttempts();
         return payload;
@@ -685,27 +736,34 @@ class QuantumCourse {
     flushQuizAttempts() {
         var AQ = (typeof window !== 'undefined') ? window.AttemptQueue : null;
         var auth = (typeof window !== 'undefined') ? window.quantumAuth : null;
-        if (!AQ || typeof AQ.drain !== 'function') return Promise.resolve({ sent: 0, skipped: true });
+        if (!AQ || typeof AQ.drain !== 'function' || typeof AQ.createAttemptFlusher !== 'function') {
+            return Promise.resolve({ sent: 0, skipped: true });
+        }
         if (!auth || typeof auth.isConfigured !== 'function' || !auth.isConfigured() ||
             typeof auth.isSignedIn !== 'function' || !auth.isSignedIn() ||
             typeof auth.recordQuizAttempt !== 'function') {
             return Promise.resolve({ sent: 0, skipped: true });
         }
-        if (this._flushingAttempts) return this._flushingAttempts;
-        var queued = this._readPendingAttempts();
-        if (!queued.length) return Promise.resolve({ sent: 0, queue: [] });
-        var self = this;
-        this._flushingAttempts = AQ.drain(queued, function (item) {
-            return auth.recordQuizAttempt(item);
-        }).then(function (res) {
-            self._writePendingAttempts(res.queue);
-            self._flushingAttempts = null;
-            return res;
-        }, function () {
-            self._flushingAttempts = null;
-            return { sent: 0, queue: self._readPendingAttempts(), failed: true };
-        });
-        return this._flushingAttempts;
+        var owner = (typeof auth.getCurrentUserId === 'function') ? (auth.getCurrentUserId() || null) : null;
+        if (!owner) return Promise.resolve({ sent: 0, skipped: true });
+        // Claim anonymous (signed-out) attempts for this account on first flush.
+        var anon = this._readPendingAttempts(null);
+        if (anon.length) {
+            var mine = this._readPendingAttempts(owner);
+            var claimed = AQ.claimAnonymousQueue(anon, mine);
+            this._writePendingAttempts(claimed.userQueue, owner);
+            this._writePendingAttempts([], null);
+        }
+        if (!this._attemptFlusher || this._attemptFlusherOwner !== owner) {
+            var self = this;
+            this._attemptFlusherOwner = owner;
+            this._attemptFlusher = AQ.createAttemptFlusher({
+                readQueue: function () { return self._readPendingAttempts(owner); },
+                writeQueue: function (q) { self._writePendingAttempts(q, owner); },
+                send: function (item) { return window.quantumAuth.recordQuizAttempt(item); }
+            });
+        }
+        return this._attemptFlusher.flush();
     }
 
     // ---- Phase 4: spaced repetition ----
@@ -1476,6 +1534,7 @@ class QuantumCourse {
                     self.placementSkipped = [];
                     self.passedLessons = [];
                     self.attemptCounts = {};
+                    if (typeof self.clearPendingAttempts === 'function') self.clearPendingAttempts();
                 }
             });
         }
@@ -1498,6 +1557,7 @@ class QuantumCourse {
         this.placementSkipped = [];
         this.passedLessons = [];
         this.attemptCounts = {};
+        if (typeof this.clearPendingAttempts === 'function') this.clearPendingAttempts();
         try { localStorage.setItem('quantumCourseCertificateDates', '{}'); } catch (e) { /* ignore */ }
         this.saveProgress();
         location.reload();
@@ -1600,6 +1660,7 @@ class QuantumCourse {
         this.placementSkipped = Array.isArray(merged.placementSkipped) ? merged.placementSkipped.slice() : [];
         this.passedLessons = Array.isArray(merged.passedLessons) ? merged.passedLessons.slice() : [];
         this.attemptCounts = (merged.attemptCounts && typeof merged.attemptCounts === 'object') ? merged.attemptCounts : {};
+        this._renumberQueuedAttempts(incoming.attemptCounts || {});
         this.saveProgress();
         this.buildNavigation();
         this.updateProgress();

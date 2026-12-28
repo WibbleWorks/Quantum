@@ -12,9 +12,12 @@
 //   - window.quantumAuth.signInGithub()            -> Promise<void> (OAuth redirect)
 //   - window.quantumAuth.signInEmail(email)        -> Promise<void> (magic link)
 //   - window.quantumAuth.signOut()                 -> Promise<void>
-//   - window.quantumAuth.loadProgressFromCloud()   -> Promise<object|null>
+//   - window.quantumAuth.loadProgressFromCloud()   -> Promise<object|null> (includes reviewSchedule, placementSkipped, passedLessons, attemptCounts)
 //   - window.quantumAuth.saveProgressToCloud(p)    -> Promise<void>
-//   - window.quantumAuth.recordQuizAttempt(a)      -> Promise<void> (audit trail)
+//   - window.quantumAuth.recordQuizAttempt(a)      -> Promise<boolean> (true if inserted; false otherwise)
+//   - window.quantumAuth.isAdmin()                 -> bool (app_metadata.role.course_admin === true)
+//   - window.quantumAuth.listCohortProgress()      -> Promise<{rows, error}> (progress_admin_view)
+//   - window.quantumAuth.getCohortPassRate(id)     -> Promise<{rows, error}> (cohort_pass_rate RPC)
 //   - window.quantumAuth.onAuthChange(cb)          -> unsubscribe() (listener pattern)
 //   - window.quantumAuth.renderAuthBar(container)  -> injects sign-in / signed-in UI
 //

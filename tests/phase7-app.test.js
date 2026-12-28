@@ -271,7 +271,7 @@ test('admin.html: auth-gated instructor dashboard over progress_admin_view / coh
         assert.ok(html.includes(marker), 'admin.html missing: ' + marker);
     }
     assert.ok(html.indexOf('src="course-registry.js"') < html.indexOf('src="core-curriculum.js"'));
-    assert.ok(html.indexOf('src="study-tools.js"') < html.indexOf('src="supabase.js"') || true);
+    assert.ok(html.indexOf('src="study-tools.js"') < html.indexOf('src="supabase.js"'));
     assert.ok(!/rows\.forEach\([^)]*\)\s*=>?\s*\{?[^}]*innerHTML\s*=\s*r\./s.test(html), 'dynamic cohort rows must use textContent');
     assert.ok(/no admin UI|not in the current schema|not part of the schema/i.test(html), 'admin page should state schema limitations');
     const setup = fs.readFileSync(path.join(__dirname, '..', 'docs', 'SUPABASE_SETUP.md'), 'utf8');
@@ -321,4 +321,99 @@ test('main.js / index.html wire attempt queue, online flush and attemptCounts pe
     for (const marker of ['offline quiz attempt queue numbers attempts', 'admin.html renders safely', 'Executive toggle hides lesson math']) {
         assert.ok(smoke.includes(marker), 'smoke suite missing Phase 7 check: ' + marker);
     }
+});
+
+
+test('AttemptQueue: undefined send result is success (compat); owner key + anon claim; renumber conflicts; flusher preserves concurrent enqueues', async () => {
+    const ctx = loadScripts(['attempt-queue.js']);
+    const AQ = ctx.window.AttemptQueue;
+
+    // undefined (older cached supabase.js) counts as success, not failure
+    const undef = await AQ.drain([{ lessonId: 'a', attemptNumber: 1 }], async () => undefined);
+    assert.deepStrictEqual(plain(undef), { queue: [], sent: 1, failed: false });
+
+    // per-user storage keys + anonymous queue claim
+    assert.strictEqual(AQ.ownerStorageKey('q', null), 'q');
+    assert.strictEqual(AQ.ownerStorageKey('q', 'u1'), 'q::user::u1');
+    const claimed = plain(AQ.claimAnonymousQueue([{ lessonId: 'a', attemptNumber: 1 }], [{ lessonId: 'b', attemptNumber: 1 }]));
+    assert.strictEqual(claimed.userQueue.length, 2);
+    assert.strictEqual(claimed.userQueue[0].lessonId, 'b');
+    assert.strictEqual(claimed.userQueue[1].lessonId, 'a');
+    assert.deepStrictEqual(claimed.anonQueue, []);
+
+    // renumber colliding queued attempts after cloud merge (cloud has 3 attempts of l1)
+    const re = plain(AQ.renumberQueue(
+        [{ lessonId: 'l1', attemptNumber: 1 }, { lessonId: 'l1', attemptNumber: 2 }, { lessonId: 'l2', attemptNumber: 1 }],
+        { l1: 3 },
+        { l1: 2, l2: 1 }
+    ));
+    assert.deepStrictEqual(re.queue.map(q => q.lessonId + ':' + q.attemptNumber), ['l1:4', 'l1:5', 'l2:1']);
+    assert.deepStrictEqual(re.attemptCounts, { l1: 5, l2: 1 });
+
+    // concurrent enqueue during an in-flight flush is preserved and sent by a follow-up flush
+    let queue = [{ lessonId: 'a', attemptNumber: 1 }];
+    const sent = [];
+    let releaseFirst;
+    const firstGate = new Promise((resolve) => { releaseFirst = resolve; });
+    let first = true;
+    const flusher = AQ.createAttemptFlusher({
+        readQueue: () => queue,
+        writeQueue: (q) => { queue = q; },
+        send: async (item) => {
+            sent.push(item.lessonId + item.attemptNumber);
+            if (first) { first = false; await firstGate; }
+            return true;
+        }
+    });
+    const p1 = flusher.flush();
+    // enqueue B while A's send is pending
+    queue = AQ.enqueue(queue, { lessonId: 'b', attemptNumber: 1 });
+    const p2 = flusher.flush(); // joins in-flight and flags a follow-up
+    releaseFirst();
+    await p1;
+    const r2 = await p2;
+    assert.deepStrictEqual(sent, ['a1', 'b1'], 'B must be sent after A succeeds');
+    assert.strictEqual(queue.length, 0, 'queue must end empty (B not lost)');
+    assert.strictEqual(r2.sent, 1, 'follow-up flush reports its own sent count');
+});
+
+test('progress-merge resetProgressFlow clears attemptCounts, pending queue and certificate dates', async () => {
+    const ctx = loadScripts(['progress-merge.js']);
+    const m = new Map([
+        ['quantumCourseProgress', JSON.stringify({ completedLessons: ['a'], attemptCounts: { a: 3 } })],
+        ['quantumCoursePendingAttempts', JSON.stringify([{ lessonId: 'a', attemptNumber: 3 }])],
+        ['quantumCourseCertificateDates', JSON.stringify({ beginner: '2026-12-28' })]
+    ]);
+    const storage = {
+        getItem: (k) => (m.has(k) ? m.get(k) : null),
+        setItem: (k, v) => m.set(k, String(v))
+    };
+    let reloaded = 0;
+    await ctx.window.resetProgressFlow({
+        storage, auth: null, confirmFn: () => true,
+        reload: () => { reloaded++; }
+    });
+    assert.strictEqual(reloaded, 1);
+    const cleared = JSON.parse(m.get('quantumCourseProgress'));
+    assert.deepStrictEqual(cleared.attemptCounts, {});
+    assert.strictEqual(m.get('quantumCoursePendingAttempts'), '[]');
+    assert.strictEqual(m.get('quantumCourseCertificateDates'), '{}');
+});
+
+test('main.js Phase 7 review hardening: per-owner queue keys, clear on reset, renumber after cloud merge, flusher', () => {
+    const fs = require('node:fs');
+    const path = require('node:path');
+    const main = fs.readFileSync(path.join(__dirname, '..', 'quantum-course', 'main.js'), 'utf8');
+    for (const marker of [
+        '_pendingKeyFor(ownerId)', 'ownerStorageKey', 'claimAnonymousQueue', 'renumberQueue',
+        'createAttemptFlusher', 'clearPendingAttempts', '_renumberQueuedAttempts',
+        '_attemptFlusherOwner', 'getCurrentUserId'
+    ]) {
+        assert.ok(main.includes(marker), 'main.js missing hardening: ' + marker);
+    }
+    const merge = fs.readFileSync(path.join(__dirname, '..', 'quantum-course', 'progress-merge.js'), 'utf8');
+    assert.ok(merge.includes("quantumCoursePendingAttempts', '[]'"), 'reset flow should clear pending queue');
+    const admin = fs.readFileSync(path.join(__dirname, '..', 'quantum-course', 'admin.html'), 'utf8');
+    assert.ok(admin.includes('cohortReqSeq') && admin.includes('passRateSeq'), 'admin should sequence async requests');
+    assert.ok(/if \(s < 60\) return/.test(admin), 'admin duration formatter should show seconds under a minute');
 });
