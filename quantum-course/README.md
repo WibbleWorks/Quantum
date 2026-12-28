@@ -178,7 +178,7 @@ Assessment & credentials: **Capstone Tier 1** ([capstone.html](capstone.html)) �
 ### 🧭 Study Tools, Spaced Repetition & Certificates
 - **Spaced repetition**: quiz results schedule weak concepts for 1/3/7-day reviews (SM-2-lite). Due concepts appear in the sidebar under "Due for Review"; clicking one starts a concept re-quiz. The schedule is stored in your progress blob and merged across devices.
 - **Placement diagnostic**: click "🎯 Placement diagnostic" in the sidebar for a 10-question diagnostic across all five levels; the results screen recommends a starting level and can mark earlier levels as known.
-- **Learning tracks**: choose Physics (math-forward), Computer Science (code-forward), or Executive (concepts + implications; matrix math hidden) in the sidebar, with a "Show matrix math" checkbox to override per browser.
+- **Learning tracks**: choose Physics (math-forward), Computer Science (code-forward), or Executive (concepts + implications; math displays and lesson code examples hidden) in the sidebar, with a "Show math & code examples" checkbox to override per browser.
 - **Certificates**: open [`certificate.html`](certificate.html) (linked from the sidebar) once you complete a level to view/print its certificate and copy a verification link. Offline verification is a deterministic checksum; cloud cohort instructors can confirm underlying attempts via `quiz_attempts` / `progress_admin_view` / `cohort_pass_rate`.
 
 ### 🏁 Capstone Project Track (Assessment)

@@ -1288,8 +1288,11 @@ body {
    Dec 2026 review Phase 4 — experience layer styles
    ========================================================================== */
 
-/* Audience track: Executive / "Show matrix math" unchecked hides matrices. */
-body.hide-math .math-display {
+/* Audience track: Executive / "Show math & code examples" unchecked hides
+   matrix displays and lesson code examples (quiz code-reading snippets stay
+   visible because they are part of the assessment prompt). */
+body.hide-math .math-display,
+body.hide-math .lesson-content pre {
     display: none !important;
 }
 

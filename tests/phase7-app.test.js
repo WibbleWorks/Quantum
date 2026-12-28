@@ -280,3 +280,22 @@ test('admin.html: auth-gated instructor dashboard over progress_admin_view / coh
     const readme = fs.readFileSync(path.join(__dirname, '..', 'quantum-course', 'README.md'), 'utf8');
     assert.ok(readme.includes('admin.html') && readme.includes('attempt-queue.js'));
 });
+
+test('Executive math-depth toggle hides both matrix math and lesson code examples (not quiz snippets)', () => {
+    const fs = require('node:fs');
+    const path = require('node:path');
+    const css = fs.readFileSync(path.join(__dirname, '..', 'quantum-course', 'styles.css'), 'utf8');
+    const rule = css.match(/body\.hide-math \.math-display,\s*\nbody\.hide-math \.lesson-content pre\s*\{[^}]*\}/);
+    assert.ok(rule, 'hide-math rule should target .math-display AND .lesson-content pre');
+    assert.ok(/display:\s*none\s*!important/.test(rule[0]));
+    assert.ok(!/\.quiz-code/.test(rule[0]), 'quiz code-reading snippets must stay visible');
+
+    const html = fs.readFileSync(path.join(__dirname, '..', 'quantum-course', 'index.html'), 'utf8');
+    assert.ok(html.includes('Show math &amp; code examples'), 'toggle label should mention math & code');
+    assert.ok(!html.includes('Show matrix math'), 'old label should be gone');
+
+    const ctx = loadScripts(['study-tools.js']);
+    const desc = ctx.window.StudyTools.TRACKS.executive.description;
+    assert.ok(/math/i.test(desc) && /code/i.test(desc), 'executive track description should mention math and code');
+    assert.strictEqual(ctx.window.StudyTools.resolveTrackSettings('executive').showMath, false);
+});
